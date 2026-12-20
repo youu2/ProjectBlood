@@ -132,8 +132,29 @@ namespace ProjectBlood
             }
         }
 
+        // 房间中心可能是掩体。选择模板内一块可容纳射手与横移路线的连续空地。
+        private static Vector3 TestLane(Room room)
+        {
+            var config = room.roomConfig;
+            var candidates = new System.Collections.Generic.List<Vector3>();
+            for (int y = 3; y < config.Height - 3; y++)
+            for (int x = 2; x < config.Width - 6; x++)
+            {
+                bool open = true;
+                for (int row = y - 3; row <= y + 1 && open; row++)
+                for (int col = x - 1; col <= x + 5; col++)
+                {
+                    char tile = config.roomMap[row][col];
+                    if (tile != ' ' && tile != 'e') { open = false; break; }
+                }
+                if (open) candidates.Add(new Vector3(room.LB.x + x + .5f, room.RT.y - y + .5f, 0));
+            }
+            return candidates.OrderBy(point => (point - room.transform.position).sqrMagnitude).First();
+        }
+
         private static IEnumerator Play()
         {
+            OpeningEncounterChecks.Run();
             phase = "主菜单";
             Require(RunSaveManager.IsCombatSmoke && !RunSaveManager.HasSave, "测试目录 " + RunSaveManager.SaveDirectory);
             UIGameStartPanel menu;
@@ -164,14 +185,14 @@ namespace ProjectBlood
             phase = "进入战斗房";
             Time.captureDeltaTime = 1f / 60;
             UnityEngine.Random.InitState(42);
-            player.transform.position = room.transform.position;
+            player.transform.position = TestLane(room);
             Physics2D.SyncTransforms();
             while (Global.currentRoom != room || room.roomState != Room.RoomState.Battle ||
                    room.GetEnemies().Count == 0) yield return null;
 
             // 使用房间真实刷出的敌人，停住 AI，固定目标位置，保留物理、掉落和技能更新。
             var enemies = room.GetEnemies().Cast<EnemyBase>().OrderBy(e => e.transform.position.x).ToArray();
-            Require(enemies.Length >= 2, $"首房刷怪 {enemies.Length}");
+            Require(enemies.Length == 3 && enemies.All(e => e is MeleeEnemy), "首战房三只近战，同一波");
             foreach (var enemy in enemies) enemy.enabled = false;
             var bank = BloodBank.Instance;
             var report = CombatReport.Current;
@@ -187,7 +208,7 @@ namespace ProjectBlood
             SkillManager.OnSkillCasted += name => { if (name == "袖剑") casts++; };
 
             phase = "受伤与换弹";
-            player.TakeDamage(8);
+            player.TakeDamage(8, "近战");
             Require(Global.currentHP.Value == hp - 8 && changes == 1 && bank.CurrentBloodAmount == 8, "受伤 8 转脏血 8");
             var gun = player.currentWeapon;
             var clip = gun.GetGunClip();
@@ -278,15 +299,119 @@ namespace ProjectBlood
             Require(bank.CurrentBloodAmount == 2 && !gun.IsBulletEnhanced && clip.currentAmmo == clip.maxAmmo &&
                 report.dryReloads == 1 && report.spent == 3, "差一滴仍补满普通弹匣且不扣血");
             clip.Shoot();
-            RunSaveService.SaveNow();
+            Global.GeneratePureBlood(player.transform.position + Vector3.left * 3, 1, 1.2f);
+            foreach (var survivor in room.GetEnemies().ToArray())
+                survivor.TakeDamage(1000, Vector2.up);
+            while (room.roomState != Room.RoomState.Finished) yield return null;
+            Require(report.rooms[0].cleared, "第一房清场并记录耗时");
             Require(RunSaveService.TryLoad(out var roundTrip) && roundTrip.weapons[0].unenhanced &&
                 roundTrip.weapons[0].currentAmmo == clip.maxAmmo - 1 && roundTrip.bloodBankCurrent == 2 &&
                 roundTrip.combatReport.dryReloads == 1, "当前余弹、强化状态与统计同步存档");
-            WeaponDataSystem.ImportFrom(roundTrip);
-            player.RestoreWeaponsAfterLoad(roundTrip.currentWeaponIndex);
+            Require(roundTrip.drops.Any(d => d.dropType == "PureBlood" && Mathf.Approximately(d.pureBloodHeal, 1.2f)),
+                "未拾取纯血保留实际治疗量");
+            phase = "从清场检查点继续";
+            RunSaveService.PendingRestore = roundTrip;
+            GameUI.ShowLoadingPage("InGame");
+            while (GameUI.IsLoadingPageActive || !Player.player1 || player == Player.player1 ||
+                   !Global.currentRoom || Global.IsGamePaused) yield return null;
+            player = Player.player1;
+            report = CombatReport.Current;
+            Require(report.rooms.Count == 1 && report.rooms[0].cleared && report.spent == 3 &&
+                Global.currentRoom.roomState == Room.RoomState.Finished, "实际重载保留战报和已通关房间");
             Require(!player.currentWeapon.IsBulletEnhanced && player.currentWeapon.GetGunClip().currentAmmo == 7,
                 "读档不赠送强化或弹药");
             Require(!JsonUtility.FromJson<WeaponSaveEntry>("{\"currentAmmo\":4}").unenhanced, "老存档默认强化兼容");
+            var rest = FindObjectsOfType<Room>().Where(r => r.roomConfig?.roomType == RoomType.NormalRoom &&
+                r.roomState != Room.RoomState.Finished).OrderBy(r => r.transform.position.x).ToArray();
+            Require(rest.Length == 2, "第一关还剩两个普通房");
+            for (int index = 0; index < rest.Length; index++)
+            {
+                phase = $"第 {index + 2} 战斗房";
+                var next = rest[index];
+                player.transform.position = TestLane(next);
+                Physics2D.SyncTransforms();
+                while (Global.currentRoom != next || next.GetEnemies().Count == 0) yield return null;
+                for (int wave = 0; wave < 2; wave++)
+                {
+                    var group = next.GetEnemies().Cast<EnemyBase>().ToArray();
+                    int shooters = wave == 1 || index == 1 ? 1 : 0;
+                    Require(group.Count(e => e is ShootingEnemy) == shooters &&
+                        group.Count(e => e is MeleeEnemy) == 2 - wave, $"{phase} 第 {wave + 1} 波敌人构成");
+                    foreach (var enemy in group) enemy.enabled = false;
+                    if (index == 0 && wave == 1)
+                    {
+                        var shooter = group.OfType<ShootingEnemy>().Single();
+                        shooter.transform.position = player.transform.position + Vector3.right * 3.5f;
+                        Physics2D.SyncTransforms();
+                        shooter.enabled = true;
+                        float readyAt = Time.time;
+                        while (shooter.currentState != Enemy.State.Fire)
+                        {
+                            if (Time.time - readyAt > 2) throw new Exception($"射手未进入攻击 {shooter.currentState} 位置 {shooter.transform.position}, 玩家 {player.transform.position}");
+                            yield return null;
+                        }
+                        float start = Time.time;
+                        while (Time.time - start < .45f) yield return null;
+                        var warning = shooter.GetComponentInChildren<EnemyStatusIndicator>(true);
+                        Require(warning && warning.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.isActiveAndEnabled)
+                            && !FindObjectOfType<EnemyBullet>(), "射手显示预警且未提前射击");
+                        Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "Windup");
+                        while (!FindObjectOfType<EnemyBullet>())
+                        {
+                            if (Time.time - start > 1.5f) throw new Exception($"预警后未看见首发子弹 {shooter.currentState}");
+                            yield return null;
+                        }
+                        var first = FindObjectOfType<EnemyBullet>();
+                        Vector2 aim = first.direction;
+                        float health = Global.currentHP.Value;
+                        player.transform.position += Vector3.up * 2;
+                        Physics2D.SyncTransforms();
+                        while (FindObjectsOfType<EnemyBullet>().Length < 2)
+                        {
+                            if (Time.time - start > 1.5f) throw new Exception("未观察到第二发子弹");
+                            yield return null;
+                        }
+                        Require(FindObjectsOfType<EnemyBullet>().All(b => Vector2.Dot(aim, b.direction) > .99f),
+                            "横移后同轮弹道不追踪");
+                        while (Time.time - start < 1.8f) yield return null;
+                        Require(Global.currentHP.Value == health, "横移可无伤躲过三连射");
+                    }
+                    float clearedAt = Time.time;
+                    foreach (var enemy in group) enemy.TakeDamage(1000, Vector2.up);
+                    if (wave == 0)
+                    {
+                        while (next.GetEnemies().Count == 0) yield return null;
+                        float delay = Time.time - clearedAt;
+                        Require(Mathf.Abs(delay - (index == 0 ? 2 : 1.1f)) < .08f, $"波间休整 {delay:0.00} 秒");
+                    }
+                }
+                while (next.roomState != Room.RoomState.Finished) yield return null;
+            }
+            Require(report.rooms.Count == 3 && report.rooms.All(r => r.cleared && r.seconds > 0),
+                "三个战斗房完成且战报连续");
+            phase = "切枪连射";
+            var de = player.currentWeapon;
+            int shots = report.For(WeaponType.DE).shots;
+            int switches = report.switches;
+            de.KeepAttacking(Vector2.right);
+            de.KeepAttacking(Vector2.right);
+            Require(report.For(WeaponType.DE).shots == shots + 1, "连续开火受单枪攻击间隔限制");
+            player.SwitchToNextWeapon();
+            player.currentWeapon.KeepAttacking(Vector2.right);
+            player.SwitchToNextWeapon();
+            de.KeepAttacking(Vector2.right);
+            Require(player.currentWeapon == de && report.For(WeaponType.DE).shots == shots + 2 &&
+                report.For(WeaponType.DE).enhanced == 1 && report.For(WeaponType.MP5).shots == 1 &&
+                report.For(WeaponType.MP5).enhanced == 1 && report.switches == switches + 2,
+                "同帧 DE、MP5、DE 切枪连射，强化弹分别归因");
+            phase = "跨关保留弹匣";
+            int remaining = player.currentWeapon.GetGunClip().currentAmmo;
+            MapController.instance.LoadNextLevel();
+            while (GameUI.IsLoadingPageActive || !Player.player1 || player == Player.player1 || Global.IsGamePaused)
+                yield return null;
+            player = Player.player1;
+            Require(Global.currentDifficulty == 1 && player.currentWeapon.GetGunClip().currentAmmo == remaining &&
+                !player.currentWeapon.IsBulletEnhanced && CombatReport.Current == report, "跨关保留余弹、强化状态和本局战报");
             phase = "过量伤害";
             Global.Level.Value = 3;
             int legacy = LegacyUpgradeState.LegacyPoint.Value;

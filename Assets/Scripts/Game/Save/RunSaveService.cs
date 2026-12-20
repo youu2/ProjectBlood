@@ -97,6 +97,7 @@ namespace ProjectBlood
                 var entry = new DropSaveEntry
                 {
                     dropType = type,
+                    pureBloodHeal = drop is PureBlood pure ? pure.healAmount : 0,
                     gridX = Mathf.FloorToInt(pos.x),
                     gridY = Mathf.FloorToInt(pos.y),
                 };
@@ -183,7 +184,8 @@ namespace ProjectBlood
 
                 var pos = new Vector3(entry.gridX + 0.5f, entry.gridY + 0.5f, 0);
                 var dropObj = prefab.Instantiate().Position(pos);
-                var drop = dropObj.GetComponent<DropItem>();
+                if (entry.pureBloodHeal > 0 && dropObj.TryGetComponent<PureBlood>(out var pure))
+                    pure.Initialize(entry.pureBloodHeal);
                 if (dropObj.TryGetComponent<BloodSigilDrop>(out var sigilDrop) && !string.IsNullOrEmpty(entry.sigilId))
                 {
                     var sigil = FindSigilById(entry.sigilId);

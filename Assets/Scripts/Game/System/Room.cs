@@ -67,7 +67,6 @@ namespace ProjectBlood
 
         void GenerateEnemy(EnemyWaveConfig waveConfig)
         {
-            enemyWaveConfigList.RemoveAt(0);
             // 每次根据难度分数随机生成敌人
             var enemyCount = waveConfig.Enemy2GenList.Count;
             // 按照离玩家的距离排序enemyPosList，距离玩家远的敌人优先生成
@@ -89,42 +88,99 @@ namespace ProjectBlood
             }
         }
 
+        private int[][] opening;
+        private int nextWave;
+        private float waveDelay, intermission;
+
+        private void PrepareEncounter()
+        {
+            if (Global.currentDifficulty == 0)
+            {
+                int cleared = 0;
+                MapController.instance.RoomGrid.ForEach((x, y, room) =>
+                {
+                    if (room && room.roomConfig?.roomType == RoomType.NormalRoom && room.roomState == RoomState.Finished)
+                        cleared++;
+                });
+                opening = OpeningEncounter.Plan(Global.currentDifficulty, cleared);
+                if (opening != null)
+                {
+                    // 只在实际开波时实例化，等候期间不会产生隐藏敌人或提前启动 AI。
+                    intermission = cleared == 1 ? 2f : 1.1f;
+                    waveDelay = .32f;
+                    return;
+                }
+            }
+
+            var difficultyLevel = Global.currentDifficulty; // 通常是0 - 9
+            var difficultyScore = UnityEngine.Random.Range(3, 6 + 1) + 2 * difficultyLevel - 1 / (difficultyLevel + 1);
+
+            // 难度等级影响敌人波次，0-2为1-2波，3-5为1-3波，6-8为2-4波，9为3-5波
+            var waveCount = UnityEngine.Random.Range(Math.Max(1, difficultyLevel / 3), difficultyLevel / 3 + 2 + 1);
+
+            for (int i = 0; i < waveCount; i++)
+            {
+                var targetScore = difficultyScore;
+                var waveConfig = new EnemyWaveConfig();
+
+                while (targetScore > 0)
+                {
+                    // 限制可生成敌人的种类
+                    var enemyScore2Gen = Math.Min(UnityEngine.Random.Range(1, Mathf.Min(difficultyLevel + 1 + 1, EnemyFactory.Instance.enemyList.Count + 1)), targetScore);
+                    targetScore -= enemyScore2Gen;
+                    waveConfig.Enemy2GenList.Add(EnemyFactory.EnemyByScore(enemyScore2Gen));
+                }
+                enemyWaveConfigList.Add(waveConfig);
+            }
+        }
+
         private void Update()
         {
             // 暂停/场景加载期间不推进刷下一批与开门（yield/帧计数不受 timeScale 影响，需显式拦截）
             if (Global.IsGamePaused) return;
 
-            if (Time.frameCount % 30 == 0)
+            if (roomState != RoomState.Battle || enemySet.Count != 0) return;
+
+            if (opening != null)
             {
-                // enemySet.RemoveWhere(enemy => enemy.IsDying);
-
-                if (enemySet.Count == 0 && roomState == RoomState.Battle)
+                if (nextWave < opening.Length)
                 {
-                    // 所有敌人死亡后，生成下一批敌人
-                    if (enemyWaveConfigList.Count > 0)
+                    // 计时从上一波清空时开始，暂停和慢动作都遵守游戏时钟。
+                    if (nextWave > 0 && waveDelay == 0)
                     {
-                        var wave = enemyWaveConfigList[0];
-                        GenerateEnemy(wave);
+                        waveDelay = intermission;
+                        GameUI.Hud?.Message($"下一波  {nextWave + 1} / {opening.Length}    远程接敌", CombatLayout.White);
                     }
-                    else
-                    {
-                        roomState = RoomState.Finished;
-                        CombatReport.Active?.ClearRoom();
-                        AudioKitManager.Instance.PlayOneShot("DoorOpeningSfx");
-                        foreach (var door in doorList)
-                        {
-                            door.Hide();
-                        }
-
-                        // 存档点：战斗房通关（达成胜利条件）后自动存档。
-
-                        if (this == null || gameObject == null) return;
-                        RunSaveService.SaveNow();
-
-                        return;
-                    }
+                    waveDelay = Mathf.Max(0, waveDelay - Time.deltaTime);
+                    if (waveDelay > 0) return;
+                    var wave = new EnemyWaveConfig();
+                    foreach (int score in opening[nextWave++])
+                        wave.Enemy2GenList.Add(EnemyFactory.EnemyByScore(score));
+                    GenerateEnemy(wave);
+                    return;
+                }
+                // 死亡同帧还会生成掉落和纯血，留到下一物理步再存档。
+                if (waveDelay == 0) { waveDelay = .08f; return; }
+                waveDelay -= Time.deltaTime;
+                if (waveDelay > 0) return;
+            }
+            else
+            {
+                if (Time.frameCount % 30 != 0) return;
+                if (enemyWaveConfigList.Count > 0)
+                {
+                    var wave = enemyWaveConfigList[0];
+                    enemyWaveConfigList.RemoveAt(0);
+                    GenerateEnemy(wave);
+                    return;
                 }
             }
+
+            roomState = RoomState.Finished;
+            CombatReport.Active?.ClearRoom();
+            AudioKitManager.Instance.PlayOneShot("DoorOpeningSfx");
+            foreach (var door in doorList) door.Hide();
+            RunSaveService.SaveNow();
         }
 
         // 保存一个房间配置中所有的敌人位置
@@ -221,27 +277,7 @@ namespace ProjectBlood
                 {
                     roomState = RoomState.Battle;
 
-                    var difficultyLevel = Global.currentDifficulty; // 通常是0 - 9
-                    var difficultyScore = UnityEngine.Random.Range(3, 6 + 1) + 2 * difficultyLevel - 1 / (difficultyLevel + 1);
-                    // 第一关都是1分敌人，所以限制第一关的difficultyScore来避免生成过多的低级敌人
-
-                    // 难度等级影响敌人波次，0-2为1-2波，3-5为1-3波，6-8为2-4波，9为3-5波
-                    var waveCount = UnityEngine.Random.Range(Math.Max(1, difficultyLevel / 3), difficultyLevel / 3 + 2 + 1);
-
-                    for (int i = 0; i < waveCount; i++)
-                    {
-                        var targetScore = difficultyScore;
-                        var waveConfig = new EnemyWaveConfig();
-
-                        while (targetScore > 0)
-                        {
-                            // 限制可生成敌人的种类
-                            var enemyScore2Gen = Math.Min(UnityEngine.Random.Range(1, Mathf.Min(difficultyLevel + 1 + 1, EnemyFactory.Instance.enemyList.Count + 1)), targetScore);
-                            targetScore -= enemyScore2Gen;
-                            waveConfig.Enemy2GenList.Add(EnemyFactory.EnemyByScore(enemyScore2Gen));
-                        }
-                        enemyWaveConfigList.Add(waveConfig);
-                    }
+                    PrepareEncounter();
 
                     if (doorList != null)
                     {

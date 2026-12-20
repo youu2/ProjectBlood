@@ -145,6 +145,7 @@ namespace ProjectBlood
     [Serializable]
     public class DropSaveEntry
     {
+        public float pureBloodHeal; // 老档为 0，沿用预制体原值
         public string dropType; // DropManager 类型映射表 key
         public int gridX;
         public int gridY;

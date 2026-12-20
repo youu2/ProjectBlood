@@ -109,10 +109,34 @@ namespace ProjectBlood
         {
             for (int burstIndex = 0; burstIndex < totalBurstCount; burstIndex++)
             {
+                // 1-1 的射手先提示再锁定一条射线，横移能躲开整轮短点射。
+                bool opening = Global.currentDifficulty == 0 && Room != null &&
+                    Room.roomConfig.roomType == RoomType.NormalRoom;
+                Vector2 locked = aimDirection;
+                if (opening)
+                {
+                    ShowAttackWindup();
+                    yield return new WaitForSeconds(.6f);
+                    HideAttackWindup();
+                    if (!player || !PerformLineOfSightCheck())
+                    {
+                        cachedLineOfSight = false;
+                        sightCheckTimer = 0;
+                        currentState = State.Chase;
+                        yield break;
+                    }
+                    locked = GetDirectionToPlayer();
+                }
                 // 发射一轮连射(Burst)
                 for (int i = 0; i < shotsPerBurst; i++)
                 {
-                    FireBullet();
+                    if (opening)
+                    {
+                        if (!player) yield break;
+                        FireScatterBullets(enemyBullet, locked, scatterBulletCount, scatterAngle, useRandomScatter);
+                        PlayShootSound();
+                    }
+                    else FireBullet();
                     yield return new WaitForSeconds(burstInterval);
                 }
 

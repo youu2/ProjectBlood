@@ -802,6 +802,9 @@ namespace ProjectBlood
 
         public void LoadNextLevel()
         {
+            // 检查点到传送门之间仍可消耗弹药。Boss 死亡开放传送门可能早于房间下一轮 Update。
+            if (Player.player1 && Player.player1.currentWeapon) Player.player1.currentWeapon.SaveWeaponData();
+            CombatReport.Active?.ClearRoom();
             Global.currentDifficulty += 1;
             if (Global.currentDifficulty >= Global.LevelConfigs.Count)
             {

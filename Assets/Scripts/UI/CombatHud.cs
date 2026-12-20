@@ -149,7 +149,7 @@ namespace ProjectBlood
                 hint.text = floor != 0 ? "TAB  战报    滚轮  切枪" : roomCount switch
                 {
                     0 => "受伤积血   R 强化   TAB 战报",
-                    1 => $"强化击杀回血  {blade} 处决回填",
+                    1 => $"拾纯血回血  {blade} 处决回填",
                     2 => $"出现「危」按 {blade} 处决回填",
                     _ => "滚轮切枪中断换弹   TAB 战报"
                 };
@@ -173,7 +173,7 @@ namespace ProjectBlood
                 rail.color = mode.color = loading ? CombatLayout.White : enhanced ? CombatLayout.Lime : CombatLayout.Muted;
                 blood.text = $"脏血 {current}/{capacity}";
                 price.color = current >= cost ? CombatLayout.Lime : CombatLayout.Red;
-                price.text = current >= cost ? $"[R] 强化 -{cost}" : $"普通  缺 {cost - current}";
+                price.text = current >= cost ? $"[R] 强化 -{cost}" : $"[R] 普通 缺{cost - current}";
             }
 
             if (heal.text.Length > 0 && Time.time >= healUntil) heal.text = "";
