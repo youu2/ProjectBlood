@@ -52,6 +52,8 @@
 
 ## 怎么跑 / 怎么验证
 
+- 每次游戏更新提交后运行 `powershell -NoProfile -ExecutionPolicy Bypass -File Tools/BuildDemo.ps1`，交付最新 Windows x64 试玩包的 ProjectBlood.exe 链接。成功后只保留最近 5 个正式试玩包，超出时先删最早的。构建失败时保留旧包，诊断包和手工文件不参与清理。
+
 1. Unity Hub 安装 **2022.3.62f3**，打开仓库根目录（首次导入会自动下载包与 QFramework）。
 2. 打开 `Assets/Scenes/GameStart.unity`，点 Play。
 3. FMOD bank 已在 `Assets/StreamingAssets/FMODBanks`；要重建 bank：FMOD Studio Build 后把 `Build/Desktop/*.bank` 复制到该目录（仓库不含 FMOD 工程）。
@@ -67,7 +69,7 @@
 
 ## 当前进度（2026-12-20 更新）
 
-- 主菜单新增 Quit Game，独立版退出游戏，编辑器停止 Play。按用户要求未运行测试，待人工验收。
+- 主菜单新增 Quit Game，独立版退出游戏，编辑器停止 Play。按用户要求未运行 Play 测试，待人工验收。已加入试玩包构建与最近 5 份保留规则。
 
 - 已启用开发分支同名远端自主推送，交接时报告推送结果。
 - 12-20 已加入七条开发控制指令，支持限时推进、途中汇报、分级收尾与中断后续接。
