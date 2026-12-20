@@ -74,6 +74,7 @@
 - 已切换到 `Al-autonomous-development`。切换前已有未提交的寻路、测试、包、文档和自动化工具改动，保留在工作区，具体以 git status 为准。
 - 近期提交：10-28 修技能冷却与商店 UI 状态时序、SFX 全部走 AssetBundle 并生成 Windows bundle；10-25 UI 面板加载器统一从 Resources 加载、清理 FMOD 平台库与废弃资源；10-22 血印稳定 ID + 统一 `DamageResolver`；10-18 特殊换弹代价；10-17 遗产点结算/存档删除一致性；10-16 直伤武器系统（霰弹/狙击判定）。
 - 11-19 求职站：A* 与另 3 篇算法、A1/A2/A3/B5/B7/B9 板块加了「行业叫法 → 本项目代码」术语对照表，侧边栏新增「术语速查」（`QB.glossary`，43 条）；`JobPrepSite/README.md` 已同步 schema。
+- 12-20 主菜单 Smoke 与严格 Windows x64 Build 通过，构建目录 Build/20261220-190944-998-276af12，exe 和 9 个 StreamingAssets 文件哈希已核对。独立包启动与音频待验，版本仍为 0.1-demo。
 - 12-20 新增独立批处理 Tools/CombatSmoke.ps1。隔离主档、备份和局外养成，从新游戏到首战房的 21 项 Play 检查通过。
 - 12-20 已清理 InGame 退役的 AnnihilationCore 和未引用的 Enemy2，严格 Check 通过（2 场景、30 预制体）。旧参数可从 git show 0e7d1b7:Assets/EnemiesPrefab/Enemy2.prefab 恢复。自动化操作见 Technical Documentation/自动化开发.md。
 
