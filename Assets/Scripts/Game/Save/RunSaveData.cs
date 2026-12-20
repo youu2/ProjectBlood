@@ -76,6 +76,7 @@ namespace ProjectBlood
     public class WeaponSaveEntry
     {
         public string weaponName;   // 与 WeaponConfig.weaponName 一致
+        public bool unenhanced; // 老档缺省 false，保留旧版首匣强化
         public int currentAmmo;
         public int maxAmmo;
     }

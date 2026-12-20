@@ -10,9 +10,14 @@ namespace ProjectBlood
 			UIKit.OpenPanel<UIGamePanel>();
 		}
 
+		private bool quitting;
+
+		private void OnApplicationQuit() => quitting = true;
+
 		private void OnDestroy()
 		{
-			UIKit.ClosePanel<UIGamePanel>();
+			// 退出 Play 时 UIKit 可能已销毁，调用单例会重新生成 UIRoot。
+			if (!quitting) UIKit.ClosePanel<UIGamePanel>();
 		}
 	}
 }

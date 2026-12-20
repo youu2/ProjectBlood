@@ -330,11 +330,7 @@ namespace ProjectBlood
                 }
             }).UnRegisterWhenGameObjectDestroyed(gameObject);
 
-            var weaponData = WeaponDataSystem.weaponDataList[0];
-            if (weaponData.weaponName == WeaponConfig.DE.weaponName)
-            {
-                UseWeapon(0);
-            }
+            // Awake 已装备首枪。读档恢复可能早于 Start，不能在此覆盖存档选枪。
         }
 
         private void OnEnable()

@@ -42,6 +42,8 @@ namespace ProjectBlood
             data.combatReport = CombatReport.Current;
             data.bloodBankMax = BloodBank.Instance.MaxBloodAmount;
             data.bloodBankCurrent = BloodBank.Instance.CurrentBloodAmount;
+            // 当前弹匣可能自上次切枪后又消耗过弹药。
+            if (Player.player1 && Player.player1.currentWeapon) Player.player1.currentWeapon.SaveWeaponData();
             WeaponDataSystem.ExportTo(data);
             PlayerUpgradeState.ExportTo(data);
             BloodSigilState.ExportTo(data);

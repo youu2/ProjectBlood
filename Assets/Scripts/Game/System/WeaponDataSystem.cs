@@ -11,6 +11,7 @@ namespace ProjectBlood
         public int weaponCurrentAmmo;
         public int weaponMaxAmmo;
         public WeaponConfig weaponConfig;
+        public bool unenhanced;
     }
 
     public class WeaponConfig
@@ -107,6 +108,7 @@ namespace ProjectBlood
                 {
                     weaponName = wd.weaponName,
                     currentAmmo = wd.weaponCurrentAmmo,
+                    unenhanced = wd.unenhanced,
                     maxAmmo = wd.weaponMaxAmmo,
                 });
             }
@@ -122,6 +124,7 @@ namespace ProjectBlood
                 if (config == null) continue;
                 var wd = config.NewWeapon();
                 wd.weaponCurrentAmmo = entry.currentAmmo;
+                wd.unenhanced = entry.unenhanced;
                 wd.weaponMaxAmmo = entry.maxAmmo;
                 weaponDataList.Add(wd);
             }

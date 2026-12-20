@@ -114,7 +114,10 @@ namespace ProjectBlood
             Require(File.Exists(backup) && RunSaveManager.TryLoad(out var saved) && saved.currentHP == 9 &&
                 Snapshot() == SessionState.GetString(Key + ".before", ""), "测试主档与备份隔离");
             UnityEngine.Random.InitState(20261220);
+            BloodBank.Instance.CurrentBloodAmount = 0;
             menu.BtnStartGame.onClick.Invoke();
+            Require(BloodBank.Instance.CurrentBloodAmount == 6 && BloodBank.Instance.MaxBloodAmount == 100,
+                "新游戏独立起始量 6/100");
             Require(!RunSaveManager.HasSave && !File.Exists(backup), "新游戏删除测试双档");
 
             phase = "加载第一关";
@@ -222,6 +225,22 @@ namespace ProjectBlood
             Require(report.damageTaken == 8 && report.received == 13 && report.spent == 3 &&
                 report.reloads == 1 && report.rooms.Count == 1 && report.combatSeconds > 0 &&
                 report.healingGenerated >= heal && report.healingReceived >= heal - .001f, "战报核对血库、房间与治疗");
+            phase = "血库不足与存档";
+            bank.RemoveBlood(8);
+            gun.Reload();
+            while (clip.isReloading) yield return null;
+            Require(bank.CurrentBloodAmount == 2 && !gun.IsBulletEnhanced && clip.currentAmmo == clip.maxAmmo &&
+                report.dryReloads == 1 && report.spent == 3, "差一滴仍补满普通弹匣且不扣血");
+            clip.Shoot();
+            RunSaveService.SaveNow();
+            Require(RunSaveService.TryLoad(out var roundTrip) && roundTrip.weapons[0].unenhanced &&
+                roundTrip.weapons[0].currentAmmo == clip.maxAmmo - 1 && roundTrip.bloodBankCurrent == 2 &&
+                roundTrip.combatReport.dryReloads == 1, "当前余弹、强化状态与统计同步存档");
+            WeaponDataSystem.ImportFrom(roundTrip);
+            player.RestoreWeaponsAfterLoad(roundTrip.currentWeaponIndex);
+            Require(!player.currentWeapon.IsBulletEnhanced && player.currentWeapon.GetGunClip().currentAmmo == 7,
+                "读档不赠送强化或弹药");
+            Require(!JsonUtility.FromJson<WeaponSaveEntry>("{\"currentAmmo\":4}").unenhanced, "老存档默认强化兼容");
             phase = "过量伤害";
             Global.Level.Value = 3;
             int legacy = LegacyUpgradeState.LegacyPoint.Value;
@@ -232,7 +251,7 @@ namespace ProjectBlood
                 "过量伤害只结算一次遗产");
             var last = JsonUtility.FromJson<CombatReport>(File.ReadAllText(Path.Combine(RunSaveManager.SaveDirectory, "last-combat.json")));
             Require(last.result == "阵亡" && last.lastHit == "敌弹" && last.damageTaken == 10 &&
-                last.received == 15 && last.balance == 12, "战报包含致命一击和实际损失");
+                last.received == 15 && last.balance == 4, "战报包含致命一击和实际损失");
         }
     }
 }

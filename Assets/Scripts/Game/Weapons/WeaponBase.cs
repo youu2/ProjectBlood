@@ -25,6 +25,7 @@ namespace ProjectBlood
         [SerializeField] protected float ReloadTime = 1.5f;
         // 普通换弹时长只读访问，供 CursorReloadVisualizer 推进 NormalFiller
         public float ReloadDuration => ReloadTime;
+        public int ReloadCost => BloodRequired;
         [SerializeField] protected float DryFireClickVolume = 0.7f;
         [SerializeField] protected float FireVolume = 0.3f;
         [SerializeField] protected float ReloadVolume = 0.7f;
@@ -196,7 +197,6 @@ namespace ProjectBlood
             }
 
             gunClip.FinishReload();
-            OnWeaponReloadFinished?.Invoke(this);
 
             // 血库存量足以支付当前武器换弹强化所需血量(BloodRequired)时才进行强化;
             // 血量不足时仍正常换弹补满弹夹,但不消耗血液、子弹也不会被强化
@@ -209,6 +209,7 @@ namespace ProjectBlood
             CombatReport.Active?.Reload(BloodRequired, IsBulletEnhanced);
             SaveWeaponData();
             _reloadCoroutine = null;
+            OnWeaponReloadFinished?.Invoke(this);
         }
         protected void ApplyLifestealToBullet(PlayerBullet bullet)
         {
@@ -340,6 +341,7 @@ namespace ProjectBlood
                 return;
             }
             Data = weaponData;
+            IsBulletEnhanced = !weaponData.unenhanced;
             // 武器物体可能尚未激活(Awake 未执行),直接创建弹夹；不走 InitGunClip,因其会无条件刷新 UI
             if (gunClip == null)
             {
@@ -367,6 +369,7 @@ namespace ProjectBlood
                 Debug.LogWarning($"{name}: gunClip 未初始化,跳过 SaveWeaponData");
                 return;
             }
+            Data.unenhanced = !IsBulletEnhanced;
             Data.weaponCurrentAmmo = gunClip.currentAmmo;
             Data.weaponMaxAmmo = gunClip.maxAmmo;
             gunClip.UpdateClipUI();

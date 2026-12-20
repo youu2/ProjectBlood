@@ -45,9 +45,11 @@ namespace ProjectBlood
             Current.rooms ??= new List<Encounter>();
         }
 
+        private static readonly string[] WeaponNames = Enum.GetNames(typeof(WeaponType));
+
         public Gun For(WeaponType type)
         {
-            string id = type.ToString();
+            string id = WeaponNames[(int)type];
             foreach (var item in guns)
                 if (item.name == id) return item;
             var gun = new Gun { name = id };

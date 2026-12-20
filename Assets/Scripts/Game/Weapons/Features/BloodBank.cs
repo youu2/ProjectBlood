@@ -18,7 +18,16 @@ namespace ProjectBlood
             }
         }
 
-        public int MaxBloodAmount = 100;
+        public const int BaseCapacity = 100;
+        public const int OpeningReserve = 6; // 首匣已强化，另可支付两次 DE 换弹。
+
+        public void StartRun(int capacityBonus)
+        {
+            MaxBloodAmount = Mathf.Max(1, BaseCapacity + capacityBonus);
+            CurrentBloodAmount = Mathf.Min(OpeningReserve, MaxBloodAmount);
+        }
+
+        public int MaxBloodAmount = BaseCapacity;
         public int CurrentBloodAmount = 100;
         public void AddBlood(int amount)
         {
