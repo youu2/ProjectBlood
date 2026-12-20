@@ -152,6 +152,16 @@ namespace ProjectBlood
             return candidates.OrderBy(point => (point - room.transform.position).sqrMagnitude).First();
         }
 
+        private static int WaveScore(EnemyBase[] group)
+        {
+            int ranged = group.Count(e => e is ShootingEnemy);
+            int melee = group.Count(e => e is MeleeEnemy);
+            int score = melee + 2 * ranged;
+            Require(ranged <= 1 && melee + ranged == group.Length && score >= 2 && score <= 5,
+                $"波次构成 近战 {melee} 射手 {ranged} 共 {score} 分");
+            return score;
+        }
+
         private static IEnumerator Play()
         {
             OpeningEncounterChecks.Run();
@@ -191,8 +201,10 @@ namespace ProjectBlood
                    room.GetEnemies().Count == 0) yield return null;
 
             // 使用房间真实刷出的敌人，停住 AI，固定目标位置，保留物理、掉落和技能更新。
-            var enemies = room.GetEnemies().Cast<EnemyBase>().OrderBy(e => e.transform.position.x).ToArray();
-            Require(enemies.Length == 3 && enemies.All(e => e is MeleeEnemy), "首战房三只近战，同一波");
+            var enemies = room.GetEnemies().Cast<EnemyBase>().OrderBy(e => e is ShootingEnemy)
+                .ThenBy(e => e.transform.position.x).ToArray();
+            int firstScore = WaveScore(enemies);
+            Require(firstScore >= 3 && firstScore <= 4 && enemies.Length >= 2, $"首战房预算 {firstScore} 分");
             foreach (var enemy in enemies) enemy.enabled = false;
             var bank = BloodBank.Instance;
             var report = CombatReport.Current;
@@ -302,6 +314,8 @@ namespace ProjectBlood
             Global.GeneratePureBlood(player.transform.position + Vector3.left * 3, 1, 1.2f);
             foreach (var survivor in room.GetEnemies().ToArray())
                 survivor.TakeDamage(1000, Vector2.up);
+            // 3 分可能只刷出近战和射手各一名，此时袖剑击杀已经触发清场。
+            if (room.roomState == Room.RoomState.Finished) RunSaveService.SaveNow();
             while (room.roomState != Room.RoomState.Finished) yield return null;
             Require(report.rooms[0].cleared, "第一房清场并记录耗时");
             Require(RunSaveService.TryLoad(out var roundTrip) && roundTrip.weapons[0].unenhanced &&
@@ -324,6 +338,7 @@ namespace ProjectBlood
             var rest = FindObjectsOfType<Room>().Where(r => r.roomConfig?.roomType == RoomType.NormalRoom &&
                 r.roomState != Room.RoomState.Finished).OrderBy(r => r.transform.position.x).ToArray();
             Require(rest.Length == 2, "第一关还剩两个普通房");
+            bool checkedShooter = false;
             for (int index = 0; index < rest.Length; index++)
             {
                 phase = $"第 {index + 2} 战斗房";
@@ -331,16 +346,25 @@ namespace ProjectBlood
                 player.transform.position = TestLane(next);
                 Physics2D.SyncTransforms();
                 while (Global.currentRoom != next || next.GetEnemies().Count == 0) yield return null;
-                for (int wave = 0; wave < 2; wave++)
+                int waves = 0, total = 0;
+                while (next.roomState == Room.RoomState.Battle)
                 {
                     var group = next.GetEnemies().Cast<EnemyBase>().ToArray();
-                    int shooters = wave == 1 || index == 1 ? 1 : 0;
-                    Require(group.Count(e => e is ShootingEnemy) == shooters &&
-                        group.Count(e => e is MeleeEnemy) == 2 - wave, $"{phase} 第 {wave + 1} 波敌人构成");
+                    waves++;
+                    total += WaveScore(group);
                     foreach (var enemy in group) enemy.enabled = false;
-                    if (index == 0 && wave == 1)
+                    var shooter = group.OfType<ShootingEnemy>().SingleOrDefault();
+                    // 纯近战也合法。预警检查可借用独立射手，不计入房间分数或清房条件。
+                    bool temporary = !checkedShooter && !shooter && index == 1 && waves == 1;
+                    if (temporary)
                     {
-                        var shooter = group.OfType<ShootingEnemy>().Single();
+                        shooter = EnemyFactory.EnemyByScore(2).GetComponent<ShootingEnemy>();
+                        ((IDamageable)shooter).Room = next;
+                        shooter.gameObject.SetActive(true);
+                    }
+                    if (!checkedShooter && shooter)
+                    {
+                        checkedShooter = true;
                         shooter.transform.position = player.transform.position + Vector3.right * 3.5f;
                         Physics2D.SyncTransforms();
                         shooter.enabled = true;
@@ -375,18 +399,20 @@ namespace ProjectBlood
                             "横移后同轮弹道不追踪");
                         while (Time.time - start < 1.8f) yield return null;
                         Require(Global.currentHP.Value == health, "横移可无伤躲过三连射");
+                        if (temporary) UnityEngine.Object.Destroy(shooter.gameObject);
                     }
                     float clearedAt = Time.time;
                     foreach (var enemy in group) enemy.TakeDamage(1000, Vector2.up);
-                    if (wave == 0)
-                    {
-                        while (next.GetEnemies().Count == 0) yield return null;
-                        float delay = Time.time - clearedAt;
-                        Require(Mathf.Abs(delay - (index == 0 ? 2 : 1.1f)) < .08f, $"波间休整 {delay:0.00} 秒");
-                    }
+                    while (next.roomState == Room.RoomState.Battle && next.GetEnemies().Count == 0)
+                        yield return null;
+                    if (next.roomState == Room.RoomState.Finished) break;
+                    float delay = Time.time - clearedAt;
+                    Require(Mathf.Abs(delay - (index == 0 ? 2 : 1.1f)) < .08f, $"波间休整 {delay:0.00} 秒");
                 }
-                while (next.roomState != Room.RoomState.Finished) yield return null;
+                Require(total >= 5 + index * 2 && total <= 6 + index * 2 &&
+                    waves >= 1 + index && waves <= 2 + index, $"{phase} 总分 {total} 波数 {waves}");
             }
+            Require(checkedShooter, "已执行射手预警检查");
             Require(report.rooms.Count == 3 && report.rooms.All(r => r.cleared && r.seconds > 0),
                 "三个战斗房完成且战报连续");
             phase = "切枪连射";

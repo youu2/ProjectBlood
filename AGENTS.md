@@ -76,7 +76,7 @@
 - 已切换到 `Al-autonomous-development`。切换前已有未提交的寻路、测试、包、文档和自动化工具改动，保留在工作区，具体以 git status 为准。
 - 近期提交：10-28 修技能冷却与商店 UI 状态时序、SFX 全部走 AssetBundle 并生成 Windows bundle；10-25 UI 面板加载器统一从 Resources 加载、清理 FMOD 平台库与废弃资源；10-22 血印稳定 ID + 统一 `DamageResolver`；10-18 特殊换弹代价；10-17 遗产点结算/存档删除一致性；10-16 直伤武器系统（霰弹/狙击判定）。
 - 11-19 求职站：A* 与另 3 篇算法、A1/A2/A3/B5/B7/B9 板块加了「行业叫法 → 本项目代码」术语对照表，侧边栏新增「术语速查」（`QB.glossary`，43 条）；`JobPrepSite/README.md` 已同步 schema。
-- 12-20 第二阶段已提交。新局脏血试设 6，首关三房渐进混编，Tab 暂停战报，战斗场景 E 袖剑。Tools/CombatSmoke.ps1 通过 51 项 Play 检查，含隔离存档、读档续战、三连射、切枪和跨关。见《项目优化和设计记录》。
+- 12-20 第二阶段已提交。新局脏血试设 6，首关按已清普通房数随机分配整房预算（3–4、5–6、7–8 分）、射手权重（10%、35%、65%）和波数（1、1–2、2–3），Tab 暂停战报，战斗场景 E 袖剑。Tools/CombatSmoke.ps1 通过 1,536 次抽样及 Play 检查，含隔离存档、读档续战、三连射、切枪和跨关。见《项目优化和设计记录》。
 - 12-20 严格 Windows x64 Build 与主菜单 Smoke 通过。Build/20261220-205941-790-baccaec 的 exe 和 9 个资源文件已核对，版本仍为 0.1-demo。独立包实机手感与音频待验，新游戏会删除正式主档与备份。
 - 12-20 已清理 InGame 退役的 AnnihilationCore 和未引用的 Enemy2，严格 Check 通过（2 场景、30 预制体）。旧参数可从 git show 0e7d1b7:Assets/EnemiesPrefab/Enemy2.prefab 恢复。自动化操作见 Technical Documentation/自动化开发.md。
 

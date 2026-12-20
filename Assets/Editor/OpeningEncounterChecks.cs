@@ -1,43 +1,90 @@
 using System;
+using UnityEngine;
 
 namespace ProjectBlood
 {
-    /// <summary>不依赖 Unity 场景的第一关遭遇表断言，由编辑器验证入口调用。</summary>
+    /// <summary>固定种子抽样检查第一关随机遭遇的预算与敌人组成。</summary>
     public static class OpeningEncounterChecks
     {
+        private const int SeedCount = 512;
+
         public static void Run()
         {
-            Require(OpeningEncounter.Plan(1, 0) == null, "later difficulty falls back");
-            Require(OpeningEncounter.Plan(0, -1) == null, "negative room falls back");
-            Require(OpeningEncounter.Plan(0, 3) == null, "rooms after opening segment fall back");
+            var originalState = UnityEngine.Random.state;
+            try
+            {
+                Require(OpeningEncounter.Plan(1, 0) == null, "later difficulty falls back");
+                Require(OpeningEncounter.Plan(0, -1) == null, "negative room falls back");
+                Require(OpeningEncounter.Plan(0, 3) == null, "room index above range falls back");
 
-            var first = OpeningEncounter.Plan(0, 0);
-            Require(first != null && first.Length == 1, "first room has one wave");
-            Require(first[0].Length == 3 && first[0][0] == 1 && first[0][1] == 1 && first[0][2] == 1,
-                "first room starts with three basic enemies");
+                var variants = new int[3];
+                var totalScores = new int[3];
+                var waveCounts = new int[3];
+                var score2Count = new int[3];
+                var eligibleCount = new int[3];
 
-            var second = OpeningEncounter.Plan(0, 1);
-            Require(second.Length == 2 && second[0].Length == 2 && second[1].Length == 2,
-                "second room splits pressure across two waves");
-            Require(CountScore(second, 2) == 1, "second room introduces one ranged enemy");
+                for (int seed = 0; seed < SeedCount; seed++)
+                {
+                    UnityEngine.Random.InitState(seed * 7919 + 104729);
+                    for (int room = 0; room < 3; room++)
+                    {
+                        var plan = OpeningEncounter.Plan(0, room);
+                        Require(plan != null && plan.Length > 0, "room plan exists " + room);
+                        int sum = 0;
+                        int twos = 0;
+                        foreach (var wave in plan)
+                        {
+                            Require(wave != null && wave.Length > 0, "wave is nonempty " + room);
+                            int waveScore = 0;
+                            int waveTwos = 0;
+                            foreach (int score in wave)
+                            {
+                                Require(score == 1 || score == 2, "enemy score is 1 or 2");
+                                if (score == 2) waveTwos++;
+                                waveScore += score;
+                            }
+                            Require(waveScore >= 2 && waveScore <= 5, "wave score budget 2..5");
+                            Require(waveTwos <= 1, "at most one shooter per wave");
+                            // 第一名射手出现后不再抽取，纯近战波的最后 1 分也不能抽射手。
+                            int firstShooter = Array.IndexOf(wave, 2);
+                            eligibleCount[room] += firstShooter < 0 ? wave.Length - 1 : firstShooter + 1;
+                            sum += waveScore;
+                            twos += waveTwos;
+                        }
 
-            var third = OpeningEncounter.Plan(0, 2);
-            Require(third.Length == 2 && CountScore(third, 2) == 2,
-                "third room increases mixed enemy presence");
-            Require(CountScore(third, 1) + CountScore(third, 2) == 5,
-                "third room total count stays bounded");
+                        int min = 3 + room * 2;
+                        int max = min + 1;
+                        int waveMin = Math.Max(1, room);
+                        int waveMax = room + 1;
+                        Require(sum >= min && sum <= max, "room score budget " + room);
+                        Require(plan.Length >= waveMin && plan.Length <= waveMax, "room wave count " + room);
+                        if (room == 1 && sum == 6)
+                            Require(plan.Length == 2, "second room max budget uses two waves");
 
-            first[0][0] = 4;
-            Require(OpeningEncounter.Plan(0, 0)[0][0] == 1, "plan results cannot mutate templates");
-        }
+                        variants[room] |= 1 << (sum - min);
+                        variants[room] |= 4 << (plan.Length - waveMin);
+                        totalScores[room] += sum;
+                        waveCounts[room] += plan.Length;
+                        score2Count[room] += twos;
+                    }
+                }
 
-        private static int CountScore(int[][] waves, int score)
-        {
-            int count = 0;
-            foreach (var wave in waves)
-                foreach (var value in wave)
-                    if (value == score) count++;
-            return count;
+                double[] expected = { .10, .35, .65 };
+                for (int room = 0; room < 3; room++)
+                {
+                    Require(variants[room] == (room == 0 ? 7 : 15), "all score and wave options sampled");
+                    double rate = (double)score2Count[room] / eligibleCount[room];
+                    Require(Math.Abs(rate - expected[room]) < .06, "conditional shooter weight " + room);
+                    Debug.Log($"[PB] OpeningEncounter room={room + 1} seeds={SeedCount} " +
+                        $"avgWaves={(double)waveCounts[room] / SeedCount:F2} " +
+                        $"avgScore={(double)totalScores[room] / SeedCount:F2} " +
+                        $"shooterRoll={rate:P1}");
+                }
+            }
+            finally
+            {
+                UnityEngine.Random.state = originalState;
+            }
         }
 
         private static void Require(bool condition, string name)

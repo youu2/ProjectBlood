@@ -149,7 +149,8 @@ namespace ProjectBlood
                     if (nextWave > 0 && waveDelay == 0)
                     {
                         waveDelay = intermission;
-                        GameUI.Hud?.Message($"下一波  {nextWave + 1} / {opening.Length}    远程接敌", CombatLayout.White);
+                        string threat = opening[nextWave].Contains(2) ? "远程接敌" : "近战接敌";
+                        GameUI.Hud?.Message($"下一波  {nextWave + 1} / {opening.Length}    {threat}", CombatLayout.White);
                     }
                     waveDelay = Mathf.Max(0, waveDelay - Time.deltaTime);
                     if (waveDelay > 0) return;

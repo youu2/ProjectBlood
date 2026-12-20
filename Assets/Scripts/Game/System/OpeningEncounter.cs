@@ -1,31 +1,57 @@
+using System.Collections.Generic;
+using UnityEngine;
+
 namespace ProjectBlood
 {
-    /// <summary>第一关普通房的固定遭遇节奏。元素为波次，整数为 EnemyFactory 分值。</summary>
+    /// <summary>1-1 按已清普通房数调整整房预算。每波返回 EnemyFactory 使用的敌人分值。</summary>
     public static class OpeningEncounter
     {
-        // 第一房让玩家先面对基础近战敌人。后续房逐波引入远程单位，
-        // 关卡后段用少量混编制造目标优先级，保持总敌人数受控。
-        private static readonly int[][][] FirstFloor =
+        // 射手权重用于每次可支付的抽取，不代表最终怪物占比。
+        private static readonly (int minScore, int maxScore, int minWaves, int maxWaves, int shooterWeight)[] Stages =
         {
-            new[] { new[] { 1, 1, 1 } },
-            new[] { new[] { 1, 1 }, new[] { 1, 2 } },
-            new[] { new[] { 1, 1, 2 }, new[] { 1, 2 } },
+            (3, 4, 1, 1, 10),
+            (5, 6, 1, 2, 35),
+            (7, 8, 2, 3, 65)
         };
 
-        /// <summary>
-        /// 获取第一关指定普通房的遭遇计划。clearedNormalRooms 为本层已完成普通房数，
-        /// 入口后的第一房传 0。返回 null 表示使用现有关卡随机生成逻辑。
-        /// </summary>
+        private const int MinWaveScore = 2;
+        private const int MaxWaveScore = 5;
+
         public static int[][] Plan(int difficulty, int clearedNormalRooms)
         {
-            if (difficulty != 0 || clearedNormalRooms < 0 || clearedNormalRooms >= FirstFloor.Length)
+            if (difficulty != 0 || clearedNormalRooms < 0 || clearedNormalRooms >= Stages.Length)
                 return null;
 
-            var template = FirstFloor[clearedNormalRooms];
-            var copy = new int[template.Length][];
-            for (int wave = 0; wave < template.Length; wave++)
-                copy[wave] = (int[])template[wave].Clone();
-            return copy;
+            var stage = Stages[clearedNormalRooms];
+            int remaining = Random.Range(stage.minScore, stage.maxScore + 1);
+            int min = Mathf.Max(stage.minWaves, (remaining + MaxWaveScore - 1) / MaxWaveScore);
+            int max = Mathf.Min(stage.maxWaves, remaining / MinWaveScore);
+            var waves = new int[Random.Range(min, max + 1)][];
+
+            for (int i = 0; i < waves.Length; i++)
+            {
+                // 为后续每波留足最低分，同时确保最后一波能花完剩余预算。
+                int later = waves.Length - i - 1;
+                int low = Mathf.Max(MinWaveScore, remaining - later * MaxWaveScore);
+                int high = Mathf.Min(MaxWaveScore, remaining - later * MinWaveScore);
+                int score = Random.Range(low, high + 1);
+                remaining -= score;
+                waves[i] = Spend(score, stage.shooterWeight);
+            }
+            return waves;
+        }
+
+        private static int[] Spend(int score, int shooterWeight)
+        {
+            var enemies = new List<int>(score);
+            while (score > 0)
+            {
+                int cost = score >= 2 && shooterWeight > 0 && Random.Range(0, 100) < shooterWeight ? 2 : 1;
+                enemies.Add(cost);
+                score -= cost;
+                if (cost == 2) shooterWeight = 0; // 每波最多一名射手，余分给近战
+            }
+            return enemies.ToArray();
         }
     }
 }
