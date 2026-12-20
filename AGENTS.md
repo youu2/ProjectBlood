@@ -11,6 +11,7 @@
 ## 项目定位
 
 - **2D 像素风俯视角 Roguelike 射击游戏**（类枪牢），Unity / C#，**一人开发**。
+- **美术方向**：保持现有低分辨率像素风，主要参考 Bungie《失落星船：马拉松》的图形现实主义（Graphic Realism）。涉及角色、武器、场景、UI 或特效时，主线程与美术助手先读 `Technical Documentation/美术规范.md`。优先保证战斗可读性，沿用现有像素尺度。
 - 2025-07 起做；2025-12 玩法方向从「类吸血鬼幸存者」转向「类枪牢」，核心系统近乎重写，仓库里保留少量历史文档（文首已标状态）。
 - Demo 已发布：Windows Demo v0.1（GitHub Releases）；仓库 `github.com/youu2/ProjectBlood`。
 
@@ -64,6 +65,8 @@
 - 已知历史文档：`Technical Documentation/项目概览文档.md`、`核心系统设计文档.md` 已标为历史记录，**以 `Assets/Scripts` 代码为准**；最新设计决策见 `游戏设计理念.md`。
 
 ## 当前进度（2026-12-20 更新）
+
+- 12-20 已确定低像素风与图形现实主义结合的美术方向。新增及重制素材按美术规范验收，现有资源未替换。
 
 - 已切换到 `Al-autonomous-development`。切换前已有未提交的寻路、测试、包、文档和自动化工具改动，保留在工作区，具体以 git status 为准。
 - 近期提交：10-28 修技能冷却与商店 UI 状态时序、SFX 全部走 AssetBundle 并生成 Windows bundle；10-25 UI 面板加载器统一从 Resources 加载、清理 FMOD 平台库与废弃资源；10-22 血印稳定 ID + 统一 `DamageResolver`；10-18 特殊换弹代价；10-17 遗产点结算/存档删除一致性；10-16 直伤武器系统（霰弹/狙击判定）。
