@@ -74,7 +74,7 @@
 - 已切换到 `Al-autonomous-development`。切换前已有未提交的寻路、测试、包、文档和自动化工具改动，保留在工作区，具体以 git status 为准。
 - 近期提交：10-28 修技能冷却与商店 UI 状态时序、SFX 全部走 AssetBundle 并生成 Windows bundle；10-25 UI 面板加载器统一从 Resources 加载、清理 FMOD 平台库与废弃资源；10-22 血印稳定 ID + 统一 `DamageResolver`；10-18 特殊换弹代价；10-17 遗产点结算/存档删除一致性；10-16 直伤武器系统（霰弹/狙击判定）。
 - 11-19 求职站：A* 与另 3 篇算法、A1/A2/A3/B5/B7/B9 板块加了「行业叫法 → 本项目代码」术语对照表，侧边栏新增「术语速查」（`QB.glossary`，43 条）；`JobPrepSite/README.md` 已同步 schema。
-- 12-20 已配置项目级 Codex 分工和 `Tools/Blood.ps1`。Check 有两处历史 Missing Script，Smoke 主菜单通过，Diagnostic 仅供本地诊断。操作见 `Technical Documentation/自动化开发.md`。
+- 12-20 已清理 InGame 退役的 AnnihilationCore 和未引用的 Enemy2，严格 Check 通过（2 场景、30 预制体）。旧参数可从 git show 0e7d1b7:Assets/EnemiesPrefab/Enemy2.prefab 恢复。自动化操作见 Technical Documentation/自动化开发.md。
 
 ## 开发控制指令
 
