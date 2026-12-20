@@ -26,12 +26,12 @@ namespace ProjectBlood
             while (toSearch.Count > 0)
             {
                 var current = toSearch[0];
-                foreach (var neighbor in toSearch)
+                foreach (var candidate in toSearch)
                 {
-                    if (neighbor.FCost < current.FCost
-                        || (Mathf.Abs(neighbor.FCost - current.FCost) < 0.001f && neighbor.HCost < current.HCost))
+                    if (candidate.FCost < current.FCost
+                        || (Mathf.Abs(candidate.FCost - current.FCost) < 0.001f && candidate.HCost < current.HCost))
                     {
-                        current = neighbor;
+                        current = candidate;
                     }
                 }
                 processed.Add(current);

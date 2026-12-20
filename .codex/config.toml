@@ -1,0 +1,7 @@
+# 仅用于 ProjectBlood。主线程负责玩法决策、跨系统实现和最终验收。
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 3
