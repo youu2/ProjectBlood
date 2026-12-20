@@ -17,8 +17,18 @@ namespace ProjectBlood
         private static readonly byte[] ObfKey = new byte[] { 0x4A, 0x71, 0x2F, 0x8E, 0xB3, 0xD5, 0x19, 0x66 };
         private static readonly uint[] CrcTable = new uint[256];
 
-        private static string SavePath => Path.Combine(Application.persistentDataPath, FileName);
-        private static string BakPath => Path.Combine(Application.persistentDataPath, BakName);
+#if UNITY_EDITOR
+        // 批处理 Play 会重载域，以进程参数为准，避免新游戏误删正式存档。
+        public static readonly bool IsCombatSmoke = Application.isBatchMode &&
+            Array.IndexOf(Environment.GetCommandLineArgs(), "-pbCombatSmoke") >= 0;
+        public static readonly string SaveDirectory = IsCombatSmoke
+            ? Directory.CreateDirectory(Path.Combine(Application.dataPath, "..", "Temp", "PB-Smoke-" + Guid.NewGuid().ToString("N"))).FullName
+            : Application.persistentDataPath;
+#else
+        private static string SaveDirectory => Application.persistentDataPath;
+#endif
+        private static string SavePath => Path.Combine(SaveDirectory, FileName);
+        private static string BakPath => Path.Combine(SaveDirectory, BakName);
 
         static RunSaveManager()
         {

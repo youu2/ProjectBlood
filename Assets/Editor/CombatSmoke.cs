@@ -1,0 +1,219 @@
+﻿using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using static UnityEngine.Object;
+
+namespace ProjectBlood
+{
+    // 仅由独立批处理启动。SessionState 跨越进入、退出 Play 时的域重载。
+    [InitializeOnLoad]
+    public static class CombatSmoke
+    {
+        private const string Key = "ProjectBlood.CombatSmoke";
+        private static IEnumerator steps;
+        private static int frame = -1;
+        private static string phase = "进入 Play";
+
+        static CombatSmoke()
+        {
+            if (SessionState.GetBool(Key, false)) Listen();
+        }
+
+        public static void Run()
+        {
+            if (!RunSaveManager.IsCombatSmoke)
+                throw new InvalidOperationException("必须使用 -batchmode -pbCombatSmoke");
+            EditorSceneManager.OpenScene("Assets/Scenes/GameStart.unity");
+            SessionState.SetString(Key + ".before", Snapshot());
+            SessionState.SetFloat(Key + ".start", (float)EditorApplication.timeSinceStartup);
+            SessionState.SetBool(Key, true);
+            Listen();
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static string Snapshot()
+        {
+            string FileState(string name)
+            {
+                string path = Path.Combine(Application.persistentDataPath, name);
+                return File.Exists(path) ? Hash128.Compute(File.ReadAllBytes(path)).ToString() : "absent";
+            }
+            string key = LegacySaveManager.SaveKey;
+            string legacy = PlayerPrefs.HasKey(key) ? Hash128.Compute(PlayerPrefs.GetString(key)).ToString() : "absent";
+            return $"{FileState(RunSaveManager.FileName)}/{FileState(RunSaveManager.BakName)}/{legacy}";
+        }
+
+        private static void Listen()
+        {
+            Application.logMessageReceived += OnLog;
+            EditorApplication.update += Tick;
+        }
+
+        private static void OnLog(string message, string stack, LogType type)
+        {
+            if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+                SessionState.SetBool(Key + ".error", true);
+        }
+
+        private static void Tick()
+        {
+            try
+            {
+                if (SessionState.GetBool(Key + ".error", false)) throw new Exception("Unity 记录了错误");
+                if (EditorApplication.timeSinceStartup - SessionState.GetFloat(Key + ".start", 0) > 150)
+                    throw new TimeoutException(phase);
+                if (SessionState.GetBool(Key + ".done", false))
+                {
+                    if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+                    Require(Snapshot() == SessionState.GetString(Key + ".before", ""), "正式主档、备份和局外养成未变");
+                    SessionState.EraseBool(Key);
+                    EditorApplication.update -= Tick;
+                    Debug.Log("[PB] COMBAT PASSED");
+                    EditorApplication.Exit(0);
+                    return;
+                }
+                if (!EditorApplication.isPlaying || Time.frameCount < 5 || frame == Time.frameCount) return;
+                frame = Time.frameCount;
+                steps ??= Play();
+                if (steps.MoveNext()) return;
+                SessionState.SetBool(Key + ".done", true);
+                EditorApplication.ExitPlaymode();
+            }
+            catch (Exception ex)
+            {
+                SessionState.EraseBool(Key);
+                EditorApplication.update -= Tick;
+                Debug.LogError($"[PB] FAIL {phase}: {ex}");
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void Require(bool ok, string label)
+        {
+            if (!ok) throw new InvalidOperationException(label);
+            Debug.Log("[PB] PASS " + label);
+        }
+
+        private static IEnumerator Play()
+        {
+            phase = "主菜单";
+            Require(RunSaveManager.IsCombatSmoke && !RunSaveManager.HasSave, "测试目录 " + RunSaveManager.SaveDirectory);
+            UIGameStartPanel menu;
+            while (!(menu = FindObjectOfType<UIGameStartPanel>()) || !menu.BtnStartGame.IsInteractable()) yield return null;
+            LegacySaveManager.Save(new LegacySaveData { legacyPoint = 123 });
+            Require(LegacySaveManager.Load().legacyPoint == 123, "测试养成读写");
+            LegacySaveManager.Save(new LegacySaveData());
+            RunSaveManager.Save(new RunSaveData());
+            RunSaveManager.Save(new RunSaveData { currentHP = 9 });
+            string backup = Path.Combine(RunSaveManager.SaveDirectory, RunSaveManager.BakName);
+            Require(File.Exists(backup) && RunSaveManager.TryLoad(out var saved) && saved.currentHP == 9 &&
+                Snapshot() == SessionState.GetString(Key + ".before", ""), "测试主档与备份隔离");
+            UnityEngine.Random.InitState(20261220);
+            menu.BtnStartGame.onClick.Invoke();
+            Require(!RunSaveManager.HasSave && !File.Exists(backup), "新游戏删除测试双档");
+
+            phase = "加载第一关";
+            while (SceneManager.GetActiveScene().name != "InGame" || !Player.player1 || !Global.currentRoom ||
+                   Global.IsGamePaused || !Player.player1.currentWeapon) yield return null;
+            var player = Player.player1;
+            Require(Global.currentDifficulty == 0 && RunSaveService.TryLoad(out var checkpoint) &&
+                checkpoint.rooms.Count > 0, "第一关自动存档");
+            var room = FindObjectsOfType<Room>().Where(r => r.roomConfig?.roomType == RoomType.NormalRoom)
+                .OrderBy(r => (r.transform.position - player.transform.position).sqrMagnitude).First();
+            phase = "进入战斗房";
+            Time.captureDeltaTime = 1f / 60;
+            UnityEngine.Random.InitState(42);
+            player.transform.position = room.transform.position;
+            Physics2D.SyncTransforms();
+            while (Global.currentRoom != room || room.roomState != Room.RoomState.Battle ||
+                   room.GetEnemies().Count == 0) yield return null;
+
+            // 使用房间真实刷出的敌人，停住 AI，固定目标位置，保留物理、掉落和技能更新。
+            var enemies = room.GetEnemies().Cast<EnemyBase>().OrderBy(e => e.transform.position.x).ToArray();
+            Require(enemies.Length >= 2, $"首房刷怪 {enemies.Length}");
+            foreach (var enemy in enemies) enemy.enabled = false;
+            var bank = BloodBank.Instance;
+            bank.RemoveBlood(bank.MaxBloodAmount);
+            float hp = Global.currentHP.Value;
+            int changes = 0, started = 0, aborted = 0, finished = 0, fired = 0, casts = 0;
+            var hpListener = Global.currentHP.Register(_ => changes++);
+            WeaponBase.OnWeaponReloadStarted += _ => started++;
+            WeaponBase.OnWeaponReloadAborted += _ => aborted++;
+            WeaponBase.OnWeaponReloadFinished += _ => finished++;
+            WeaponBase.OnWeaponFired += _ => fired++;
+            SkillManager.OnSkillCasted += name => { if (name == "袖剑") casts++; };
+
+            phase = "受伤与换弹";
+            player.TakeDamage(8);
+            Require(Global.currentHP.Value == hp - 8 && changes == 1 && bank.CurrentBloodAmount == 8, "受伤 8 转脏血 8");
+            var gun = player.currentWeapon;
+            var clip = gun.GetGunClip();
+            Require(gun.WeaponType == WeaponType.DE && WeaponDataSystem.AddWeapon(WeaponConfig.MP5.NewWeapon()), "配置 DE 与 MP5");
+            gun.FillClipDirectly(false);
+            clip.Shoot();
+            gun.Reload();
+            Require(clip.isReloading && started == 1, "首次换弹开始");
+            player.SwitchToNextWeapon();
+            Require(player.currentWeapon.WeaponType == WeaponType.MP5 && aborted == 1 && !clip.isReloading &&
+                finished == 0 && bank.CurrentBloodAmount == 8, "切枪中断一次，未扣血");
+            player.SwitchToNextWeapon();
+            Require(player.currentWeapon == gun && clip.currentAmmo == clip.maxAmmo - 1, "切回保留余弹");
+            gun.Reload();
+            while (clip.isReloading) yield return null;
+            Require(started == 2 && finished == 1 && aborted == 1 && clip.currentAmmo == clip.maxAmmo &&
+                gun.IsBulletEnhanced && bank.CurrentBloodAmount == 5, "DE 完成换弹一次，支付 3 并强化");
+
+            phase = "强化击杀";
+            var victim = enemies[0];
+            victim.transform.position = player.transform.position + Vector3.right * 2;
+            Physics2D.SyncTransforms();
+            float heal = victim.maxHealth * .01f;
+            gun.KeepAttacking(Vector2.right);
+            var bullet = FindObjectsOfType<PlayerBullet>().Single(b => b.BulletPrefab == gun.BulletPrefab);
+            Require(fired == 1 && bullet.isEnhanced && bullet.lifestealPercent == 1 &&
+                clip.currentAmmo == clip.maxAmmo - 1, "强化弹开火一次");
+            // 未强化的 DE 只有 70% 伤害，此血量要求实际命中走强化乘区。
+            victim.currentHealth = bullet.damage * .9f;
+            Require(victim.currentHealth > 0 && victim.currentHealth <= victim.maxHealth, "目标血量处于强化致死区间");
+            // 固定命中点，跳过瞄准与飞行误差，交给物理碰撞和正常回池路径结算。
+            bullet.transform.position = victim.GetComponentsInChildren<Collider2D>()
+                .First(c => c.enabled && !c.isTrigger && c.CompareTag("Enemy")).bounds.center;
+            bullet.direction = Vector2.zero;
+            Physics2D.SyncTransforms();
+            while (room.GetEnemies().Contains(victim)) yield return null;
+            Require(!bullet.gameObject.activeSelf && changes == 1, "命中回池，拾取前未回血");
+            phase = "纯血拾取";
+            while (changes == 1) yield return null;
+            Require(changes == 2 && Mathf.Approximately(Global.currentHP.Value, hp - 8 + heal), $"纯血拾取一次 +{heal}");
+
+            phase = "袖剑";
+            var target = enemies[1];
+            // 普通刺击伤害为 1，确保必须进入 30% 血量内的处决分支。
+            target.currentHealth = target.maxHealth * .2f;
+            target.transform.position = player.transform.position + Vector3.up * 1.5f;
+            var skills = player.GetComponent<SkillManager>();
+            var blade = skills.GetSkillByName("袖剑");
+            int layer = player.gameObject.layer;
+            var boxes = player.GetComponentsInChildren<Collider2D>().Where(c => c.transform.parent == player.transform)
+                .ToDictionary(c => c, c => c.gameObject.layer);
+            int invincible = LayerMask.NameToLayer("Invincible");
+            Require(target.currentHealth > 1 && TargetSelectEffect.TryFindTarget(player.transform.position,
+                HiddenBladeSettings.Range, out var selected, out var execution) && execution && ReferenceEquals(selected, target),
+                "袖剑锁定可处决目标");
+            Require(skills.TryUseSkillByName("袖剑") && casts == 1 && blade.CurrentCharges == 0 &&
+                HiddenBladeSettings.IsExecuting && Time.timeScale < 1 && player.gameObject.layer == invincible &&
+                boxes.Count > 0 && boxes.Keys.All(c => c.gameObject.layer == invincible), "袖剑施放一次，慢动作与无敌生效");
+            while (blade.IsRunning) yield return null;
+            Require(!room.GetEnemies().Contains(target) && bank.CurrentBloodAmount == 10 && blade.CurrentCharges == 1,
+                "处决回填 5 并刷新充能");
+            Require(!HiddenBladeSettings.IsExecuting && Time.timeScale == 1 && player.gameObject.layer == layer &&
+                boxes.All(pair => pair.Key.gameObject.layer == pair.Value), "袖剑结束，恢复时间与碰撞层");
+            hpListener.UnRegister();
+        }
+    }
+}

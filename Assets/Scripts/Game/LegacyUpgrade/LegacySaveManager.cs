@@ -25,8 +25,15 @@ namespace ProjectBlood
     {
         public const string SaveKey = "LegacySaveData_v1";
 
+#if UNITY_EDITOR
+        private static string smokeJson;
+#endif
         public static LegacySaveData Load()
         {
+#if UNITY_EDITOR
+            if (RunSaveManager.IsCombatSmoke)
+                return smokeJson == null ? new LegacySaveData() : JsonUtility.FromJson<LegacySaveData>(smokeJson);
+#endif
             if (PlayerPrefs.HasKey(SaveKey))
             {
                 try
@@ -48,6 +55,13 @@ namespace ProjectBlood
 
         public static void Save(LegacySaveData data)
         {
+#if UNITY_EDITOR
+            if (RunSaveManager.IsCombatSmoke)
+            {
+                smokeJson = JsonUtility.ToJson(data);
+                return;
+            }
+#endif
             PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
