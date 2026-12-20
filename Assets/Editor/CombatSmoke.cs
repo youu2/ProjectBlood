@@ -295,8 +295,10 @@ namespace ProjectBlood
             var pause = FindObjectOfType<PausePageController>();
             Require(pause && GameUI.GUIInstance.BloodText.text.Contains("10/100"), "实时血库反馈");
             Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "HUD");
-            Require(GameUI.GUIInstance.transform.Find("CombatHUD").GetComponentsInChildren<TMPro.TMP_Text>()
-                .Any(t => t.text.Contains(skills.GetKeyHint("袖剑"))), "袖剑提示采用战斗场景绑定");
+            var thumbnail = GameUI.GUIInstance.transform.Find("CombatHUD/WeaponThumbnail").GetComponent<UnityEngine.UI.Image>();
+            Require(thumbnail.isActiveAndEnabled && thumbnail.sprite &&
+                thumbnail.sprite == player.currentWeapon.transform.Find("Sprite").GetComponent<SpriteRenderer>().sprite,
+                "战斗界面显示当前武器缩图");
             pause.ToggleReport();
             yield return null;
             var sheet = pause.transform.Find("CombatSheet");

@@ -56,32 +56,29 @@ namespace ProjectBlood
     internal sealed class CombatHud
     {
         private readonly RectTransform panel;
-        private readonly TextMeshProUGUI ammo, blood, mode, price, feedback, hint, marker, heal;
-        private readonly Image rail;
+        private readonly TextMeshProUGUI ammo, blood, mode, feedback, marker, heal;
+        private readonly Image rail, thumbnail;
         private WeaponBase weapon;
-        private int current = -1, capacity, cost, rounds = -1, magazine;
+        private int current = -1, capacity, rounds = -1, magazine;
         private bool enhanced, loading;
         private float messageUntil, markUntil, healUntil, recovered;
-        private int floor = -1;
         private Vector3 impact;
-        private CombatReport session;
-        private int roomCount = -1;
 
         public CombatHud(GameUI ui)
         {
-            panel = CombatLayout.Block(ui.transform, "CombatHUD", 0, 0, 358, 146, CombatLayout.Ink).rectTransform;
+            panel = CombatLayout.Block(ui.transform, "CombatHUD", 0, 0, 358, 112, CombatLayout.Ink).rectTransform;
             panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.right;
             panel.anchoredPosition = new Vector2(-34, 32);
             panel.SetSiblingIndex(Mathf.Min(ui.ClipText.transform.GetSiblingIndex(), ui.BloodText.transform.GetSiblingIndex()));
-            rail = CombatLayout.Block(panel, "Mode", 0, 0, 6, 146, CombatLayout.Lime);
-            mode = CombatLayout.Label(panel, "", 22, 8, 190, 42, 27, CombatLayout.Lime);
-            ammo = CombatLayout.Label(panel, "", 186, 6, 154, 44, 34, CombatLayout.White, ui.ClipText);
+            rail = CombatLayout.Block(panel, "Mode", 0, 0, 6, 112, CombatLayout.Lime);
+            thumbnail = CombatLayout.Block(panel, "WeaponThumbnail", 22, 8, 144, 48, Color.white);
+            thumbnail.preserveAspect = true;
+            ammo = CombatLayout.Label(panel, "", 186, 10, 154, 44, 34, CombatLayout.White, ui.ClipText);
             ammo.alignment = TextAlignmentOptions.MidlineRight;
-            CombatLayout.Block(panel, "Line", 22, 55, 316, 2, new Color32(77, 93, 89, 255));
-            blood = CombatLayout.Label(panel, "", 22, 61, 200, 36, 24, CombatLayout.White, ui.BloodText);
-            price = CombatLayout.Label(panel, "", 202, 61, 138, 36, 23, CombatLayout.Red);
-            price.alignment = TextAlignmentOptions.MidlineRight;
-            hint = CombatLayout.Label(panel, "", 22, 102, 322, 32, 21, CombatLayout.Muted);
+            CombatLayout.Block(panel, "Line", 22, 64, 316, 2, new Color32(77, 93, 89, 255));
+            blood = CombatLayout.Label(panel, "", 22, 69, 220, 36, 24, CombatLayout.White, ui.BloodText);
+            mode = CombatLayout.Label(panel, "", 248, 69, 92, 36, 24, CombatLayout.Lime);
+            mode.alignment = TextAlignmentOptions.MidlineRight;
             feedback = CombatLayout.Label(panel, "", -100, -48, 452, 40, 27, CombatLayout.White);
             feedback.alignment = TextAlignmentOptions.MidlineRight;
             heal = CombatLayout.Label(panel, "", -100, -88, 452, 40, 26, CombatLayout.Lime);
@@ -99,8 +96,8 @@ namespace ProjectBlood
             messageUntil = markUntil = healUntil = 0;
             heal.text = "";
             feedback.text = "";
-            roomCount = -1;
             weapon = null;
+            thumbnail.sprite = null;
         }
 
         public void Message(string text, Color color)
@@ -138,21 +135,14 @@ namespace ProjectBlood
             if (clip == null) return;
             if (!panel.gameObject.activeSelf) panel.gameObject.SetActive(true);
             var bank = BloodBank.Instance;
-            var report = CombatReport.Current;
-            if (session != report || roomCount != report.rooms.Count || floor != Global.currentDifficulty)
+            bool switched = weapon != gun;
+            if (switched)
             {
-                floor = Global.currentDifficulty;
-                session = report;
-                roomCount = report.rooms.Count;
-                var skills = player.GetComponent<SkillManager>();
-                string blade = skills ? skills.GetKeyHint("袖剑") : "袖剑";
-                hint.text = floor != 0 ? "TAB  战报    滚轮  切枪" : roomCount switch
-                {
-                    0 => "受伤积血   R 强化   TAB 战报",
-                    1 => $"拾纯血回血  {blade} 处决回填",
-                    2 => $"出现「危」按 {blade} 处决回填",
-                    _ => "滚轮切枪中断换弹   TAB 战报"
-                };
+                weapon = gun;
+                // 仅取枪身节点，避免把子弹或激光点作为缩图。
+                var body = gun.transform.Find("Sprite");
+                thumbnail.sprite = body && body.TryGetComponent<SpriteRenderer>(out var renderer) ? renderer.sprite : null;
+                thumbnail.enabled = thumbnail.sprite != null;
             }
             if (rounds != clip.currentAmmo || magazine != clip.maxAmmo)
             {
@@ -160,20 +150,18 @@ namespace ProjectBlood
                 magazine = clip.maxAmmo;
                 ammo.text = $"{rounds} / {magazine}";
             }
-            if (weapon != gun || enhanced != gun.IsBulletEnhanced || current != bank.CurrentBloodAmount ||
-                capacity != bank.MaxBloodAmount || cost != gun.ReloadCost || loading != clip.isReloading)
+            if (switched || enhanced != gun.IsBulletEnhanced || loading != clip.isReloading)
             {
-                weapon = gun;
                 enhanced = gun.IsBulletEnhanced;
                 loading = clip.isReloading;
+                mode.text = loading ? "装填" : enhanced ? "强化" : "普通";
+                rail.color = mode.color = loading ? CombatLayout.White : enhanced ? CombatLayout.Lime : CombatLayout.Muted;
+            }
+            if (current != bank.CurrentBloodAmount || capacity != bank.MaxBloodAmount)
+            {
                 current = bank.CurrentBloodAmount;
                 capacity = bank.MaxBloodAmount;
-                cost = gun.ReloadCost;
-                mode.text = $"{gun.WeaponType}  {(loading ? "装填" : enhanced ? "强化" : "普通")}";
-                rail.color = mode.color = loading ? CombatLayout.White : enhanced ? CombatLayout.Lime : CombatLayout.Muted;
                 blood.text = $"脏血 {current}/{capacity}";
-                price.color = current >= cost ? CombatLayout.Lime : CombatLayout.Red;
-                price.text = current >= cost ? $"[R] 强化 -{cost}" : $"[R] 普通 缺{cost - current}";
             }
 
             if (heal.text.Length > 0 && Time.time >= healUntil) heal.text = "";
