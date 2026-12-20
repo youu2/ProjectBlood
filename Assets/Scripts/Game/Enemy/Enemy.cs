@@ -146,7 +146,7 @@ namespace ProjectBlood
             {
                 return;
             }
-            Player.player1?.TakeDamage(HitDamage);
+            Player.player1?.TakeDamage(HitDamage, "近战");
         }
 
         protected virtual void UpdateFire(float distanceToPlayer)

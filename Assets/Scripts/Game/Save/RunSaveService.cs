@@ -39,6 +39,7 @@ namespace ProjectBlood
 
             // 1. 玩家状态与局内成长
             Global.ExportTo(data);
+            data.combatReport = CombatReport.Current;
             data.bloodBankMax = BloodBank.Instance.MaxBloodAmount;
             data.bloodBankCurrent = BloodBank.Instance.CurrentBloodAmount;
             WeaponDataSystem.ExportTo(data);

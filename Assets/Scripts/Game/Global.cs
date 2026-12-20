@@ -188,6 +188,7 @@ namespace ProjectBlood
             Coin.Value = 0;
             currentDifficulty = 0;
             RunElapsedSeconds = 0f;
+            CombatReport.Begin();
             // 重置 Boss 战状态，避免上一关的 Boss 血条残留到下一关
             ResetBossState();
             WeaponDataSystem.weaponDataList.Clear();
@@ -301,6 +302,7 @@ namespace ProjectBlood
                     .Position(origin);
 
                 pb.Initialize(healPerPB);
+                if (CombatReport.Active is CombatReport report) report.healingGenerated += healPerPB;
 
                 pb.Show();
             }

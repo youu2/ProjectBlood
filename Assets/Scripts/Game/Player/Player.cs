@@ -282,6 +282,8 @@ namespace ProjectBlood
 
             // 切换到新武器
             currentWeapon = GetWeaponFromName(weaponData.weaponName);
+            if (previousWeapon && previousWeapon != currentWeapon && CombatReport.Active is CombatReport report)
+                report.switches++;
 
             if (WeaponDataSystem.weaponDataList.Count > 1) currentWeapon.SwitchToSet();
             currentWeapon.Show();
@@ -371,8 +373,11 @@ namespace ProjectBlood
             currentWeapon?.StopAttacking();
         }
 
-        public void TakeDamage(float damage)    // 玩家受到伤害
+        private bool deathCommitted;
+
+        public void TakeDamage(float damage, string source = "未知")
         {
+            if (damage <= 0 || deathCommitted || Global.currentHP.Value <= 0) return;
             // 暂停/场景加载期间免伤：timeScale=0 已冻结物理碰撞，
             // 这里作为最后一道防线拦住不经过物理步进的即时伤害
             // （如近战敌人攻击协程启动当帧的 MakeDamage、激光持续伤害协程）
@@ -401,9 +406,11 @@ namespace ProjectBlood
 
             FxManager.PlayPlayerHurtFX(transform.Position2D());
             FxManager.DrawPlayerBlood(transform.Position2D());
-            Global.currentHP.Value -= damage;
-            BloodBank.Instance.AddBlood((int)Mathf.Round(damage));
-            if (Global.currentHP.Value < 0) Global.currentHP.Value = 0;
+            // HP 的同步监听会立即结算死亡，最后一击先入账，再一次性归零。
+            float loss = Mathf.Min(Global.currentHP.Value, damage);
+            CombatReport.Active?.Hurt(loss, source);
+            BloodBank.Instance.AddBlood(Mathf.RoundToInt(loss));
+            Global.currentHP.Value -= loss;
 
             // 屏幕暗角：受伤叠加 BonusIntensity（在 BaseIntensity 之上短暂增强红屏）
             VignetteManager.GetOrCreateInstance().NotifyHurt();
@@ -429,6 +436,9 @@ namespace ProjectBlood
 
         private void Death()
         {
+            if (deathCommitted) return;
+            deathCommitted = true;
+            CombatReport.Active?.Finish("阵亡");
             // 死亡瞬间立即停止武器开火：玩家被击杀时通常仍按住左键，死亡后 Update 不再执行、
             // 鼠标抬起事件也无法送达，需在此显式停掉 MP5/AK/Laser 的循环开火音（含停火尾音与激光视觉清理）；
             // 即使遗漏，武器随玩家销毁时 AutomaticWeapon.OnDestroy 也会兜底停音。
@@ -594,6 +604,7 @@ namespace ProjectBlood
             if (!Global.IsGamePaused && !inMainMenu)
             {
                 Global.RunElapsedSeconds += Time.deltaTime;
+                CombatReport.Active?.Tick(Time.deltaTime);
             }
         }
 
@@ -620,6 +631,7 @@ namespace ProjectBlood
                 // 血库足以支付特殊换弹代价时才扣血,并让其他武器补装强化子弹;
                 // 血量不足时特殊换弹照常执行(补满其他武器弹夹),但不扣血、补装的子弹不强化
                 bool canEnhance = BloodBank.Instance.CurrentBloodAmount >= specialReloadBloodCost;
+                CombatReport.Active?.Reload(specialReloadBloodCost, canEnhance, true);
                 if (canEnhance)
                 {
                     BloodBank.Instance.RemoveBlood(specialReloadBloodCost);

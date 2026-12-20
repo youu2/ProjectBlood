@@ -183,6 +183,7 @@ public class SkillManager : MonoBehaviour
 
         // 消耗 1 层充能(充能过程持续进行,不重置计时器)
         skill.ConsumeCharge();
+        if (skill.Data.skillName == HiddenBladeSkillName && CombatReport.Active is CombatReport report) report.casts++;
 
         // 通知血印系统等外部模块：技能已成功施放
         if (skill.Data != null) OnSkillCasted?.Invoke(skill.Data.skillName);

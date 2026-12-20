@@ -22,8 +22,14 @@ namespace ProjectBlood
         public int CurrentBloodAmount = 100;
         public void AddBlood(int amount)
         {
+            int before = CurrentBloodAmount;
             CurrentBloodAmount += amount;
             CurrentBloodAmount = Mathf.Clamp(CurrentBloodAmount, 0, MaxBloodAmount);
+            if (this == instance && CombatReport.Active is CombatReport report)
+            {
+                report.received += CurrentBloodAmount - before;
+                report.overflow += amount - (CurrentBloodAmount - before);
+            }
         }
         public void RemoveBlood(int amount)
         {

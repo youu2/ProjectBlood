@@ -64,7 +64,10 @@ namespace ProjectBlood
             float enemyMaxHP = damageable.MaxHealth;
             bool isLethal = damageable.CurrentHealth - finalDamage <= 0f;
 
+            float before = damageable.CurrentHealth;
             damageable.TakeDamage(finalDamage, hitDir);
+            CombatReport.Active?.Hit(ctx.WeaponType, before - Mathf.Max(0, damageable.CurrentHealth),
+                damageable is EnemyBase enemy && enemy.IsDead);
 
             // 吸血：致命一击时按敌人总生命值换算为 PB 道具；
             // 未强化子弹只对 Boss 生效（小怪吸血仅在强化弹夹下开放，与历史口径一致）

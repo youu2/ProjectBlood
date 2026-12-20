@@ -20,7 +20,7 @@ public class EnemyBullet : MonoBehaviour
         // 碰撞到玩家时造成伤害
         if (collision.gameObject.CompareTag("Player"))
         {
-            Player.player1.TakeDamage(damage);
+            Player.player1.TakeDamage(damage, "敌弹");
         }
 
         // 无论碰撞到什么都销毁子弹

@@ -9,6 +9,7 @@ namespace ProjectBlood
     public class RunSaveData
     {
         // ---- 关卡标识 ----
+        public CombatReport combatReport;
         public int difficultyIndex;
         public string levelName;
         public bool isDarkLevel;    // 本关是否为黑暗关（读档时不重新掷骰，保持进度一致）

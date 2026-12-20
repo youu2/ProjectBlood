@@ -138,6 +138,8 @@ namespace ProjectBlood
             Require(enemies.Length >= 2, $"首房刷怪 {enemies.Length}");
             foreach (var enemy in enemies) enemy.enabled = false;
             var bank = BloodBank.Instance;
+            var report = CombatReport.Current;
+            Debug.Log($"[PB] Opening balance={bank.CurrentBloodAmount}/{bank.MaxBloodAmount}, DE reloads={bank.CurrentBloodAmount / 3}");
             bank.RemoveBlood(bank.MaxBloodAmount);
             float hp = Global.currentHP.Value;
             int changes = 0, started = 0, aborted = 0, finished = 0, fired = 0, casts = 0;
@@ -214,6 +216,23 @@ namespace ProjectBlood
             Require(!HiddenBladeSettings.IsExecuting && Time.timeScale == 1 && player.gameObject.layer == layer &&
                 boxes.All(pair => pair.Key.gameObject.layer == pair.Value), "袖剑结束，恢复时间与碰撞层");
             hpListener.UnRegister();
+            var stats = report.For(WeaponType.DE);
+            Require(stats.shots == 1 && stats.enhanced == 1 && stats.kills == 1 && stats.damage > 0 &&
+                report.switches == 2 && report.casts == 1 && report.executions == 1, "武器、切枪、袖剑归因");
+            Require(report.damageTaken == 8 && report.received == 13 && report.spent == 3 &&
+                report.reloads == 1 && report.rooms.Count == 1 && report.combatSeconds > 0 &&
+                report.healingGenerated >= heal && report.healingReceived >= heal - .001f, "战报核对血库、房间与治疗");
+            phase = "过量伤害";
+            Global.Level.Value = 3;
+            int legacy = LegacyUpgradeState.LegacyPoint.Value;
+            Global.currentHP.Value = 2;
+            player.TakeDamage(8, "敌弹");
+            player.TakeDamage(8, "激光");
+            Require(Global.currentHP.Value == 0 && LegacyUpgradeState.LegacyPoint.Value == legacy + 2,
+                "过量伤害只结算一次遗产");
+            var last = JsonUtility.FromJson<CombatReport>(File.ReadAllText(Path.Combine(RunSaveManager.SaveDirectory, "last-combat.json")));
+            Require(last.result == "阵亡" && last.lastHit == "敌弹" && last.damageTaken == 10 &&
+                last.received == 15 && last.balance == 12, "战报包含致命一击和实际损失");
         }
     }
 }

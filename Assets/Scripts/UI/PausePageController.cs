@@ -77,6 +77,7 @@ namespace ProjectBlood
             Time.timeScale = 1f;
             Global.IsGamePaused = false;
             HidePage();
+            CombatReport.Active?.Finish("返回菜单");
             GameUI.ShowLoadingPage("GameStart");
         }
 

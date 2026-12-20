@@ -382,7 +382,7 @@ namespace ProjectBlood
 
             if (hit.collider != null)
             {
-                Player.player1.TakeDamage(damagePerHit);
+                Player.player1.TakeDamage(damagePerHit, "激光");
             }
         }
 

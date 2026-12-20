@@ -103,7 +103,7 @@ namespace ProjectBlood
                 // 播放抛壳动画
                 CreateShell(finalDirection);
 
-                OnWeaponFired?.Invoke(this);
+                TriggerWeaponFired();
             }
             catch (System.Exception e)
             {
@@ -206,6 +206,7 @@ namespace ProjectBlood
             {
                 BloodBank.Instance.RemoveBlood(BloodRequired);
             }
+            CombatReport.Active?.Reload(BloodRequired, IsBulletEnhanced);
             SaveWeaponData();
             _reloadCoroutine = null;
         }
@@ -372,6 +373,7 @@ namespace ProjectBlood
         }
         protected void TriggerWeaponFired()
         {
+            CombatReport.Active?.Shot(this);
             OnWeaponFired?.Invoke(this);
         }
 

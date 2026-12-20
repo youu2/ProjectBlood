@@ -105,6 +105,7 @@ namespace ProjectBlood
                 // 兜底路径同样结算遗产点并删档，保证任何通关入口行为一致
                 LegacyUpgradeState.SettleFromRun(Global.Level.Value);
                 RunSaveService.DeleteSave();
+                CombatReport.Active?.Finish("通关");
                 UIKit.OpenPanel<UIGamePassPanel>();
                 return;
             }
@@ -697,6 +698,7 @@ namespace ProjectBlood
             // 先恢复上限再夹取当前储量，避免当前值超过上限
             BloodBank.Instance.MaxBloodAmount = Mathf.Max(1, data.bloodBankMax);
             BloodBank.Instance.CurrentBloodAmount = Mathf.Clamp(data.bloodBankCurrent, 0, BloodBank.Instance.MaxBloodAmount);
+            CombatReport.Begin(data.combatReport);
             WeaponDataSystem.ImportFrom(data);
             PlayerUpgradeState.ImportFrom(data, id => UpgradeManager.Instance?.FindById(id));
             BloodSigilState.ImportFrom(data, id => BloodSigilManager.Instance?.FindById(id));
@@ -807,6 +809,7 @@ namespace ProjectBlood
                 // 否则主菜单"继续游戏"会读到击杀最终 Boss 前的检查点存档
                 LegacyUpgradeState.SettleFromRun(Global.Level.Value);
                 RunSaveService.DeleteSave();
+                CombatReport.Active?.Finish("通关");
                 UIKit.OpenPanel<UIGamePassPanel>();
             }
             else

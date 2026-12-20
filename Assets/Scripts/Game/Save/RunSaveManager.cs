@@ -25,7 +25,7 @@ namespace ProjectBlood
             ? Directory.CreateDirectory(Path.Combine(Application.dataPath, "..", "Temp", "PB-Smoke-" + Guid.NewGuid().ToString("N"))).FullName
             : Application.persistentDataPath;
 #else
-        private static string SaveDirectory => Application.persistentDataPath;
+        internal static string SaveDirectory => Application.persistentDataPath;
 #endif
         private static string SavePath => Path.Combine(SaveDirectory, FileName);
         private static string BakPath => Path.Combine(SaveDirectory, BakName);

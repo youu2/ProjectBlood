@@ -109,6 +109,7 @@ namespace ProjectBlood
                     else
                     {
                         roomState = RoomState.Finished;
+                        CombatReport.Active?.ClearRoom();
                         AudioKitManager.Instance.PlayOneShot("DoorOpeningSfx");
                         foreach (var door in doorList)
                         {
@@ -289,6 +290,7 @@ namespace ProjectBlood
             }
 
             // 触发玩家进入房间事件（放在房间状态更新之后，保证订阅者拿到最终状态）
+            if (roomState == RoomState.Battle) CombatReport.Active?.Enter(this);
             OnPlayerEnteredRoom?.Invoke(this);
 
             // 存档点：成功进入非战斗房间后自动存档（商店/宝箱等类型房为 Idle；

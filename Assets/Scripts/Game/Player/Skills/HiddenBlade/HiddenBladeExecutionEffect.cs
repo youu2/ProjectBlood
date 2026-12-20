@@ -195,6 +195,7 @@ namespace ProjectBlood
         // 凡被袖剑杀死：加血库 + 强化吸血 PureBlood（不耗血库）+ 刷新 CD
         private void GrantKillRewards(GameObject caster, GameObject killedTargetObject, float killedMaxHealth)
         {
+            if (CombatReport.Active is CombatReport report) report.executions++;
             BloodBank.Instance?.AddBlood(bloodBankReward);
 
             float pureBloodAmount = killedMaxHealth * lifestealPercent;
