@@ -13,6 +13,8 @@ namespace ProjectBlood
         [SerializeField]
         public UnityEngine.UI.Button BtnStartGame;
         [SerializeField]
+        public UnityEngine.UI.Button BtnQuitGame;
+        [SerializeField]
         public UnityEngine.UI.Button BtnLegacyUpgrade;
         [SerializeField]
         public UnityEngine.RectTransform LegacyUpgradePanel;
@@ -34,6 +36,7 @@ namespace ProjectBlood
         protected override void ClearUIComponents()
         {
             BtnStartGame = null;
+            BtnQuitGame = null;
             BtnLegacyUpgrade = null;
             LegacyUpgradePanel = null;
             UpgradeEntryTemplate = null;

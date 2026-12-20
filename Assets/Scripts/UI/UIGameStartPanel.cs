@@ -69,6 +69,8 @@ namespace ProjectBlood
             // 根据存档存在与否控制继续按钮可用状态（无存档时显示但不可点击）
             BtnContinueGame.interactable = RunSaveService.HasSave();
 
+            BtnQuitGame.onClick.AddListener(QuitGame);
+
             BtnLegacyUpgrade.onClick.AddListener(() =>
             {
                 Global.IsGamePaused = true;  // 进入局外养成：禁用主菜单玩家全部操作
@@ -84,6 +86,15 @@ namespace ProjectBlood
                 TittleText.Show();
                 Global.IsGamePaused = false; // 返回主菜单：恢复玩家操作
             });
+        }
+
+        private static void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         // 按配置动态生成养成条目（模板克隆，新增 SO 资产即自动出现）
