@@ -51,6 +51,24 @@ namespace ProjectBlood
         [SerializeField] private TextMeshProUGUI skillDetailText; // 技能详情文本（悬停时显示）
 
         private CanvasGroup canvasGroup;
+        private CombatSheet sheet;
+        private bool openedFromPlay;
+
+        public void ToggleReport()
+        {
+            if (HiddenBladeSettings.IsExecuting || (audioSettingPage && audioSettingPage.IsOpen)) return;
+            if (sheet != null && sheet.Visible)
+            {
+                sheet.Hide();
+                if (openedFromPlay) Resume();
+                return;
+            }
+            openedFromPlay = !isPaused;
+            if (!isPaused) TryPause();
+            if (!isPaused) return;
+            sheet ??= new CombatSheet(transform);
+            sheet.Show();
+        }
         private bool isPaused;   // 当前是否处于本暂停页打开的状态
 
         private void Awake()
@@ -87,6 +105,11 @@ namespace ProjectBlood
             // 暂停恢复会把 timeScale 硬编码回 1，会破坏处决节奏
             if (ProjectBlood.HiddenBladeSettings.IsExecuting) return;
 
+            if (Input.GetKeyDown(KeyCode.Tab))
+            {
+                ToggleReport();
+                return;
+            }
             if (!Input.GetKeyDown(KeyCode.Escape)) return;
 
             // 音频设置页打开时，ESC 只关闭它（露出下面的暂停页），不恢复游戏
@@ -345,6 +368,7 @@ namespace ProjectBlood
 
         private void HidePage()
         {
+            sheet?.Hide();
             canvasGroup.alpha = 0f;
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;

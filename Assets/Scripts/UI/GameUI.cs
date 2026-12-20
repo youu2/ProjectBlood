@@ -8,6 +8,9 @@ namespace ProjectBlood
     public partial class GameUI : ViewController
     {
         public static GameUI GUIInstance;
+        internal static CombatHud Hud => GUIInstance ? GUIInstance.hud : null;
+        private CombatHud hud;
+        private void LateUpdate() => hud?.Refresh();
         public static event System.Action OnLoadingComplete;
         // 加载页显隐事件：true=加载页打开（隐藏指针），false=加载页关闭（恢复指针）
         public static event System.Action<bool> OnLoadingPageStateChanged;
@@ -28,6 +31,7 @@ namespace ProjectBlood
             else
             {
                 GUIInstance = this;
+                hud = new CombatHud(this);
             }
             // 保存 Inspector 中设置的关卡名原色，黑暗关红色显示结束后需恢复为该颜色
             levelTextBaseColor = LevelText.color;
@@ -68,17 +72,8 @@ namespace ProjectBlood
         }
         public static void UpdateClipText(GunClip gunClip)
         {
-            if (GUIInstance != null && GUIInstance.ClipText != null)
-            {
-                GUIInstance.ClipText.text = $"Ammo: {gunClip.currentAmmo} / {gunClip.maxAmmo}";
-            }
-        }
-        public static void UpdateBloodText()
-        {
-            if (GUIInstance != null && GUIInstance.BloodText != null)
-            {
-                GUIInstance.BloodText.text = $"Blood: {BloodBank.Instance.CurrentBloodAmount} / {BloodBank.Instance.MaxBloodAmount}";
-            }
+            if (Player.player1 && Player.player1.currentWeapon && Player.player1.currentWeapon.GetGunClip() == gunClip)
+                Hud?.Refresh();
         }
 
         public static void ShowLevelText(string levelName, float duration = 2f, bool isDarkLevel = false)
@@ -217,6 +212,7 @@ namespace ProjectBlood
         public static void HideGameUI()
         {
             UIKit.HidePanel<UIGamePanel>();
+            Hud?.Hide();
             GUIInstance.ClipText.Hide();
             GUIInstance.BloodText.Hide();
             GUIInstance.UIMap.Hide();

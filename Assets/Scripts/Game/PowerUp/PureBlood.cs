@@ -154,8 +154,9 @@ namespace ProjectBlood
             {
                 float before = Global.currentHP.Value;
                 Global.AddHP(healAmount);
-                if (CombatReport.Active is CombatReport report)
-                    report.healingReceived += Mathf.Max(0, Global.currentHP.Value - before);
+                float gained = Mathf.Max(0, Global.currentHP.Value - before);
+                if (CombatReport.Active is CombatReport report) report.healingReceived += gained;
+                if (gained > 0) GameUI.Hud?.Heal(gained);
                 _ = AudioKitManager.Instance.PlayOneShot("PureBloodPickUp");
             }
 

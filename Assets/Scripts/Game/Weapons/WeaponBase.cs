@@ -207,6 +207,8 @@ namespace ProjectBlood
                 BloodBank.Instance.RemoveBlood(BloodRequired);
             }
             CombatReport.Active?.Reload(BloodRequired, IsBulletEnhanced);
+            GameUI.Hud?.Message(IsBulletEnhanced ? $"强化装填    脏血 -{BloodRequired}" : "普通装填    未扣脏血",
+                IsBulletEnhanced ? CombatLayout.Lime : CombatLayout.White);
             SaveWeaponData();
             _reloadCoroutine = null;
             OnWeaponReloadFinished?.Invoke(this);

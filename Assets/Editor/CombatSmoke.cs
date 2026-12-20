@@ -99,6 +99,39 @@ namespace ProjectBlood
             Debug.Log("[PB] PASS " + label);
         }
 
+        // 固定分辨率下复核画布，图像只保存在本机 Logs。
+        private static void Capture(Canvas canvas, string name)
+        {
+            var camera = Camera.main;
+            var mode = canvas.renderMode;
+            var originalCamera = canvas.worldCamera;
+            var oldTarget = camera.targetTexture;
+            var active = RenderTexture.active;
+            var rt = RenderTexture.GetTemporary(1280, 720, 24);
+            var image = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            try
+            {
+                camera.targetTexture = rt;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = camera;
+                Canvas.ForceUpdateCanvases();
+                camera.Render();
+                RenderTexture.active = rt;
+                image.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+                image.Apply();
+                File.WriteAllBytes("Logs/PB-" + name + ".png", image.EncodeToPNG());
+            }
+            finally
+            {
+                canvas.worldCamera = originalCamera;
+                canvas.renderMode = mode;
+                camera.targetTexture = oldTarget;
+                RenderTexture.active = active;
+                RenderTexture.ReleaseTemporary(rt);
+                DestroyImmediate(image);
+            }
+        }
+
         private static IEnumerator Play()
         {
             phase = "主菜单";
@@ -225,6 +258,19 @@ namespace ProjectBlood
             Require(report.damageTaken == 8 && report.received == 13 && report.spent == 3 &&
                 report.reloads == 1 && report.rooms.Count == 1 && report.combatSeconds > 0 &&
                 report.healingGenerated >= heal && report.healingReceived >= heal - .001f, "战报核对血库、房间与治疗");
+            phase = "战报界面";
+            var pause = FindObjectOfType<PausePageController>();
+            Require(pause && GameUI.GUIInstance.BloodText.text.Contains("10/100"), "实时血库反馈");
+            Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "HUD");
+            Require(GameUI.GUIInstance.transform.Find("CombatHUD").GetComponentsInChildren<TMPro.TMP_Text>()
+                .Any(t => t.text.Contains(skills.GetKeyHint("袖剑"))), "袖剑提示采用战斗场景绑定");
+            pause.ToggleReport();
+            yield return null;
+            var sheet = pause.transform.Find("CombatSheet");
+            Require(sheet && sheet.gameObject.activeInHierarchy && Global.IsGamePaused && Time.timeScale == 0, "战报暂停战斗");
+            Capture(pause.GetComponentInParent<Canvas>().rootCanvas, "Report");
+            pause.ToggleReport();
+            Require(!sheet.gameObject.activeSelf && !Global.IsGamePaused && Time.timeScale == 1, "战报关闭并恢复战斗");
             phase = "血库不足与存档";
             bank.RemoveBlood(8);
             gun.Reload();

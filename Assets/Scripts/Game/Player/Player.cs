@@ -405,7 +405,10 @@ namespace ProjectBlood
             // HP 的同步监听会立即结算死亡，最后一击先入账，再一次性归零。
             float loss = Mathf.Min(Global.currentHP.Value, damage);
             CombatReport.Active?.Hurt(loss, source);
+            int before = BloodBank.Instance.CurrentBloodAmount;
             BloodBank.Instance.AddBlood(Mathf.RoundToInt(loss));
+            int gained = BloodBank.Instance.CurrentBloodAmount - before;
+            if (gained > 0) GameUI.Hud?.Message($"受伤转化    脏血 +{gained}", CombatLayout.Red);
             Global.currentHP.Value -= loss;
 
             // 屏幕暗角：受伤叠加 BonusIntensity（在 BaseIntensity 之上短暂增强红屏）
@@ -576,7 +579,6 @@ namespace ProjectBlood
                     }
                 }
             }
-            GameUI.UpdateBloodText();
 
             // 切枪（主菜单仅展示初始武器 DE，禁用一切切枪输入）
             // 数字键 1~4 已划归主动血印开关槽位；武器切换仅保留鼠标滚轮循环
@@ -666,6 +668,7 @@ namespace ProjectBlood
                     weapon.SaveWeaponData();
                 }
 
+                GameUI.Hud?.Message(canEnhance ? $"全枪补装    脏血 -{specialReloadBloodCost}" : "全枪补装    普通弹匣", CombatLayout.White);
                 AudioKitManager.Instance.PlayOneShot("SpecialReload", volume: SpecialReloadVolume);
             }
             GameUI.UpdateClipText(currentWeapon.GetGunClip());

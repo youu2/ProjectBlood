@@ -196,7 +196,10 @@ namespace ProjectBlood
         private void GrantKillRewards(GameObject caster, GameObject killedTargetObject, float killedMaxHealth)
         {
             if (CombatReport.Active is CombatReport report) report.executions++;
-            BloodBank.Instance?.AddBlood(bloodBankReward);
+            int before = BloodBank.Instance.CurrentBloodAmount;
+            BloodBank.Instance.AddBlood(bloodBankReward);
+            int gained = BloodBank.Instance.CurrentBloodAmount - before;
+            GameUI.Hud?.Message($"袖剑击杀    脏血 +{gained}    充能刷新", CombatLayout.Lime);
 
             float pureBloodAmount = killedMaxHealth * lifestealPercent;
             Global.GeneratePureBlood(killedTargetObject, pureBloodAmount);
