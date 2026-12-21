@@ -189,7 +189,7 @@ namespace ProjectBlood
             yield return null;
             var binding = new SerializedObject(guide);
             var chapters = binding.FindProperty("chapters");
-            Require(guide.isActiveAndEnabled && Global.IsGamePaused && chapters.arraySize == 4,
+            Require(guide.isActiveAndEnabled && Global.IsGamePaused && chapters.arraySize == 5,
                 "操作指南打开并锁定玩家输入");
             if (paused)
             {
@@ -203,8 +203,18 @@ namespace ProjectBlood
                 ClickGuideButton(tab);
                 Canvas.ForceUpdateCanvases();
                 var page = (GameObject)chapter.FindPropertyRelative("page").objectReferenceValue;
-                Require(page.activeInHierarchy && guide.GetComponentsInChildren<UnityEngine.UI.RawImage>().Length == 1 &&
-                    page.GetComponentInChildren<UnityEngine.UI.RawImage>().texture, "指南图文页 " + (i + 1));
+                var pictures = page.GetComponentsInChildren<UnityEngine.UI.RawImage>();
+                Require(page.activeInHierarchy && pictures.Length == (i == 4 ? 3 : 1) &&
+                    pictures.All(p => p.texture) &&
+                    guide.GetComponentsInChildren<UnityEngine.UI.RawImage>().Length == pictures.Length,
+                    "指南图文页 " + (i + 1));
+                if (i == 4)
+                {
+                    var labels = page.GetComponentsInChildren<TMPro.TextMeshProUGUI>();
+                    Require(labels.Any(t => t.text == "Alt") && labels.Any(t => t.text.Contains("绿色棱镜")) &&
+                        labels.All(t => t.font && t.font.name == "fusion-pixel SDF (small)" && !t.isTextOverflowing),
+                        "升级指南包含棱镜与 Alt，small 字体无溢出");
+                }
                 if (!paused) Capture(owner.GetComponentInParent<Canvas>().rootCanvas, "Guide" + (i + 1));
             }
             ClickGuideButton((UnityEngine.UI.Button)binding.FindProperty("back").objectReferenceValue);
