@@ -79,6 +79,7 @@
 
 ## 当前进度（2026-12-20 更新）
 
+- 12-21 主菜单右下和暂停页音量左侧加入操作指南，共用 Assets/Prefab/ControlGuide.prefab。四页实拍、键帽与说明可在 Book 下调整。隔离 Play 通过 84 项（Logs/PB-Combat-20261221-145747.log），含两处入口、标签与返回的射线命中。Esc 与方向键实机待验。
 - 战斗 HUD 与 Tab 战报已迁至 Assets/Prefab/CombatHUD.prefab 和 CombatSheet.prefab。直接编辑预制体，动态配色、反馈时长和战报模板在根组件调整。
 - 战斗右下角改为武器缩图、弹药、脏血和弹匣状态，移除常驻教学与换弹价格。迁移后已通过编辑态保存重开检查及 57 项 Play 检查（Logs/PB-Combat-20261221-135755.log）。
 - 主菜单 Quit Game 已由用户验收。已加入试玩包构建与最近 5 份保留规则。

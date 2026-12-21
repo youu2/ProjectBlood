@@ -162,6 +162,56 @@ namespace ProjectBlood
             return score;
         }
 
+        private static void ClickGuideButton(UnityEngine.UI.Button button)
+        {
+            Canvas.ForceUpdateCanvases();
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            var raycaster = button.GetComponentInParent<UnityEngine.UI.GraphicRaycaster>();
+            var pointer = new UnityEngine.EventSystems.PointerEventData(events)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(raycaster.eventCamera, button.transform.position)
+            };
+            var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            events.RaycastAll(pointer, hits);
+            Require(hits.Count > 0 && hits[0].gameObject.GetComponentInParent<UnityEngine.UI.Button>() == button,
+                $"指南点击 {button.name}，首个命中 {hits.FirstOrDefault().gameObject}，坐标 {pointer.position}，深度 {button.image.depth}");
+            UnityEngine.EventSystems.ExecuteEvents.Execute(button.gameObject, pointer,
+                UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+        }
+
+        private static IEnumerable CheckGuide(Component owner, bool paused)
+        {
+            var entry = owner.transform.Find("BtnControlGuide").GetComponent<UnityEngine.UI.Button>();
+            var guide = owner.GetComponentInChildren<ControlGuide>(true);
+            float scale = Time.timeScale;
+            Require(entry.IsInteractable() && guide && !guide.Visible, "操作指南入口可用，初始关闭");
+            ClickGuideButton(entry);
+            yield return null;
+            var binding = new SerializedObject(guide);
+            var chapters = binding.FindProperty("chapters");
+            Require(guide.isActiveAndEnabled && Global.IsGamePaused && chapters.arraySize == 4,
+                "操作指南打开并锁定玩家输入");
+            if (paused)
+            {
+                ((PausePageController)owner).ToggleReport();
+                Require(!owner.GetComponentInChildren<CombatSheet>(true).Visible, "指南拦截战报");
+            }
+            for (int i = 0; i < chapters.arraySize; i++)
+            {
+                var chapter = chapters.GetArrayElementAtIndex(i);
+                var tab = (UnityEngine.UI.Button)chapter.FindPropertyRelative("tab").objectReferenceValue;
+                ClickGuideButton(tab);
+                Canvas.ForceUpdateCanvases();
+                var page = (GameObject)chapter.FindPropertyRelative("page").objectReferenceValue;
+                Require(page.activeInHierarchy && guide.GetComponentsInChildren<UnityEngine.UI.RawImage>().Length == 1 &&
+                    page.GetComponentInChildren<UnityEngine.UI.RawImage>().texture, "指南图文页 " + (i + 1));
+                if (!paused) Capture(owner.GetComponentInParent<Canvas>().rootCanvas, "Guide" + (i + 1));
+            }
+            ClickGuideButton((UnityEngine.UI.Button)binding.FindProperty("back").objectReferenceValue);
+            Require(!guide.Visible && Global.IsGamePaused == paused && Time.timeScale == scale,
+                paused ? "关闭指南保持战斗暂停" : "关闭指南返回主菜单");
+        }
+
         private static IEnumerator Play()
         {
             OpeningEncounterChecks.Run();
@@ -169,6 +219,8 @@ namespace ProjectBlood
             Require(RunSaveManager.IsCombatSmoke && !RunSaveManager.HasSave, "测试目录 " + RunSaveManager.SaveDirectory);
             UIGameStartPanel menu;
             while (!(menu = FindObjectOfType<UIGameStartPanel>()) || !menu.BtnStartGame.IsInteractable()) yield return null;
+            Capture(menu.GetComponentInParent<Canvas>().rootCanvas, "MenuEntry");
+            foreach (var step in CheckGuide(menu, false)) yield return step;
             LegacySaveManager.Save(new LegacySaveData { legacyPoint = 123 });
             Require(LegacySaveManager.Load().legacyPoint == 123, "测试养成读写");
             LegacySaveManager.Save(new LegacySaveData());
@@ -309,6 +361,10 @@ namespace ProjectBlood
             var preview = resourceText.text;
             var bodySize = reportBody.sizeDelta;
             var bodyScale = reportBody.localScale;
+            pause.SendMessage("TryPause");
+            Capture(pause.GetComponentInParent<Canvas>().rootCanvas, "PauseEntry");
+            foreach (var step in CheckGuide(pause, true)) yield return step;
+            pause.SendMessage("Resume");
             pause.ToggleReport();
             yield return null;
             Require(reportBody.sizeDelta == bodySize && reportBody.localScale == bodyScale &&

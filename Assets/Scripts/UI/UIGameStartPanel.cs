@@ -10,6 +10,14 @@ namespace ProjectBlood
     }
     public partial class UIGameStartPanel : UIPanel
     {
+        [SerializeField] private Button guideButton;
+        [SerializeField] private ControlGuide guide;
+
+        private void Update()
+        {
+            if (guide.Visible && Input.GetKeyDown(KeyCode.Escape)) guide.Close();
+        }
+
         private readonly List<LegacyUpgradeEntryView> entryViews = new List<LegacyUpgradeEntryView>();
 
         protected override void OnInit(IUIData uiData = null)
@@ -69,6 +77,7 @@ namespace ProjectBlood
             // 根据存档存在与否控制继续按钮可用状态（无存档时显示但不可点击）
             BtnContinueGame.interactable = RunSaveService.HasSave();
 
+            guideButton.onClick.AddListener(guide.Open);
             BtnQuitGame.onClick.AddListener(QuitGame);
 
             BtnLegacyUpgrade.onClick.AddListener(() =>

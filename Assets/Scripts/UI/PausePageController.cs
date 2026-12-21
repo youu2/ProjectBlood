@@ -53,10 +53,12 @@ namespace ProjectBlood
         private CanvasGroup canvasGroup;
         [SerializeField] private CombatSheet sheet;
         private bool openedFromPlay;
+        [SerializeField] private Button guideButton;
+        [SerializeField] private ControlGuide guide;
 
         public void ToggleReport()
         {
-            if (!sheet || HiddenBladeSettings.IsExecuting || (audioSettingPage && audioSettingPage.IsOpen)) return;
+            if (guide.Visible || !sheet || HiddenBladeSettings.IsExecuting || (audioSettingPage && audioSettingPage.IsOpen)) return;
             if (sheet.Visible)
             {
                 sheet.Hide();
@@ -80,6 +82,7 @@ namespace ProjectBlood
             }
             HidePage();
 
+            guideButton.onClick.AddListener(guide.Open);
             continueButton.onClick.AddListener(Resume);
             quitButton.onClick.AddListener(QuitToMainMenu);
             audioSettingButton.onClick.AddListener(OpenAudioSettingPage);
@@ -103,6 +106,12 @@ namespace ProjectBlood
             // 袖剑处决慢动作期间屏蔽 Esc：处决仅约 0.5 真实秒，
             // 暂停恢复会把 timeScale 硬编码回 1，会破坏处决节奏
             if (ProjectBlood.HiddenBladeSettings.IsExecuting) return;
+
+            if (guide.Visible)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) guide.Close();
+                return;
+            }
 
             if (Input.GetKeyDown(KeyCode.Tab))
             {
