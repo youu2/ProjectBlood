@@ -222,6 +222,85 @@ namespace ProjectBlood
                 paused ? "关闭指南保持战斗暂停" : "关闭指南返回主菜单");
         }
 
+        private static IEnumerable CheckStitcher(Player player, Room room)
+        {
+            phase = "缝针同分池与锁线";
+            var state = UnityEngine.Random.state;
+            UnityEngine.Random.InitState(71);
+            StitcherEnemy unit = null;
+            int count = 0;
+            for (int i = 0; i < 32; i++)
+            {
+                var candidate = EnemyFactory.EnemyByScore(3);
+                if (candidate.TryGetComponent(out StitcherEnemy stitcher))
+                {
+                    count++;
+                    if (!unit) { unit = stitcher; continue; }
+                }
+                else if (!candidate.GetComponent<ShootingEnemy>()) throw new Exception("未知的三分敌人");
+                Destroy(candidate);
+            }
+            UnityEngine.Random.state = state;
+            Require(count > 0 && count < 32 && !unit.gameObject.activeSelf, $"3 分池同时包含 Compiler 和缝针（缝针 {count}/32）");
+            var origin = TestLane(room);
+            player.transform.position = origin;
+            unit.transform.position = origin + Vector3.right * 4;
+            unit.Room = room;
+            room.GetEnemies().Add(unit);
+            unit.gameObject.SetActive(true);
+            Physics2D.SyncTransforms();
+            var wing = unit.transform.Find("Fork/Upper");
+            float rest = wing.localPosition.y;
+            float start = Time.time;
+            while (wing.localPosition.y < rest + .1f && Time.time - start < 2) yield return null;
+            Require(wing.localPosition.y > rest && !FindObjectOfType<EnemyBullet>(), "缝针展臂预警，无提前发射");
+            Global.IsGamePaused = true;
+            float held = wing.localPosition.y;
+            for (int i = 0; i < 5; i++) yield return null;
+            Global.IsGamePaused = false;
+            Require(wing.localPosition.y == held, "暂停冻结缝针攻击");
+            Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "Stitcher");
+            while (!FindObjectOfType<EnemyBullet>() && Time.time - start < 3) yield return null;
+            var fan = FindObjectsOfType<EnemyBullet>();
+            var angles = fan.Select(b => Mathf.RoundToInt(Vector2.SignedAngle(Vector2.left, b.direction))).OrderBy(a => a);
+            Require(angles.SequenceEqual(new[] { -41, -18, 18, 41 }), "四发对称，中央留空");
+            foreach (var b in fan) Destroy(b.gameObject);
+            player.transform.position += Vector3.up * 2;
+            Physics2D.SyncTransforms();
+            yield return null;
+            while (!FindObjectOfType<EnemyBullet>() && Time.time - start < 4) yield return null;
+            var middle = FindObjectsOfType<EnemyBullet>();
+            Require(middle.Length == 1 && Vector2.Dot(Vector2.left, middle[0].direction) > .999f &&
+                unit.currentState == Enemy.State.Wander, "合臂只补原中线，不追瞄");
+            Destroy(middle[0].gameObject);
+            player.transform.position = origin;
+            unit.transform.position = origin + Vector3.right * 4;
+            unit.currentState = Enemy.State.Chase;
+            Physics2D.SyncTransforms();
+            yield return null;
+            while (unit.currentState != Enemy.State.Fire && Time.time - start < 5) yield return null;
+            Require(unit.currentState == Enemy.State.Fire, "缝针再次进入预警");
+            var wall = new GameObject("TestWall") { layer = LayerMask.NameToLayer("Wall") };
+            wall.transform.position = origin + Vector3.right * 2;
+            wall.AddComponent<BoxCollider2D>();
+            Physics2D.SyncTransforms();
+            while (unit.currentState == Enemy.State.Fire && Time.time - start < 6) yield return null;
+            Require(unit.currentState == Enemy.State.Chase && !FindObjectOfType<EnemyBullet>() &&
+                wing.localPosition.y == rest, "掩体阻断攻击并收臂");
+            Destroy(wall);
+            while (!FindObjectOfType<EnemyBullet>() && Time.time - start < 9) yield return null;
+            Require(FindObjectsOfType<EnemyBullet>().Length == 4, "失去遮挡后重新预警开火");
+            foreach (var b in FindObjectsOfType<EnemyBullet>()) Destroy(b.gameObject);
+            var corpse = unit.DeadBody.sprite;
+            Global.currentNum.Value++;
+            unit.TakeDamage(1000, Vector2.right);
+            float died = Time.time;
+            while (Time.time - died < .8f) yield return null;
+            Require(!unit && room.GetEnemies().Count == 0 && !FindObjectOfType<EnemyBullet>() &&
+                FindObjectsOfType<SpriteRenderer>().Any(r => r.sprite == corpse && r.transform.Find("BrokenArm")),
+                "击杀打断补射，移出房间并留下断臂残骸");
+        }
+
         private static IEnumerator Play()
         {
             OpeningEncounterChecks.Run();
@@ -469,7 +548,8 @@ namespace ProjectBlood
                         }
                         var first = FindObjectOfType<EnemyBullet>();
                         Vector2 aim = first.direction;
-                        float health = Global.currentHP.Value;
+                        // 读档后的纯血拾取可能改变 HP，用累计承伤判定是否被命中。
+                        float damageBefore = report.damageTaken;
                         player.transform.position += Vector3.up * 2;
                         Physics2D.SyncTransforms();
                         while (FindObjectsOfType<EnemyBullet>().Length < 2)
@@ -480,7 +560,7 @@ namespace ProjectBlood
                         Require(FindObjectsOfType<EnemyBullet>().All(b => Vector2.Dot(aim, b.direction) > .99f),
                             "横移后同轮弹道不追踪");
                         while (Time.time - start < 1.8f) yield return null;
-                        Require(Global.currentHP.Value == health, "横移可无伤躲过三连射");
+                        Require(report.damageTaken == damageBefore, $"横移可无伤躲过三连射，累计承伤 {damageBefore} → {report.damageTaken}");
                         if (temporary) UnityEngine.Object.Destroy(shooter.gameObject);
                     }
                     float clearedAt = Time.time;
@@ -497,6 +577,7 @@ namespace ProjectBlood
             Require(checkedShooter, "已执行射手预警检查");
             Require(report.rooms.Count == 3 && report.rooms.All(r => r.cleared && r.seconds > 0),
                 "三个战斗房完成且战报连续");
+            foreach (var step in CheckStitcher(player, Global.currentRoom)) yield return step;
             phase = "切枪连射";
             var de = player.currentWeapon;
             int shots = report.For(WeaponType.DE).shots;

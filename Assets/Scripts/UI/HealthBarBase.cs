@@ -47,6 +47,13 @@ namespace ProjectBlood
 
                 // 延迟条：等待后平滑追赶
                 if (mDelayedBarCoroutine != null) StopCoroutine(mDelayedBarCoroutine);
+                // 进入 Boss 关会先生成 Boss，隐藏中的血条不能启动协程。
+                if (!isActiveAndEnabled)
+                {
+                    DelayedBar.fillAmount = fill;
+                    mDelayedBarCoroutine = null;
+                    return;
+                }
                 mDelayedBarCoroutine = StartCoroutine(DelayAndSmoothDelayedBar(fill));
             }).UnRegisterWhenGameObjectDestroyed(gameObject);
         }

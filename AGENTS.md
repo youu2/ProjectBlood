@@ -77,7 +77,9 @@
 - 性能数字有历史包袱：README 里「GC 峰值 240KB→10KB」等是早期单机 Profiler 快照，**未做噪声底与重复试验**；「对象池只差 2KB」的对照已撤回。不要拿它当结论，重测要做受控 A/B（同场景固定输入、只切池化开关、交替多轮）。
 - 已知历史文档：`Technical Documentation/项目概览文档.md`、`核心系统设计文档.md` 已标为历史记录，**以 `Assets/Scripts` 代码为准**；最新设计决策见 `游戏设计理念.md`。
 
-## 当前进度（2026-12-20 更新）
+## 当前进度（2026-12-21 更新）
+
+- 12-21 加入 3 分敌人缝针，1-3 起与 Compiler 共用评分，默认各半。Assets/Resources/Enemies/Stitcher.prefab 可调展臂、夹角、补射及音效。修复 1-3 隐藏 Boss 血条启动协程报错。隔离 Play 扩展检查通过 104 项（Logs/PB-Combat-20261221-162036.log），含临时跨到 1-3 实测 7 分混编波。混战手感及音量待试听。
 
 - 12-21 主菜单右下和暂停页音量左侧加入操作指南，共用 Assets/Prefab/ControlGuide.prefab。五页实拍、键帽与说明可在 Book 下调整，第五页介绍绿色棱镜、Alt 提示和强化选卡。小字沿用 fusion-pixel SDF (small)。隔离 Play 通过 92 项（Logs/PB-Combat-20261221-154300.log），含两处入口、标签、返回的射线命中与升级页字体检查。Esc、方向键和 Alt 实机待验。
 - 战斗 HUD 与 Tab 战报已迁至 Assets/Prefab/CombatHUD.prefab 和 CombatSheet.prefab。直接编辑预制体，动态配色、反馈时长和战报模板在根组件调整。
