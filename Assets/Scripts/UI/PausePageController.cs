@@ -51,13 +51,13 @@ namespace ProjectBlood
         [SerializeField] private TextMeshProUGUI skillDetailText; // 技能详情文本（悬停时显示）
 
         private CanvasGroup canvasGroup;
-        private CombatSheet sheet;
+        [SerializeField] private CombatSheet sheet;
         private bool openedFromPlay;
 
         public void ToggleReport()
         {
-            if (HiddenBladeSettings.IsExecuting || (audioSettingPage && audioSettingPage.IsOpen)) return;
-            if (sheet != null && sheet.Visible)
+            if (!sheet || HiddenBladeSettings.IsExecuting || (audioSettingPage && audioSettingPage.IsOpen)) return;
+            if (sheet.Visible)
             {
                 sheet.Hide();
                 if (openedFromPlay) Resume();
@@ -66,7 +66,6 @@ namespace ProjectBlood
             openedFromPlay = !isPaused;
             if (!isPaused) TryPause();
             if (!isPaused) return;
-            sheet ??= new CombatSheet(transform);
             sheet.Show();
         }
         private bool isPaused;   // 当前是否处于本暂停页打开的状态

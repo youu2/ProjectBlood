@@ -199,7 +199,7 @@ namespace ProjectBlood
             int before = BloodBank.Instance.CurrentBloodAmount;
             BloodBank.Instance.AddBlood(bloodBankReward);
             int gained = BloodBank.Instance.CurrentBloodAmount - before;
-            GameUI.Hud?.Message($"袖剑击杀    脏血 +{gained}    充能刷新", CombatLayout.Lime);
+            GameUI.Hud?.Message($"袖剑击杀    脏血 +{gained}    充能刷新", HudTone.Reward);
 
             float pureBloodAmount = killedMaxHealth * lifestealPercent;
             Global.GeneratePureBlood(killedTargetObject, pureBloodAmount);

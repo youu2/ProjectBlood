@@ -295,13 +295,25 @@ namespace ProjectBlood
             var pause = FindObjectOfType<PausePageController>();
             Require(pause && GameUI.GUIInstance.BloodText.text.Contains("10/100"), "实时血库反馈");
             Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "HUD");
-            var thumbnail = GameUI.GUIInstance.transform.Find("CombatHUD/WeaponThumbnail").GetComponent<UnityEngine.UI.Image>();
+            var hud = GameUI.GUIInstance.GetComponentsInChildren<CombatHud>(true).Single();
+            Require(hud.Ammo == GameUI.GUIInstance.ClipText && hud.Blood == GameUI.GUIInstance.BloodText,
+                "场景与预制体使用同一组弹药和脏血控件");
+            var thumbnail = (UnityEngine.UI.Image)new SerializedObject(hud).FindProperty("thumbnail").objectReferenceValue;
             Require(thumbnail.isActiveAndEnabled && thumbnail.sprite &&
                 thumbnail.sprite == player.currentWeapon.transform.Find("Sprite").GetComponent<SpriteRenderer>().sprite,
                 "战斗界面显示当前武器缩图");
+            var sheet = pause.GetComponentsInChildren<CombatSheet>(true).Single();
+            Require(!sheet.Visible, "战报已绑定且初始隐藏");
+            var reportBody = (RectTransform)new SerializedObject(sheet).FindProperty("body").objectReferenceValue;
+            var resourceText = (TMPro.TMP_Text)new SerializedObject(sheet).FindProperty("resources").objectReferenceValue;
+            var preview = resourceText.text;
+            var bodySize = reportBody.sizeDelta;
+            var bodyScale = reportBody.localScale;
             pause.ToggleReport();
             yield return null;
-            var sheet = pause.transform.Find("CombatSheet");
+            Require(reportBody.sizeDelta == bodySize && reportBody.localScale == bodyScale &&
+                resourceText.text != preview && resourceText.text.Contains(bank.CurrentBloodAmount.ToString()),
+                "战报刷新数据并保留面板尺寸与缩放");
             Require(sheet && sheet.gameObject.activeInHierarchy && Global.IsGamePaused && Time.timeScale == 0, "战报暂停战斗");
             Capture(pause.GetComponentInParent<Canvas>().rootCanvas, "Report");
             pause.ToggleReport();
@@ -332,6 +344,8 @@ namespace ProjectBlood
                    !Global.currentRoom || Global.IsGamePaused) yield return null;
             player = Player.player1;
             report = CombatReport.Current;
+            Require(GameUI.GUIInstance.GetComponentsInChildren<CombatHud>(true).Single() == hud,
+                "读档重载后复用唯一战斗 HUD");
             Require(report.rooms.Count == 1 && report.rooms[0].cleared && report.spent == 3 &&
                 Global.currentRoom.roomState == Room.RoomState.Finished, "实际重载保留战报和已通关房间");
             Require(!player.currentWeapon.IsBulletEnhanced && player.currentWeapon.GetGunClip().currentAmmo == 7,

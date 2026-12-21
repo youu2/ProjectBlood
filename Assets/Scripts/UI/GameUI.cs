@@ -9,7 +9,7 @@ namespace ProjectBlood
     {
         public static GameUI GUIInstance;
         internal static CombatHud Hud => GUIInstance ? GUIInstance.hud : null;
-        private CombatHud hud;
+        [SerializeField] private CombatHud hud;
         private void LateUpdate() => hud?.Refresh();
         public static event System.Action OnLoadingComplete;
         // 加载页显隐事件：true=加载页打开（隐藏指针），false=加载页关闭（恢复指针）
@@ -31,7 +31,8 @@ namespace ProjectBlood
             else
             {
                 GUIInstance = this;
-                hud = new CombatHud(this);
+                if (hud) hud.Hide();
+                else Debug.LogError("GameUI 缺少 CombatHUD 引用", this);
             }
             // 保存 Inspector 中设置的关卡名原色，黑暗关红色显示结束后需恢复为该颜色
             levelTextBaseColor = LevelText.color;

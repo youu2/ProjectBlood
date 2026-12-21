@@ -1,77 +1,64 @@
 using System.Text;
 using TMPro;
 using UnityEngine;
-using static ProjectBlood.CombatLayout;
 
 namespace ProjectBlood
 {
-    // 从暂停页进入。Tab 与 Esc 共用暂停逻辑，不接管升级、换关或技能期间的时间控制。
-    internal sealed class CombatSheet
+    public sealed class CombatSheet : MonoBehaviour
     {
-        private readonly RectTransform root;
-        private readonly TextMeshProUGUI summary, resources, actions, guns, rooms;
-        public bool Visible => root.gameObject.activeSelf;
+        [SerializeField] private RectTransform body;
+        [SerializeField] private TextMeshProUGUI summary, resources, actions, guns, rooms;
+        [SerializeField, Min(1)] private float referenceWidth = 1140, referenceHeight = 730;
+        [SerializeField, Min(1)] private int visibleRoomCount = 6;
+        [Header("战报文本模板（保留花括号中的数据编号，pos 控制列起点）")]
+        [SerializeField] private string summaryFormat = "行动时间    {0:00}:{1:00}       战斗房    {2:00}";
+        [SerializeField, TextArea(4, 8)] private string resourcesFormat =
+            "当前脏血 {0}<pos=180>入账 +{1}<pos=334>支付 -{2}\n溢出 {3}<pos=180>空库 {4:0.0} 秒\n生命损失 {5:0.#}<pos=245>实际恢复 {6:0.#}\n纯血生成量  {7:0.#}";
+        [SerializeField, TextArea(4, 8)] private string actionsFormat =
+            "切枪 {0}<pos=150>袖剑击杀 / 施放 {1} / {2}\n强化换弹 {3}<pos=230>普通换弹 {4}\n特殊换弹支付  {5}\n最近受伤来源  {6}";
+        [SerializeField] private string weaponRowFormat = "{0}<pos=138>{1} / {2}<pos=320>{3:0}<pos=426>{4}";
+        [SerializeField] private string roomRowFormat = "{0} - {1}<pos=145>{2}<pos=260>{3:0.0} 秒<pos=390>{4:0.#}";
 
-        public CombatSheet(Transform parent)
+        private string Format(string template, params object[] values)
         {
-            var backdrop = Block(parent, "CombatSheet", 0, 0, 0, 0, new Color32(4, 10, 13, 249));
-            backdrop.raycastTarget = true;
-            root = backdrop.rectTransform;
-            root.anchorMin = root.anchorMax = root.pivot = Vector2.one * .5f;
-            var body = Block(root, "Report", 0, 0, 1080, 670, Ink).rectTransform;
-            body.anchorMin = body.anchorMax = body.pivot = Vector2.one * .5f;
-            Block(body, "Signal", 0, 0, 1080, 6, Lime);
-            Label(body, "行动战报", 40, 22, 300, 64, 45, White);
-            summary = Label(body, "", 310, 28, 720, 50, 26, Muted);
-            summary.alignment = TextAlignmentOptions.MidlineRight;
-            Block(body, "Divider", 40, 98, 1000, 2, Muted);
-            Label(body, "01    血库循环", 40, 115, 480, 40, 26, Lime);
-            Label(body, "02    战斗动作", 565, 115, 455, 40, 26, Lime);
-            resources = Label(body, "", 40, 159, 500, 136, 25, White);
-            actions = Label(body, "", 565, 159, 480, 136, 25, White);
-            resources.lineSpacing = actions.lineSpacing = 28;
-            Block(body, "Divider", 40, 306, 1000, 2, Muted);
-            Label(body, "03    武器贡献", 40, 326, 450, 40, 26, Lime);
-            Label(body, "04    最近战斗房", 565, 326, 450, 40, 26, Lime);
-            Label(body, "武器<pos=138>强化 / 开火<pos=320>伤害<pos=426>击杀", 40, 370, 502, 38, 22, Muted);
-            Label(body, "关卡<pos=145>状态<pos=260>用时<pos=390>受伤", 565, 370, 470, 38, 22, Muted);
-            guns = Label(body, "", 40, 414, 510, 198, 24, White);
-            rooms = Label(body, "", 565, 414, 480, 198, 24, White);
-            guns.lineSpacing = rooms.lineSpacing = 20;
-            guns.alignment = rooms.alignment = TextAlignmentOptions.TopLeft;
-            Label(body, "[TAB]  关闭战报      [ESC]  继续行动", 40, 611, 1000, 42, 22, Muted);
-            Hide();
+            try { return string.Format(template, values); }
+            catch (System.FormatException)
+            {
+                Debug.LogWarning($"战报模板格式有误，请检查数据编号和花括号：{template}", this);
+                return "模板格式有误";
+            }
         }
 
-        public void Hide() => root.gameObject.SetActive(false);
+        public bool Visible => gameObject.activeSelf;
+        public void Hide() => gameObject.SetActive(false);
 
         public void Show()
         {
-            var canvas = root.GetComponentInParent<Canvas>().rootCanvas;
+            if (!body || !summary || !resources || !actions || !guns || !rooms) return;
+            var canvas = GetComponentInParent<Canvas>().rootCanvas;
             Vector2 size = ((RectTransform)canvas.transform).rect.size;
-            float scale = Mathf.Min(1f, size.x / 1140, size.y / 730);
-            root.localScale = Vector3.one * scale;
-            root.sizeDelta = size / scale;
-            root.gameObject.SetActive(true);
+            float scale = Mathf.Min(1f, size.x / referenceWidth, size.y / referenceHeight);
+            var rect = (RectTransform)transform;
+            // PausePage 本身不是全屏。只适配遮罩，保留 Report 的尺寸、位置与缩放。
+            rect.localScale = Vector3.one * scale;
+            rect.sizeDelta = size / scale;
+            gameObject.SetActive(true);
             var r = CombatReport.Current;
             int seconds = (int)Global.RunElapsedSeconds;
-            summary.text = $"行动时间    {seconds / 60:00}:{seconds % 60:00}       战斗房    {r.rooms.Count:00}";
-            resources.text = $"当前脏血 {BloodBank.Instance.CurrentBloodAmount}<pos=180>入账 +{r.received}<pos=334>支付 -{r.spent}\n" +
-                $"溢出 {r.overflow}<pos=180>空库 {r.emptySeconds:0.0} 秒\n" +
-                $"生命损失 {r.damageTaken:0.#}<pos=245>实际恢复 {r.healingReceived:0.#}\n" +
-                $"纯血生成量  {r.healingGenerated:0.#}";
-            actions.text = $"切枪 {r.switches}<pos=150>袖剑击杀 / 施放 {r.executions} / {r.casts}\n" +
-                $"强化换弹 {r.reloads - r.dryReloads}<pos=230>普通换弹 {r.dryReloads}\n" +
-                $"特殊换弹支付  {r.specialSpent}\n最近受伤来源  {(string.IsNullOrEmpty(r.lastHit) ? "无" : r.lastHit)}";
+            summary.text = Format(summaryFormat, seconds / 60, seconds % 60, r.rooms.Count);
+            resources.text = Format(resourcesFormat, BloodBank.Instance.CurrentBloodAmount, r.received, r.spent,
+                r.overflow, r.emptySeconds, r.damageTaken, r.healingReceived, r.healingGenerated);
+            actions.text = Format(actionsFormat, r.switches, r.executions, r.casts, r.reloads - r.dryReloads,
+                r.dryReloads, r.specialSpent, string.IsNullOrEmpty(r.lastHit) ? "无" : r.lastHit);
             var rows = new StringBuilder();
-            foreach (var gun in r.guns)
-                rows.AppendLine($"{gun.name}<pos=138>{gun.enhanced} / {gun.shots}<pos=320>{gun.damage:0}<pos=426>{gun.kills}");
+            foreach (var gun in r.guns) rows.AppendLine(Format(weaponRowFormat, gun.name, gun.enhanced, gun.shots, gun.damage, gun.kills));
             guns.text = rows.Length == 0 ? "尚未开火" : rows.ToString().TrimEnd();
             rows.Clear();
-            for (int i = r.rooms.Count - 1; i >= Mathf.Max(0, r.rooms.Count - 6); i--)
+            for (int i = r.rooms.Count - 1; i >= Mathf.Max(0, r.rooms.Count - visibleRoomCount); i--)
             {
                 var entry = r.rooms[i];
-                rows.AppendLine($"{(entry.floor - 1) / 3 + 1} - {(entry.floor - 1) % 3 + 1}<pos=145>{(entry.cleared ? "清场" : "交战")}<pos=260>{entry.seconds:0.0} 秒<pos=390>{entry.damageTaken:0.#}");
+                rows.AppendLine(Format(roomRowFormat, (entry.floor - 1) / 3 + 1,
+                    (entry.floor - 1) % 3 + 1, entry.cleared ? "清场" : "交战", entry.seconds, entry.damageTaken));
             }
             rooms.text = rows.Length == 0 ? "尚未接敌" : rows.ToString().TrimEnd();
         }

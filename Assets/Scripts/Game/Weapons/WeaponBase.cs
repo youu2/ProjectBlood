@@ -208,7 +208,7 @@ namespace ProjectBlood
             }
             CombatReport.Active?.Reload(BloodRequired, IsBulletEnhanced);
             GameUI.Hud?.Message(IsBulletEnhanced ? $"强化装填    脏血 -{BloodRequired}" : "普通装填    未扣脏血",
-                IsBulletEnhanced ? CombatLayout.Lime : CombatLayout.White);
+                IsBulletEnhanced ? HudTone.Reward : HudTone.Neutral);
             SaveWeaponData();
             _reloadCoroutine = null;
             OnWeaponReloadFinished?.Invoke(this);

@@ -408,7 +408,7 @@ namespace ProjectBlood
             int before = BloodBank.Instance.CurrentBloodAmount;
             BloodBank.Instance.AddBlood(Mathf.RoundToInt(loss));
             int gained = BloodBank.Instance.CurrentBloodAmount - before;
-            if (gained > 0) GameUI.Hud?.Message($"受伤转化    脏血 +{gained}", CombatLayout.Red);
+            if (gained > 0) GameUI.Hud?.Message($"受伤转化    脏血 +{gained}", HudTone.Damage);
             Global.currentHP.Value -= loss;
 
             // 屏幕暗角：受伤叠加 BonusIntensity（在 BaseIntensity 之上短暂增强红屏）
@@ -668,7 +668,7 @@ namespace ProjectBlood
                     weapon.SaveWeaponData();
                 }
 
-                GameUI.Hud?.Message(canEnhance ? $"全枪补装    脏血 -{specialReloadBloodCost}" : "全枪补装    普通弹匣", CombatLayout.White);
+                GameUI.Hud?.Message(canEnhance ? $"全枪补装    脏血 -{specialReloadBloodCost}" : "全枪补装    普通弹匣", HudTone.Neutral);
                 AudioKitManager.Instance.PlayOneShot("SpecialReload", volume: SpecialReloadVolume);
             }
             GameUI.UpdateClipText(currentWeapon.GetGunClip());
