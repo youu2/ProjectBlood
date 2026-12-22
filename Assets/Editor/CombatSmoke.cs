@@ -249,56 +249,115 @@ namespace ProjectBlood
             room.GetEnemies().Add(unit);
             unit.gameObject.SetActive(true);
             Physics2D.SyncTransforms();
-            var wing = unit.transform.Find("Fork/Upper");
-            float rest = wing.localPosition.y;
-            float start = Time.time;
-            while (wing.localPosition.y < rest + .1f && Time.time - start < 2) yield return null;
-            Require(wing.localPosition.y > rest && !FindObjectOfType<EnemyBullet>(), "缝针展臂预警，无提前发射");
-            Global.IsGamePaused = true;
-            float held = wing.localPosition.y;
-            for (int i = 0; i < 5; i++) yield return null;
-            Global.IsGamePaused = false;
-            Require(wing.localPosition.y == held, "暂停冻结缝针攻击");
-            Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "Stitcher");
-            while (!FindObjectOfType<EnemyBullet>() && Time.time - start < 3) yield return null;
-            var fan = FindObjectsOfType<EnemyBullet>();
-            var angles = fan.Select(b => Mathf.RoundToInt(Vector2.SignedAngle(Vector2.left, b.direction))).OrderBy(a => a);
-            Require(angles.SequenceEqual(new[] { -41, -18, 18, 41 }), "四发对称，中央留空");
-            foreach (var b in fan) Destroy(b.gameObject);
-            player.transform.position += Vector3.up * 2;
+            var thread = unit.GetComponentInChildren<StitcherThread>(true);
+            var shell = unit.transform.Find("Shell").GetComponent<SpriteRenderer>();
+            var canvas = GameUI.GUIInstance.GetComponent<Canvas>();
+            var start = Time.time;
+            while (unit.Stage != StitcherEnemy.Phase.Tracing && Time.time - start < 2) yield return null;
+            Require(unit.Stage == StitcherEnemy.Phase.Tracing && thread.gameObject.activeInHierarchy &&
+                !unit.GetComponentInChildren<EnemyBullet>(true), "缝针落针，无旧弹丸模板");
+            var shield = new GameObject("缝针测试遮挡") { layer = LayerMask.NameToLayer("Wall") };
+            shield.transform.position = origin + Vector3.right * 2;
+            shield.AddComponent<BoxCollider2D>();
             Physics2D.SyncTransforms();
             yield return null;
-            while (!FindObjectOfType<EnemyBullet>() && Time.time - start < 4) yield return null;
-            var middle = FindObjectsOfType<EnemyBullet>();
-            Require(middle.Length == 1 && Vector2.Dot(Vector2.left, middle[0].direction) > .999f &&
-                unit.currentState == Enemy.State.Wander, "合臂只补原中线，不追瞄");
-            Destroy(middle[0].gameObject);
+            yield return null;
+            Require(unit.Stage == StitcherEnemy.Phase.Hunting && !thread.gameObject.activeSelf,
+                "布线期间视线被墙阻挡，撤销预警");
+            Destroy(shield);
+            yield return null;
+            while (unit.Stage != StitcherEnemy.Phase.Tracing && Time.time - start < 3) yield return null;
+            Require(unit.Stage == StitcherEnemy.Phase.Tracing, "掩体撤除后重新落针");
+            start = Time.time;
+            var pose = shell.sprite;
+            Global.IsGamePaused = true;
+            player.transform.position = origin + Vector3.right * 2.8f;
+            Physics2D.SyncTransforms();
+            for (int i = 0; i < 6; i++) yield return null;
+            Global.IsGamePaused = false;
+            Require(unit.AnchorA == unit.AnchorB, "暂停冻结落针");
+            while (unit.Stage == StitcherEnemy.Phase.Tracing && Time.time - start < 3)
+            {
+                player.transform.position = origin + Vector3.right * Mathf.Min(2.8f, (Time.time - start) * 4.5f);
+                Physics2D.SyncTransforms();
+                yield return null;
+            }
+            var a = unit.AnchorA;
+            var b = unit.AnchorB;
+            Require(unit.Stage == StitcherEnemy.Phase.Locked && Vector2.Distance(a, b) > 2.5f,
+                "按玩家两次落点锁线");
+            var ally = EnemyFactory.EnemyByScore(2).GetComponent<Enemy>();
+            ally.enabled = false;
+            ally.Room = room;
+            ally.transform.position = (a + b) * .5f;
+            room.GetEnemies().Add(ally);
+            ally.gameObject.SetActive(true);
+            float hp = ally.CurrentHealth;
+            float before = CombatReport.Current.damageTaken;
+            float locked = Time.time;
+            while (Time.time - locked < .36f)
+            {
+                player.transform.position = (Vector3)b + Vector3.up * ((Time.time - locked) * 5);
+                Physics2D.SyncTransforms();
+                yield return null;
+            }
+            Capture(canvas, "StitcherLocked");
+            Require(unit.AnchorA == a && unit.AnchorB == b, "锁线后移开不会重新瞄准");
+            while (unit.Stage == StitcherEnemy.Phase.Locked && Time.time - start < 4) yield return null;
+            Require(unit.Stage == StitcherEnemy.Phase.Snapped && ally.CurrentHealth == hp - 60 &&
+                CombatReport.Current.damageTaken == before, "引线穿过同伙，玩家离线避伤");
+            yield return null;
+            Require(ally.CurrentHealth == hp - 60, "收线只结算一次");
+            room.GetEnemies().Remove(ally);
+            Destroy(ally.gameObject);
+            player.transform.position = origin;
+            Physics2D.SyncTransforms();
+            while (unit.Stage != StitcherEnemy.Phase.Locked && Time.time - start < 8) yield return null;
+            Require(unit.Stage == StitcherEnemy.Phase.Locked && Vector2.Distance(unit.AnchorA, unit.AnchorB) > 2,
+                "原地停留时生成横线");
+            var skills = player.GetComponent<SkillManager>();
+            skills.SetFacingDirection(Vector2.right);
+            Require(skills.TryUseSkillByName("翻滚"), "实际施放翻滚剪线");
+            while (unit.Stage != StitcherEnemy.Phase.Stunned && Time.time - start < 9) yield return null;
+            Require(unit.Stage == StitcherEnemy.Phase.Stunned && shell.sprite != pose &&
+                !thread.gameObject.activeSelf && CombatReport.Current.damageTaken == before &&
+                HiddenBladeSettings.IsInExecutionRange(unit.CurrentHealth, unit.MaxHealth, unit.canBeExecuted),
+                "剪断后瘫痪、露核、进入处决区且玩家无伤");
+            while (skills.GetSkillByName("翻滚").IsRunning) yield return null;
+            Capture(canvas, "StitcherStun");
+            player.transform.position = unit.transform.position + Vector3.left * 1.5f;
+            Require(TargetSelectEffect.TryFindTarget(player.transform.position, HiddenBladeSettings.Range,
+                out var marked, out var lethal) && lethal && ReferenceEquals(unit, marked), "剪线后袖剑识别缝针为处决目标");
             player.transform.position = origin;
             unit.transform.position = origin + Vector3.right * 4;
-            unit.currentState = Enemy.State.Chase;
             Physics2D.SyncTransforms();
-            yield return null;
-            while (unit.currentState != Enemy.State.Fire && Time.time - start < 5) yield return null;
-            Require(unit.currentState == Enemy.State.Fire, "缝针再次进入预警");
-            var wall = new GameObject("TestWall") { layer = LayerMask.NameToLayer("Wall") };
-            wall.transform.position = origin + Vector3.right * 2;
-            wall.AddComponent<BoxCollider2D>();
+            while (unit.Stage != StitcherEnemy.Phase.Locked && Time.time - start < 16) yield return null;
+            Require(unit.Stage == StitcherEnemy.Phase.Locked, "瘫痪恢复后重新锁线");
+            // 前几间房可能拾取了护盾。固定成一层，验证挡下第一针后下一针正常扣血。
+            player.ActivateShield(1, .1f);
+            while (unit.Stage == StitcherEnemy.Phase.Locked && Time.time - start < 17) yield return null;
+            Require(!player.ShieldSprite.enabled && CombatReport.Current.damageTaken == before,
+                "护盾抵消收线并消耗一层");
+            unit.transform.position = origin + Vector3.right * 4;
             Physics2D.SyncTransforms();
-            while (unit.currentState == Enemy.State.Fire && Time.time - start < 6) yield return null;
-            Require(unit.currentState == Enemy.State.Chase && !FindObjectOfType<EnemyBullet>() &&
-                wing.localPosition.y == rest, "掩体阻断攻击并收臂");
-            Destroy(wall);
-            while (!FindObjectOfType<EnemyBullet>() && Time.time - start < 9) yield return null;
-            Require(FindObjectsOfType<EnemyBullet>().Length == 4, "失去遮挡后重新预警开火");
-            foreach (var b in FindObjectsOfType<EnemyBullet>()) Destroy(b.gameObject);
+            while (unit.Stage != StitcherEnemy.Phase.Locked && Time.time - start < 22) yield return null;
+            Require(unit.Stage == StitcherEnemy.Phase.Locked, "破盾后再次落针");
+            int stored = BloodBank.Instance.CurrentBloodAmount;
+            while (unit.Stage == StitcherEnemy.Phase.Locked && Time.time - start < 23) yield return null;
+            Require(CombatReport.Current.damageTaken == before + 3 && CombatReport.Current.lastHit == "缝针" &&
+                BloodBank.Instance.CurrentBloodAmount == stored + 3, "留在线内受到三点伤害并转入血库");
+            before = CombatReport.Current.damageTaken;
+            unit.transform.position = origin + Vector3.right * 4;
+            Physics2D.SyncTransforms();
+            while (unit.Stage != StitcherEnemy.Phase.Locked && Time.time - start < 28) yield return null;
+            Require(unit.Stage == StitcherEnemy.Phase.Locked, "再锁线后进行击杀打断检查");
             var corpse = unit.DeadBody.sprite;
             Global.currentNum.Value++;
             unit.TakeDamage(1000, Vector2.right);
             float died = Time.time;
-            while (Time.time - died < .8f) yield return null;
-            Require(!unit && room.GetEnemies().Count == 0 && !FindObjectOfType<EnemyBullet>() &&
-                FindObjectsOfType<SpriteRenderer>().Any(r => r.sprite == corpse && r.transform.Find("BrokenArm")),
-                "击杀打断补射，移出房间并留下断臂残骸");
+            while (Time.time - died < 1) yield return null;
+            Require(!unit && !thread && room.GetEnemies().Count == 0 && CombatReport.Current.damageTaken == before &&
+                FindObjectsOfType<SpriteRenderer>().Any(r => r.sprite == corpse), "锁线中死亡移除威胁并留下碎壳");
         }
 
         private static IEnumerator Play()
@@ -610,8 +669,8 @@ namespace ProjectBlood
             Require(Global.currentHP.Value == 0 && LegacyUpgradeState.LegacyPoint.Value == legacy + 2,
                 "过量伤害只结算一次遗产");
             var last = JsonUtility.FromJson<CombatReport>(File.ReadAllText(Path.Combine(RunSaveManager.SaveDirectory, "last-combat.json")));
-            Require(last.result == "阵亡" && last.lastHit == "敌弹" && last.damageTaken == 10 &&
-                last.received == 15 && last.balance == 4, "战报包含致命一击和实际损失");
+            Require(last.result == "阵亡" && last.lastHit == "敌弹" && last.damageTaken == 13 &&
+                last.received == 18 && last.balance == 7, "战报包含致命一击和实际损失");
         }
     }
 }
