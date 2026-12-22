@@ -130,11 +130,7 @@ namespace ProjectBlood
             switch (Stage)
             {
                 case Phase.Tracing:
-                    if (distance > attackRange || !PerformLineOfSightCheck() || Blocked(AnchorA, here))
-                    {
-                        Recover();
-                        return;
-                    }
+                    // 落针后完成整段走线，即使玩家躲入掩体或离开攻击范围也不撤销。
                     AnchorB = here;
                     thread.Trace(AnchorA, here);
                     if (elapsed < traceSeconds) return;
@@ -153,7 +149,6 @@ namespace ProjectBlood
                     break;
 
                 case Phase.Locked:
-                    if (Blocked(AnchorA, AnchorB)) { Recover(); return; }
                     bool rolling = player.SelfPlayerState.CurrentState == PlayerState.State.Rolling;
                     if ((rolling || rollingLastFrame) && !HiddenBladeSettings.IsExecuting &&
                         Crosses(previous, here))
