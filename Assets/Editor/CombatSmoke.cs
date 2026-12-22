@@ -101,6 +101,33 @@ namespace ProjectBlood
         }
 
         // 固定分辨率下复核画布，图像只保存在本机 Logs。
+        private static void CheckThreatBloom(Player player, bool dark)
+        {
+            var shooter = EnemyFactory.EnemyByScore(2).GetComponent<ShootingEnemy>();
+            shooter.transform.position = player.transform.position + Vector3.right * 5;
+            shooter.gameObject.SetActive(true);
+            shooter.enabled = false;
+            var indicator = shooter.GetComponentInChildren<EnemyStatusIndicator>(true);
+            var bullet = Instantiate(shooter.enemyBullet, shooter.transform.position + Vector3.left * 1.5f, Quaternion.identity);
+            var sprite = bullet.GetComponent<SpriteRenderer>();
+            var original = sprite.sharedMaterial;
+            bullet.gameObject.SetActive(true);
+            indicator.ShowWindup();
+            var mark = indicator.GetComponentInChildren<TMPro.TMP_Text>();
+            var face = TMPro.ShaderUtilities.ID_FaceColor;
+            Require(mark.text == "！" && (mark.fontSharedMaterial.GetColor(face).r > 1) == dark &&
+                mark.font.material.GetColor(face).r == 1, $"前摇独立 HDR，暗房={dark}");
+            Require(dark ? sprite.sharedMaterial.shader.name.EndsWith("Sprite-Unlit-Default") &&
+                sprite.sharedMaterial.color.r > 1 : sprite.sharedMaterial == original, $"敌弹材质，暗房={dark}");
+            if (dark) Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "DarkThreat");
+            indicator.HideWindup();
+            bullet.gameObject.SetActive(false);
+            Require(!mark.isActiveAndEnabled && mark.fontSharedMaterial.GetColor(face).r == 1 &&
+                sprite.sharedMaterial == original, "攻击结束和停用恢复原亮度");
+            Destroy(bullet.gameObject);
+            Destroy(shooter.gameObject);
+        }
+
         private static void Capture(Canvas canvas, string name)
         {
             var camera = Camera.main;
@@ -889,6 +916,7 @@ namespace ProjectBlood
                 float until = Time.unscaledTime + 1.3f;
                 while (Time.unscaledTime < until) yield return null;
                 foreach (var step in CheckDungeon(player, index == 3 ? "Foundry" : "Reactor")) yield return step;
+                if (index != 3) CheckThreatBloom(player, index == 8);
             }
             phase = "过量伤害";
             Global.Level.Value = 3;

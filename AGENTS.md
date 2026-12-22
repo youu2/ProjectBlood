@@ -81,6 +81,8 @@
 
 ## 当前进度（2026-12-22 更新）
 
+- 12-22 黑夜关敌弹共用 Assets/Resources/Enemies/DarkEnemyBullet.mat，攻击感叹号亮度在 EnemyStatusIndicator 的 Dark Windup Intensity 调节。隔离 Play 通过 208 项（Logs/PB-Combat-20261222-231632.log），普通关与 3-3 材质切换、隐藏恢复和暗处辉光截图已核对，Boss 密集弹幕待试玩。
+
 - 12-22 真实生命、血甲各半，先扣甲，纯血只补甲。PlayerHealthRules.asset 可调比例、倍率及溢出。两场景 HealthBar 同槽双色，操作指南第 3 页说明。隔离 Play 通过 200 项（Logs/PB-Combat-20261222-213413.log），含 1+50、旧档、正负升级与致死战报。连续清房容错待试玩。
 
 - 12-22 主菜单右下成就档案，首批六项单局最佳，手动领取共 16 传承点。Assets/Resources/AchievementCatalog.asset 配置目标和奖励，Assets/Prefab/AchievementPanel.prefab 编辑布局。隔离 Play 通过 188 项（Logs/PB-Combat-20261222-205234.log），含旧档、实战清房、领奖与重复领取。独立包 Esc 与奖励节奏待验。
