@@ -26,10 +26,13 @@ namespace ProjectBlood
         private static List<LegacyUpgradeSO> configList;
         private static Dictionary<string, LegacyUpgradeSO> configs;
 
+        internal static void SaveProgress() => LegacySaveManager.Save(saveData);
+
         public static void Initialize()
         {
             LoadConfigs();
             saveData = LegacySaveManager.Load();
+            AchievementState.Initialize(saveData);
 
             LegacyPoint = new BindableProperty<int>(saveData.legacyPoint);
             // 点数变化自动持久化：必须先把新值同步进 saveData 再落盘，

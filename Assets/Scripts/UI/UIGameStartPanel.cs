@@ -13,9 +13,29 @@ namespace ProjectBlood
         [SerializeField] private Button guideButton;
         [SerializeField] private ControlGuide guide;
 
+        [SerializeField] private Button achievementButton;
+        [SerializeField] private TMPro.TMP_Text achievementLabel;
+        [SerializeField] private AchievementPanel achievements;
+
+        private void RefreshAchievementButton()
+        {
+            if (AchievementState.Goals.Count != achievements.rows.Length)
+            {
+                Debug.LogError("成就条目与面板行数不符，已隐藏成就入口");
+                achievementButton.gameObject.SetActive(false);
+                return;
+            }
+            int pending = 0;
+            for (int i = 0; i < AchievementState.Goals.Count; i++)
+                if (AchievementState.CanClaim(i)) pending++;
+            achievementLabel.text = pending > 0 ? $"成就  [{pending} 可领]" : "成就";
+        }
+
         private void Update()
         {
-            if (guide.Visible && Input.GetKeyDown(KeyCode.Escape)) guide.Close();
+            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            if (achievements.gameObject.activeSelf) achievements.Close();
+            else if (guide.Visible) guide.Close();
         }
 
         private readonly List<LegacyUpgradeEntryView> entryViews = new List<LegacyUpgradeEntryView>();
@@ -40,7 +60,8 @@ namespace ProjectBlood
             // 遗产点显示与条目刷新（加载/持久化统一由 LegacyUpgradeState 负责）
             LegacyUpgradeState.LegacyPoint.RegisterWithInitValue(legacy =>
             {
-                LegacyHeldText.text = "Lagacy: " + legacy;
+                LegacyHeldText.text = "传承点  " + legacy;
+                RefreshAchievementButton();
                 RefreshEntries();
             }).UnRegisterWhenGameObjectDestroyed(gameObject);
 
@@ -77,6 +98,7 @@ namespace ProjectBlood
             // 根据存档存在与否控制继续按钮可用状态（无存档时显示但不可点击）
             BtnContinueGame.interactable = RunSaveService.HasSave();
 
+            achievementButton.onClick.AddListener(achievements.Open);
             guideButton.onClick.AddListener(guide.Open);
             BtnQuitGame.onClick.AddListener(QuitGame);
 

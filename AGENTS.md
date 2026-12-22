@@ -81,6 +81,8 @@
 
 ## 当前进度（2026-12-22 更新）
 
+- 12-22 主菜单右下成就档案，首批六项单局最佳，手动领取共 16 传承点。Assets/Resources/AchievementCatalog.asset 配置目标和奖励，Assets/Prefab/AchievementPanel.prefab 编辑布局。隔离 Play 通过 188 项（Logs/PB-Combat-20261222-205234.log），含旧档、实战清房、领奖与重复领取。独立包 Esc 与奖励节奏待验。
+
 - 12-22 飞船三章每章 6 套墙、6 种地砖，位于 Assets/Resources/Dungeons。墙顶 32×32，正面 32×16，底部 32×32 碰撞。玩家和敌人共用 InGame 的 MapController 上 Covered Wall Alpha。隔离 Play 通过 170 项（Logs/PB-Combat-20261222-202018.log），含三章铺砖、3-3 暗房、共享遮挡与恢复。大型敌人贴墙手感待验。
 - 12-21 视听素材自由创作。更新美术和玩法验收标准，允许光照重构与 HD-2D 试作，尚未切换渲染方案。
 - 12-22 缝针重制，保留 1-3 起 3 分池和 Compiler 各半。Assets/Resources/Enemies/Stitcher.prefab 根组件调双落点、锁线时间、伤害、瘫痪及音效。翻滚剪线后可接袖剑，也可引线误伤同伙。隔离 Play 通过 111 项（Logs/PB-Combat-20261222-143537.log）。混编和暗房手感待试玩。

@@ -43,6 +43,7 @@ namespace ProjectBlood
             Current.battle = null;
             Current.guns ??= new List<Gun>();
             Current.rooms ??= new List<Encounter>();
+            if (saved != null) AchievementState.Observe(Current);
         }
 
         private static readonly string[] WeaponNames = Enum.GetNames(typeof(WeaponType));
@@ -98,6 +99,7 @@ namespace ProjectBlood
         {
             if (battle == null) return;
             battle.cleared = true;
+            AchievementState.Observe(this);
             battle = null;
         }
 
@@ -117,6 +119,7 @@ namespace ProjectBlood
         {
             if (result != null) return;
             result = reason;
+            AchievementState.Observe(this);
             balance = BloodBank.Instance.CurrentBloodAmount;
             try
             {

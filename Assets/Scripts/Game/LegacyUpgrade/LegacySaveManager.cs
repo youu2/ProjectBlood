@@ -10,6 +10,7 @@ namespace ProjectBlood
     {
         public int version = 1;
         public int legacyPoint;
+        public List<AchievementRecord> achievements = new List<AchievementRecord>();
         public List<LegacySaveEntry> entries = new List<LegacySaveEntry>();
     }
 

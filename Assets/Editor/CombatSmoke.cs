@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
@@ -175,7 +175,7 @@ namespace ProjectBlood
             var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
             events.RaycastAll(pointer, hits);
             Require(hits.Count > 0 && hits[0].gameObject.GetComponentInParent<UnityEngine.UI.Button>() == button,
-                $"指南点击 {button.name}，首个命中 {hits.FirstOrDefault().gameObject}，坐标 {pointer.position}，深度 {button.image.depth}");
+                $"点击 {button.name}，首个命中 {hits.FirstOrDefault().gameObject}，坐标 {pointer.position}，深度 {button.image.depth}");
             UnityEngine.EventSystems.ExecuteEvents.Execute(button.gameObject, pointer,
                 UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
         }
@@ -483,9 +483,58 @@ namespace ProjectBlood
             while (!(menu = FindObjectOfType<UIGameStartPanel>()) || !menu.BtnStartGame.IsInteractable()) yield return null;
             Capture(menu.GetComponentInParent<Canvas>().rootCanvas, "MenuEntry");
             foreach (var step in CheckGuide(menu, false)) yield return step;
-            LegacySaveManager.Save(new LegacySaveData { legacyPoint = 123 });
+            LegacyUpgradeState.LegacyPoint.Value = 123;
             Require(LegacySaveManager.Load().legacyPoint == 123, "测试养成读写");
-            LegacySaveManager.Save(new LegacySaveData());
+            Require(!AchievementState.TryClaim(0), "未达成禁止领奖");
+            var firstKill = new CombatReport();
+            firstKill.Hit(WeaponType.DE, 1, true);
+            AchievementState.Observe(firstKill);
+            Require(AchievementState.Progress(0) == 1 && !AchievementState.IsClaimed(0), "首杀成就记录且待领取");
+            var achievementPanel = menu.GetComponentInChildren<AchievementPanel>(true);
+            var achievementButton = menu.transform.Find("BtnAchievements").GetComponent<UnityEngine.UI.Button>();
+            Require(achievementPanel && !achievementPanel.gameObject.activeSelf && achievementButton.IsInteractable(), "成就入口默认可用且面板关闭");
+            ClickGuideButton(achievementButton);
+            Require(achievementPanel.gameObject.activeInHierarchy, "打开成就面板");
+            yield return null;
+            Capture(menu.GetComponentInParent<Canvas>().rootCanvas, "Achievements");
+            var claimButton = achievementPanel.transform.Find("Board/Row0/Claim").GetComponent<UnityEngine.UI.Button>();
+            Require(claimButton.IsInteractable(), "达成首杀可领取");
+            ClickGuideButton(claimButton);
+            Require(AchievementState.IsClaimed(0) && LegacyUpgradeState.LegacyPoint.Value == 124, "领取奖励增加一点传承点");
+            Require(!AchievementState.TryClaim(0) && LegacyUpgradeState.LegacyPoint.Value == 124, "成就奖励不可重复领取");
+            Require(!claimButton.IsInteractable() && menu.LegacyHeldText.text.Contains("124") &&
+                achievementPanel.rows[0].state.text == "已领取", "领取后更新余额和按钮");
+            var tenKills = new CombatReport();
+            tenKills.For(WeaponType.DE).kills = 6;
+            AchievementState.Observe(tenKills);
+            AchievementState.Observe(tenKills);
+            Require(AchievementState.Progress(1) == 6, "重复读取同一战报不累加");
+            achievementPanel.Close();
+            ClickGuideButton(achievementButton);
+            yield return null;
+            Capture(menu.GetComponentInParent<Canvas>().rootCanvas, "AchievementsClaimed");
+            tenKills.For(WeaponType.DE).kills = 10;
+            AchievementState.Observe(tenKills);
+            AchievementState.Observe(firstKill);
+            Require(AchievementState.Progress(1) == 10, "单局击杀进度保留最高值");
+            LegacyUpgradeState.Initialize();
+            Require(LegacyUpgradeState.LegacyPoint.Value == 124 && AchievementState.IsClaimed(0) && AchievementState.Progress(1) == 10,
+                "领取记录和成就进度重启后持久化");
+            ClickGuideButton(achievementPanel.transform.Find("Board/Back").GetComponent<UnityEngine.UI.Button>());
+            Require(!Global.IsGamePaused, "关闭成就后恢复菜单操作");
+            var sample = new CombatReport { executions = 1, spent = 12 };
+            sample.rooms.Add(new CombatReport.Encounter { cleared = true, damageTaken = 1 });
+            sample.rooms.Add(new CombatReport.Encounter { cleared = true });
+            sample.rooms.Add(new CombatReport.Encounter());
+            AchievementState.Observe(sample);
+            Require(AchievementState.CanClaim(2) && AchievementState.CanClaim(3) &&
+                AchievementState.Progress(4) == 2 && AchievementState.Progress(5) == 1, "袖剑、脏血、清房与无伤条件独立");
+            sample.rooms[2].cleared = true;
+            AchievementState.Observe(sample);
+            Require(AchievementState.CanClaim(4) && AchievementState.CanClaim(5), "三房和两次无伤达成");
+            LegacySaveManager.Save(JsonUtility.FromJson<LegacySaveData>("{\"version\":1,\"legacyPoint\":0,\"entries\":[]}"));
+            LegacyUpgradeState.Initialize();
+            Require(AchievementState.Progress(0) == 0 && !AchievementState.IsClaimed(0), "旧养成档补齐成就记录");
             RunSaveManager.Save(new RunSaveData());
             RunSaveManager.Save(new RunSaveData { currentHP = 9 });
             string backup = Path.Combine(RunSaveManager.SaveDirectory, RunSaveManager.BakName);
@@ -650,6 +699,7 @@ namespace ProjectBlood
             // 3 分可能只刷出近战和射手各一名，此时袖剑击杀已经触发清场。
             if (room.roomState == Room.RoomState.Finished) RunSaveService.SaveNow();
             while (room.roomState != Room.RoomState.Finished) yield return null;
+            Require(AchievementState.CanClaim(0), "清房后实战枪械击杀进入成就");
             Require(report.rooms[0].cleared, "第一房清场并记录耗时");
             Require(RunSaveService.TryLoad(out var roundTrip) && roundTrip.weapons[0].unenhanced &&
                 roundTrip.weapons[0].currentAmmo == clip.maxAmmo - 1 && roundTrip.bloodBankCurrent == 2 &&
