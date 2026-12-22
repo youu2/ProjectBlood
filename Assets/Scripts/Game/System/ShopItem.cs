@@ -175,6 +175,12 @@ namespace ProjectBlood
                 return;
             }
 
+            if (goods.item is PureBlood && Global.PureBloodCapacity <= 0)
+            {
+                Player.DisplayText("血甲已满");
+                return;
+            }
+
             if (Global.Coin.Value >= price)
             {
                 Global.SpendCoin(price);

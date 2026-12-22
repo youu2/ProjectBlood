@@ -140,7 +140,7 @@ namespace ProjectBlood
                 case LegacyStatType.InitMaxHp:
                     Global.INIT_MAX_HP.Value = value;
                     // INGAME_MAX_HP 静态初始化是快照，需同步保证首局血量正确
-                    Global.INGAME_MAX_HP.Value = value;
+                    Global.ResetHealth(value);
                     break;
                 case LegacyStatType.SkillCooldown:
                     // 全局减免率跨局保留（PlayerUpgradeState.Reset 不清空此字段），

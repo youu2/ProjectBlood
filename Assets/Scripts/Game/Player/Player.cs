@@ -410,7 +410,7 @@ namespace ProjectBlood
             BloodBank.Instance.AddBlood(Mathf.RoundToInt(loss));
             int gained = BloodBank.Instance.CurrentBloodAmount - before;
             if (gained > 0) GameUI.Hud?.Message($"受伤转化    脏血 +{gained}", HudTone.Damage);
-            Global.currentHP.Value -= loss;
+            Global.ApplyHealthLoss(loss);
 
             // 屏幕暗角：受伤叠加 BonusIntensity（在 BaseIntensity 之上短暂增强红屏）
             VignetteManager.GetOrCreateInstance().NotifyHurt();

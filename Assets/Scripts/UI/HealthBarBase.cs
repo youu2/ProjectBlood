@@ -14,6 +14,7 @@ namespace ProjectBlood
 
         // 延迟扣血显示时间，让玩家看清刚损失的血量（子类可重写调整手感）
         protected virtual float DelaySeconds => 1f;
+        protected virtual bool ClearDamageTrailOnHeal => false;
         // 延迟条平滑追赶时长
         protected virtual float SmoothDuration => 0.3f;
 
@@ -43,12 +44,13 @@ namespace ProjectBlood
                 float fill = CalculateFill(currentHp);
 
                 // 即时条：立即更新
+                bool clearTrail = ClearDamageTrailOnHeal && fill > InstantBar.fillAmount;
                 InstantBar.fillAmount = fill;
 
                 // 延迟条：等待后平滑追赶
                 if (mDelayedBarCoroutine != null) StopCoroutine(mDelayedBarCoroutine);
                 // 进入 Boss 关会先生成 Boss，隐藏中的血条不能启动协程。
-                if (!isActiveAndEnabled)
+                if (clearTrail || !isActiveAndEnabled)
                 {
                     DelayedBar.fillAmount = fill;
                     mDelayedBarCoroutine = null;

@@ -46,19 +46,19 @@ namespace ProjectBlood
             }
         }
 
+        private void OnDestroy() => Global.HealthPoolsChanged -= RefreshHealth;
+
+        private void RefreshHealth()
+        {
+            string color = ColorUtility.ToHtmlStringRGB(HealthBar.ArmorColor);
+            HPText.text = $"生命 {Global.RealHP:0.##}/{Global.MaxRealHP:0.##}    " +
+                $"<color=#{color}>血甲 {Global.BloodArmor:0.##}/{Global.MaxArmor:0.##}</color>";
+        }
+
         private void Start()
         {
-            // bind to Global properties
-            // update UI when properties change
-            Global.currentHP.RegisterWithInitValue(currentHP =>
-            {
-                HPText.text = "HP: " + Mathf.FloorToInt(currentHP) + "/" + Mathf.FloorToInt(Global.INGAME_MAX_HP.Value);
-            }).UnRegisterWhenGameObjectDestroyed(gameObject);
-
-            Global.INGAME_MAX_HP.RegisterWithInitValue(maxHP =>
-            {
-                HPText.text = "HP: " + Mathf.FloorToInt(Global.currentHP.Value) + "/" + Mathf.FloorToInt(maxHP);
-            }).UnRegisterWhenGameObjectDestroyed(gameObject);
+            Global.HealthPoolsChanged += RefreshHealth;
+            RefreshHealth();
 
             // 不再展示 Exp 详细进度文本，经验进度改由经验条（ExpBar）显示
             Global.Level.RegisterWithInitValue(Level =>

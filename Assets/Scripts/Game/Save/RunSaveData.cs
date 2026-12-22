@@ -22,7 +22,10 @@ namespace ProjectBlood
         // ---- 玩家状态（频繁变动）----
         public int playerGridX;
         public int playerGridY;
-        public float currentHP;
+        public float currentHP; // 总量，保留旧存档兼容
+        public bool hasHealthPools;
+        public float realHP;
+        public float bloodArmor;
         public float maxHP;     // 对应 Global.INGAME_MAX_HP
         public int bloodBankMax = 100;     // 血库容量（含强化/血印/局外养成加成）
         public int bloodBankCurrent = 100; // 血库当前储量（特殊换弹/强化子弹的消耗资源）

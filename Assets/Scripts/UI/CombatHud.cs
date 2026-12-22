@@ -51,7 +51,7 @@ namespace ProjectBlood
             if (!panel.gameObject.activeInHierarchy) return;
             recovered = (Time.time < healUntil ? recovered : 0) + amount;
             healUntil = Time.time + healDuration;
-            heal.text = $"纯血拾取  生命 +{recovered:0.##}";
+            heal.text = $"纯血拾取  血甲 +{recovered:0.##}";
         }
 
         public void Impact(Vector3 world, bool boosted, bool kill)

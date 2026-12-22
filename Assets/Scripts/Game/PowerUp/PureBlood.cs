@@ -5,7 +5,7 @@ namespace ProjectBlood
 {
     // 纯血道具（Pure Blood，简称 PB）
     // 视觉表现：吸血触发时从敌人死亡位置向四周飞射，
-    // 经历短暂的惯性飞射阶段后平滑转弯追踪玩家，被玩家拾取后恢复固定治疗量。
+    // 经历短暂的惯性飞射阶段后平滑转弯追踪玩家，被玩家拾取后补充血甲。
     public partial class PureBlood : DropItem, IShopWeightModifier
     {
         [Header("飞射阶段")]
@@ -59,12 +59,11 @@ namespace ProjectBlood
             velocity = ejectDir * ejectSpeed;
         }
 
-        // 商店权重：缺血越严重越容易出现（满血×1 → 濒死×3）
+        // 商店按纯血实际可补充的缺口加权。
         public float GetWeightMultiplier()
         {
-            float maxHp = Global.INGAME_MAX_HP.Value;
-            float hpRatio = maxHp > 0f ? Mathf.Clamp01(Global.currentHP.Value / maxHp) : 1f;
-            return 1f + 2f * (1f - hpRatio);
+            if (Global.PureBloodCapacity <= 0) return 0;
+            return 1f + 2f * Mathf.Clamp01(Global.PureBloodCapacity / Mathf.Max(Global.PureBloodCapacity, Global.MaxArmor));
         }
 
         private void Update()
@@ -152,9 +151,7 @@ namespace ProjectBlood
 
             if (Player.player1 != null)
             {
-                float before = Global.currentHP.Value;
-                Global.AddHP(healAmount);
-                float gained = Mathf.Max(0, Global.currentHP.Value - before);
+                float gained = Global.AbsorbPureBlood(healAmount);
                 if (CombatReport.Active is CombatReport report) report.healingReceived += gained;
                 if (gained > 0) GameUI.Hud?.Heal(gained);
                 _ = AudioKitManager.Instance.PlayOneShot("PureBloodPickUp");

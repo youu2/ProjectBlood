@@ -300,8 +300,7 @@ namespace ProjectBlood
                 case StatType.MaxHP:
                     // 上限与当前生命同步变化；负值时夹到 [1, 新上限],代价强化不会把玩家直接打到 0 血致死
                     //(上限本身的单局重置由 Global.ResetLevel 中 INGAME_MAX_HP = INIT_MAX_HP 处理)
-                    Global.INGAME_MAX_HP.Value = Mathf.Max(MinPlayerMaxHP, Global.INGAME_MAX_HP.Value + value);
-                    Global.currentHP.Value = Mathf.Clamp(Global.currentHP.Value + value, 1f, Global.INGAME_MAX_HP.Value);
+                    Global.ChangeMaxHealth(Mathf.Max(MinPlayerMaxHP, Global.INGAME_MAX_HP.Value + value));
                     // 血印：上限/当前血量同步变化后通知（百分比可能跨越阈值）
                     BloodSigilState.NotifyHealthChanged();
                     break;

@@ -195,7 +195,7 @@ namespace ProjectBlood
 
             levelText.text = $"等级：{Global.Level.Value}（{Global.Exp.Value}/{Global.MAX_EXP.Value}）";
 
-            hpText.text = $"生命值：{Mathf.FloorToInt(Global.currentHP.Value)}/{Mathf.FloorToInt(Global.INGAME_MAX_HP.Value)}";
+            hpText.text = $"生命 {Global.RealHP:0.##}/{Global.MaxRealHP:0.##}  血甲 {Global.BloodArmor:0.##}/{Global.MaxArmor:0.##}";
 
             speedText.text = $"移动速度：{Player.player1.moveSpeed:0.0}";
 

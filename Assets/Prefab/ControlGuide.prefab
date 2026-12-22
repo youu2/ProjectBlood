@@ -5726,7 +5726,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u5F39\u5323\u672A\u6EE1\u65F6\u6309 R\uFF0C\u81EA\u52A8\u6D88\u8017\u810F\u8840\u88C5\u5165\u5F3A\u5316\u5F39\u3002\n\u810F\u8840\u4E0D\u8DB3\u65F6\u4ECD\u53EF\u88C5\u5165\u666E\u901A\u5F39\u3002"
+  m_text: "弹匣未满按 R，消耗脏血装入强化弹。\n脏血不足时装入普通弹。受伤可积累脏血。"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8a946893b30aa5b44a3d7384a616eabb, type: 2}
   m_sharedMaterial: {fileID: -5149188722308211376, guid: 8a946893b30aa5b44a3d7384a616eabb, type: 2}
@@ -13813,7 +13813,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u4E0A\u4E0B\u6EDA\u52A8\u5207\u6362\u6B66\u5668\uFF0C\u5207\u67AA\u4F1A\u4E2D\u65AD\u6362\u5F39\u3002\n\u53D7\u4F24\u79EF\u7D2F\u810F\u8840\u3002\u5F3A\u5316\u51FB\u6740\u6389\u843D\u7EAF\u8840\uFF0C\u62FE\u53D6\u56DE\u8840\u3002"
+  m_text: "滚轮切枪会中断换弹。\n强化击杀掉落纯血，附着于身，只补血甲。"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8a946893b30aa5b44a3d7384a616eabb, type: 2}
   m_sharedMaterial: {fileID: -5149188722308211376, guid: 8a946893b30aa5b44a3d7384a616eabb, type: 2}
@@ -16767,8 +16767,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u6218\u672F\u6362\u5F39\u671F\u95F4\uFF0C\u5F00\u706B\u6216\u5207\u67AA\u4F1A\u4E2D\u65AD\u8865\u88C5\u3002\u627E\u597D\u63A9\u4F53\u518D\u53CC\u51FB
-    R\u3002"
+  m_text: "真实生命与血甲各半，受伤先扣血甲。总上限 100，剩 1 点生命时最多恢复到 1 生命 + 50 血甲。"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8a946893b30aa5b44a3d7384a616eabb, type: 2}
   m_sharedMaterial: {fileID: -5149188722308211376, guid: 8a946893b30aa5b44a3d7384a616eabb, type: 2}

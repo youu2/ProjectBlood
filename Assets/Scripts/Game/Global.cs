@@ -174,8 +174,7 @@ namespace ProjectBlood
         {
             PlayerUpgradeState.Reset();
             BloodSigilState.Reset();
-            INGAME_MAX_HP.Value = INIT_MAX_HP.Value; // 最大生命值随强化系统重置（旧 PlayerUpgrade.ResetUpgrade 的职责）
-            currentHP.Value = INGAME_MAX_HP.Value;
+            ResetHealth(INIT_MAX_HP.Value);
             Level.Value = 1;
             Exp.Value = 0;
             PendingUpgradeCount.Value = 0;
@@ -227,6 +226,9 @@ namespace ProjectBlood
         {
             data.difficultyIndex = currentDifficulty;
             data.currentHP = currentHP.Value;
+            data.hasHealthPools = true;
+            data.realHP = RealHP;
+            data.bloodArmor = BloodArmor;
             data.maxHP = INGAME_MAX_HP.Value;
             data.coin = Coin.Value;
             data.level = Level.Value;
@@ -241,8 +243,7 @@ namespace ProjectBlood
         public static void ImportFrom(RunSaveData data)
         {
             currentDifficulty = data.difficultyIndex;
-            currentHP.Value = data.currentHP;
-            INGAME_MAX_HP.Value = data.maxHP;
+            RestoreHealth(data);
             Coin.Value = data.coin;
             Level.Value = data.level;
             Exp.Value = data.exp;
@@ -341,18 +342,79 @@ namespace ProjectBlood
             throw new System.NotImplementedException();
         }
 
-        public static void AddHP(float amount)
+        // currentHP 是战斗、致死判定和血印共用的有效生命总量。
+        private static PlayerHealthRules healthRules;
+        private static PlayerHealthRules Rules => healthRules ? healthRules :
+            healthRules = Resources.Load<PlayerHealthRules>("PlayerHealthRules");
+        public static float MaxArmor => INGAME_MAX_HP.Value * Mathf.Clamp01(Rules.armorFraction);
+        public static float MaxRealHP => INGAME_MAX_HP.Value - MaxArmor;
+        public static float RealHP { get; private set; }
+        public static float BloodArmor { get; private set; }
+        public static event System.Action HealthPoolsChanged;
+
+        private static void SetHealth(float life, float armor)
         {
-            if (amount <= 0f) return;
-            currentHP.Value += amount;
-            if (currentHP.Value > INGAME_MAX_HP.Value)
+            RealHP = Mathf.Clamp(life, 0, MaxRealHP);
+            BloodArmor = Mathf.Clamp(armor, 0, MaxArmor);
+            currentHP.Value = RealHP + BloodArmor;
+            // 读档前后总量可能相等，但两部分的分配不同。
+            HealthPoolsChanged?.Invoke();
+        }
+
+        public static void ResetHealth(float maximum)
+        {
+            INGAME_MAX_HP.Value = maximum;
+            SetHealth(MaxRealHP, MaxArmor);
+        }
+
+        private static void RestoreHealth(RunSaveData data)
+        {
+            INGAME_MAX_HP.Value = data.maxHP;
+            // 旧档按先扣甲还原。若配置比例改变，把超出新上限的部分转入另一池。
+            float total = Mathf.Clamp(data.currentHP, 0, data.maxHP);
+            if (!data.hasHealthPools)
             {
-                currentHP.Value = INGAME_MAX_HP.Value;
+                SetHealth(total, Mathf.Max(0, total - MaxRealHP));
+                return;
             }
-            // 屏幕暗角：治疗闪绿
+            SetHealth(data.realHP + Mathf.Max(0, data.bloodArmor - MaxArmor),
+                data.bloodArmor + Mathf.Max(0, data.realHP - MaxRealHP));
+        }
+
+        public static void ApplyHealthLoss(float loss)
+        {
+            if (loss <= 0) return;
+            if (loss >= currentHP.Value) SetHealth(0, 0);
+            else SetHealth(RealHP - Mathf.Max(0, loss - BloodArmor), BloodArmor - loss);
+        }
+
+        public static void ChangeMaxHealth(float maximum)
+        {
+            float oldMaxLife = MaxRealHP;
+            float oldMaxArmor = MaxArmor;
+            INGAME_MAX_HP.Value = maximum;
+            // 两池独立增减，已耗尽的血甲不会把负强化的代价转给真实生命。
+            float life = Mathf.Max(Mathf.Min(1, MaxRealHP), RealHP + (MaxRealHP - oldMaxLife));
+            float armor = Mathf.Max(0, BloodArmor + (MaxArmor - oldMaxArmor));
+            SetHealth(life, Mathf.Max(armor, 1 - life));
+        }
+
+        public static float PureBloodCapacity => Rules.pureBloodMultiplier <= 0 ? 0 : MaxArmor - BloodArmor +
+            (Rules.overflowToLife ? MaxRealHP - RealHP : 0);
+
+        public static float AbsorbPureBlood(float amount)
+        {
+            if (currentHP.Value <= 0 || amount <= 0) return 0;
+            float gain = Mathf.Min(PureBloodCapacity, amount * Rules.pureBloodMultiplier);
+            if (gain <= 0) return 0;
+            float before = currentHP.Value;
+            float armorGain = Mathf.Min(MaxArmor - BloodArmor, gain);
+            SetHealth(RealHP + (gain - armorGain), BloodArmor + armorGain);
+            float actual = currentHP.Value - before;
+            if (actual <= 0) return 0;
             VignetteManager.GetOrCreateInstance().NotifyHeal();
-            // 血印：治疗后血量变化事件（驱动"血量大于/等于阈值"类触发）
             BloodSigilState.NotifyHealthChanged();
+            return actual;
         }
 
         public static void UpdateCameraSize(float size)

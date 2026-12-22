@@ -323,6 +323,14 @@ namespace ProjectBlood
                     pictures.All(p => p.texture) &&
                     guide.GetComponentsInChildren<UnityEngine.UI.RawImage>().Length == pictures.Length,
                     "指南图文页 " + (i + 1));
+                if (i == 2)
+                {
+                    var armorLabels = page.GetComponentsInChildren<TMPro.TextMeshProUGUI>()
+                        .Where(t => t.text.Contains("血甲")).ToArray();
+                    Require(armorLabels.Length >= 2 && armorLabels.All(t =>
+                        t.preferredWidth <= t.rectTransform.rect.width + 1 &&
+                        t.preferredHeight <= t.rectTransform.rect.height + 1), "指南血甲规则与示例完整可见");
+                }
                 if (i == 4)
                 {
                     var labels = page.GetComponentsInChildren<TMPro.TextMeshProUGUI>();
@@ -335,6 +343,47 @@ namespace ProjectBlood
             ClickGuideButton((UnityEngine.UI.Button)binding.FindProperty("back").objectReferenceValue);
             Require(!guide.Visible && Global.IsGamePaused == paused && Time.timeScale == scale,
                 paused ? "关闭指南保持战斗暂停" : "关闭指南返回主菜单");
+        }
+
+        private static IEnumerable CheckBloodArmor()
+        {
+            var original = new RunSaveData();
+            Global.ExportTo(original);
+            Global.ResetHealth(100);
+            Require(Global.RealHP == 50 && Global.BloodArmor == 50, "生命上限均分");
+            Global.ApplyHealthLoss(99);
+            Require(Global.RealHP == 1 && Global.BloodArmor == 0, "先破甲再扣生命");
+            Require(Global.AbsorbPureBlood(80) == 50 && Global.AbsorbPureBlood(10) == 0 &&
+                Global.RealHP == 1 && Global.BloodArmor == 50 && Global.currentHP.Value == 51,
+                "纯血最多恢复到 1 生命 + 50 血甲");
+            var ui = GameUI.GUIInstance;
+            var bar = ui.HealthBar;
+            var armor = bar.transform.Find("BloodArmor").GetComponent<UnityEngine.UI.Image>();
+            Canvas.ForceUpdateCanvases();
+            Require(Mathf.Approximately(bar.HealthBarGreen.fillAmount, .01f) &&
+                Mathf.Approximately(armor.fillAmount, .51f) && armor.color != bar.HealthBarGreen.color &&
+                ui.HPText.text.Contains("血甲 50/50") && ui.HPText.text.Contains("生命 1/50"),
+                "生命槽同槽双色，文本独立显示");
+            Require(Mathf.Approximately(bar.HealthBarRed.fillAmount, .51f), "补甲后清除受伤残影");
+            yield return null;
+            Capture(ui.GetComponent<Canvas>(), "Armor");
+            var split = new RunSaveData();
+            Global.ExportTo(split);
+            split = JsonUtility.FromJson<RunSaveData>(JsonUtility.ToJson(split));
+            Global.ImportFrom(new RunSaveData { currentHP = 51, maxHP = 100 });
+            Require(Global.RealHP == 50 && Global.BloodArmor == 1, "单池旧档优先保留真实生命");
+            Global.ImportFrom(split);
+            Require(Global.RealHP == 1 && Global.BloodArmor == 50 &&
+                Mathf.Approximately(bar.HealthBarGreen.fillAmount, .01f), "相同总量读档恢复分池与显示");
+            Global.ApplyHealthLoss(50);
+            Require(Global.RealHP == 1 && Global.BloodArmor == 0, "血甲挡下全部伤害");
+            PlayerUpgradeState.ApplyStat(StatType.MaxHP, 21);
+            Require(Global.MaxRealHP == 60.5f && Global.MaxArmor == 60.5f &&
+                Global.RealHP == 11.5f && Global.BloodArmor == 10.5f, "奇数生命升级同步均分且保留伤势");
+            PlayerUpgradeState.ApplyStat(StatType.MaxHP, -21);
+            Require(Global.MaxRealHP == 50 && Global.MaxArmor == 50 &&
+                Global.RealHP == 1 && Global.BloodArmor == 0, "负强化同步均分且不致死");
+            Global.ImportFrom(original);
         }
 
         private static IEnumerable CheckStitcher(Player player, Room room)
@@ -553,6 +602,7 @@ namespace ProjectBlood
             var player = Player.player1;
             Require(Global.currentDifficulty == 0 && RunSaveService.TryLoad(out var checkpoint) &&
                 checkpoint.rooms.Count > 0, "第一关自动存档");
+            foreach (var step in CheckBloodArmor()) yield return step;
             foreach (var step in CheckDungeon(player, "Clinic")) yield return step;
             var room = FindObjectsOfType<Room>().Where(r => r.roomConfig?.roomType == RoomType.NormalRoom)
                 .OrderBy(r => (r.transform.position - player.transform.position).sqrMagnitude).First();
@@ -624,7 +674,7 @@ namespace ProjectBlood
             Require(!bullet.gameObject.activeSelf && changes == 1, "命中回池，拾取前未回血");
             phase = "纯血拾取";
             while (changes == 1) yield return null;
-            Require(changes == 2 && Mathf.Approximately(Global.currentHP.Value, hp - 8 + heal), $"纯血拾取一次 +{heal}");
+            Require(changes == 2 && Global.RealHP == Global.MaxRealHP && Mathf.Approximately(Global.currentHP.Value, hp - 8 + heal), $"纯血拾取一次 +{heal}");
 
             phase = "袖剑";
             var target = enemies[1];
@@ -843,14 +893,19 @@ namespace ProjectBlood
             phase = "过量伤害";
             Global.Level.Value = 3;
             int legacy = LegacyUpgradeState.LegacyPoint.Value;
-            Global.currentHP.Value = 2;
+            // 用精确的两点生命作为战报基线，避免从含小数的两池反推伤害引入舍入误差。
+            var finalHit = new RunSaveData();
+            Global.ExportTo(finalHit);
+            finalHit.currentHP = finalHit.realHP = 2;
+            finalHit.bloodArmor = 0;
+            Global.ImportFrom(finalHit);
             player.TakeDamage(8, "敌弹");
             player.TakeDamage(8, "激光");
-            Require(Global.currentHP.Value == 0 && LegacyUpgradeState.LegacyPoint.Value == legacy + 2,
+            Require(Global.currentHP.Value == 0 && Global.AbsorbPureBlood(5) == 0 && LegacyUpgradeState.LegacyPoint.Value == legacy + 2,
                 "过量伤害只结算一次遗产");
             var last = JsonUtility.FromJson<CombatReport>(File.ReadAllText(Path.Combine(RunSaveManager.SaveDirectory, "last-combat.json")));
             Require(last.result == "阵亡" && last.lastHit == "敌弹" && last.damageTaken == 13 &&
-                last.received == 18 && last.balance == 7, "战报包含致命一击和实际损失");
+                last.received == 18 && last.balance == 7, $"战报包含致命一击和实际损失 {last.lastHit} {last.damageTaken:R}/{last.received}/{last.balance}");
         }
     }
 }
