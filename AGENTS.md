@@ -3,8 +3,9 @@
 ## 分支规则（2026-12-20 起）
 
 - 仅在 `Al-autonomous-development`（开头为大写 A、小写 l）修改并提交项目文件，包括代码、资源、文档和配置。禁止切回、修改、合并到或推送到 `main`。
-- 每次写入、提交和推送前用 `git branch --show-current` 核对分支。若不符，先安全切换到指定分支，遇到冲突保留现场，不得强制切换或丢弃改动。收尾只提交本次任务的改动。
-- 用户已授权主线程在完成本地提交后自主推送，仅限 `youu2/ProjectBlood` 的 `origin/Al-autonomous-development`。核对远程地址和待推送提交后执行 `git push --no-follow-tags --recurse-submodules=no origin refs/heads/Al-autonomous-development:refs/heads/Al-autonomous-development`。禁止强推、删除远程分支、推送其他分支或标签。遇到远端分叉保留本地提交并报告。
+- 每次写入、提交和推送前用 `git branch --show-current` 核对分支。若不符，先安全切换到指定分支，遇到冲突保留现场，不得强制切换或丢弃改动。每次只提交本次任务中属于该阶段的改动，保留用户和其他任务的未提交内容。
+- 主线程自主判断提交时机。每完成一个可独立验收的功能、修复或一组紧密相关的改动，完成对应验证后立即撰写说明改动内容和目的的提交信息，提交并推送。无需用户催促或逐次确认，不等整轮开发结束。
+- 每次提交后主动推送，仅限 `youu2/ProjectBlood` 的 `origin/Al-autonomous-development`。核对远程地址和待推送提交后执行 `git push --no-follow-tags --recurse-submodules=no origin refs/heads/Al-autonomous-development:refs/heads/Al-autonomous-development`。禁止强推、删除远程分支、推送其他分支或标签。遇到远端分叉保留本地提交并报告。
 
 > 对 `E:\unity\project\ProjectBlood` 及子目录下的所有会话自动生效。保持精简，每次请求都占 prompt 预算。
 > 长期细节放 `Technical Documentation/`；接续开发先读 `PROJECT.md`、`BACKLOG.md`，方向见 `ROADMAP.md`。
@@ -88,7 +89,7 @@
 - 战斗右下角改为武器缩图、弹药、脏血和弹匣状态，移除常驻教学与换弹价格。迁移后已通过编辑态保存重开检查及 57 项 Play 检查（Logs/PB-Combat-20261221-135755.log）。
 - 主菜单 Quit Game 已由用户验收。已加入试玩包构建与最近 5 份保留规则。
 
-- 已启用开发分支同名远端自主推送，交接时报告推送结果。
+- 每个可独立验收的阶段验证后即提交并推送，交接时报告提交号与推送结果。
 - 12-20 已加入七条开发控制指令，支持限时推进、途中汇报、分级收尾与中断后续接。
 - 12-20 主线程可自主确定迭代方向，美术任务可在用户未提供参考图时自行研究、设计和验收原创低像素方案。
 - 12-20 开发任务默认按难度与风险分配模型，收尾报告实际调用情况。尚无用量对照数据。
