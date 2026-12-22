@@ -188,6 +188,7 @@ namespace ProjectBlood
 
         IEnumerator ChargeSequence()
         {
+            ShowAttackWindup();
             AudioKitManager.Instance.PlayOneShot(chargeSound);
             chargeProgress = 0f;
 
@@ -195,6 +196,7 @@ namespace ProjectBlood
             {
                 if (player == null)
                 {
+                    HideAttackWindup();
                     HideLaser();
                     yield break;
                 }
@@ -204,6 +206,7 @@ namespace ProjectBlood
 
                 if (Vector3.Distance(transform.position, player.transform.position) > attackRange)
                 {
+                    HideAttackWindup();
                     HideLaser();
                     currentState = State.Chase;
                     sightCheckTimer = 0f; // 回到追踪状态后立即重新检测视线
@@ -213,6 +216,7 @@ namespace ProjectBlood
                 yield return null;
             }
 
+            HideAttackWindup();
             StartCoroutine(FireSequence());
         }
 

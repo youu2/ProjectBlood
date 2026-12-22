@@ -79,7 +79,9 @@
 - 性能数字有历史包袱：README 里「GC 峰值 240KB→10KB」等是早期单机 Profiler 快照，**未做噪声底与重复试验**；「对象池只差 2KB」的对照已撤回。不要拿它当结论，重测要做受控 A/B（同场景固定输入、只切池化开关、交替多轮）。
 - 已知历史文档：`Technical Documentation/项目概览文档.md`、`核心系统设计文档.md` 已标为历史记录，**以 `Assets/Scripts` 代码为准**；最新设计决策见 `游戏设计理念.md`。
 
-## 当前进度（2026-12-22 更新）
+## 当前进度（2026-12-23 更新）
+
+- 12-23 下调暗房敌弹，DarkThread.mat 点亮缝针划线。补齐射手、激光、泰坦预警，缺少提示的泰坦使用 Resources/Enemies/AttackWarning.prefab。隔离 Play 211 项通过（Logs/PB-Combat-20261223-002016.log），Boss 实战节奏待验。
 
 - 12-22 黑夜关敌弹共用 Assets/Resources/Enemies/DarkEnemyBullet.mat，攻击感叹号亮度在 EnemyStatusIndicator 的 Dark Windup Intensity 调节。隔离 Play 通过 208 项（Logs/PB-Combat-20261222-231632.log），普通关与 3-3 材质切换、隐藏恢复和暗处辉光截图已核对，Boss 密集弹幕待试玩。
 

@@ -239,6 +239,9 @@ namespace ProjectBlood
             SetMoving(false);
 
             // 双管：快速射两次，每次触发武器 Shot 动画
+            ShowAttackWindup();
+            yield return new WaitForSeconds(.35f);
+            HideAttackWindup();
             for (int i = 0; i < 2; i++)
             {
                 FireShotgun();
@@ -309,6 +312,9 @@ namespace ProjectBlood
         {
             currentBossState = BossState.Dash;
             dashCooldownTimer = dashCooldown;
+            ShowAttackWindup();
+            yield return new WaitForSeconds(.35f);
+            HideAttackWindup();
             PlayBossSfx(dashSound);
             SetMoving(true);
 
@@ -332,6 +338,7 @@ namespace ProjectBlood
         {
             // 演出期间原地不动，身体切回 Idle
             SetMoving(false);
+            HideAttackWindup();
             PlayBossSfx(phaseTwoSound);
 
             // 从 Boss 位置向四周喷射 PureBlood（复用武器吸血击杀的生成路径，表现完全一致）
@@ -370,11 +377,15 @@ namespace ProjectBlood
             moveSpeed = 0f;
             SetMoving(false);
 
+            float warning = Mathf.Min(.35f, ringInterval * .4f);
             for (int ring = 0; ring < ringCount; ring++)
             {
+                ShowAttackWindup();
+                yield return new WaitForSeconds(warning);
+                HideAttackWindup();
                 FireRing(ring);
                 PlayBossSfx(ringShotSound, 0.6f);
-                yield return new WaitForSeconds(ringInterval);
+                yield return new WaitForSeconds(ring + 1 < ringCount ? ringInterval - warning : ringInterval);
             }
 
             moveSpeed = moveSpeedBeforeReload;

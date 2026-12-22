@@ -10,6 +10,30 @@ namespace ProjectBlood
         [SerializeField] private Color brokenColor = new Color32(94, 255, 238, 255);
         [SerializeField, Min(.01f)] private float pinScale = 1;
 
+        private SpriteRenderer[] parts;
+        private Material[] originals;
+
+        private void OnEnable()
+        {
+            if (!DarkLevelController.IsDarkLevel) return;
+            var glow = Resources.Load<Material>("Enemies/DarkThread");
+            if (!glow) return;
+            parts ??= new[] { first, second, left, right, meterA, meterB, area };
+            originals ??= new Material[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                originals[i] = parts[i].sharedMaterial;
+                parts[i].sharedMaterial = glow;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (originals == null) return;
+            for (int i = 0; i < parts.Length; i++)
+                if (parts[i]) parts[i].sharedMaterial = originals[i];
+        }
+
         public void Hide() => gameObject.SetActive(false);
 
         private void Layout(Vector2 a, Vector2 b, Sprite pattern, float lengthRatio, float meter, Color tint)

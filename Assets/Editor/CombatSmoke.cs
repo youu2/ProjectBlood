@@ -119,7 +119,29 @@ namespace ProjectBlood
                 mark.font.material.GetColor(face).r == 1, $"前摇独立 HDR，暗房={dark}");
             Require(dark ? sprite.sharedMaterial.shader.name.EndsWith("Sprite-Unlit-Default") &&
                 sprite.sharedMaterial.color.r > 1 : sprite.sharedMaterial == original, $"敌弹材质，暗房={dark}");
-            if (dark) Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "DarkThreat");
+            var thread = Instantiate(Resources.Load<GameObject>("Enemies/Stitcher")
+                .GetComponentInChildren<StitcherThread>(true));
+            Vector2 a = player.transform.position + new Vector3(2, -2);
+            Vector2 b = a + new Vector2(3, .6f);
+            thread.Trace(a, b);
+            var line = thread.transform.Find("Left").GetComponent<SpriteRenderer>();
+            Require((line.sharedMaterial.name == "DarkThread") == dark, "缝针划线亮度匹配关卡");
+            thread.Lock(a, b, .38f, .4f);
+            if (dark)
+            {
+                var boss = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Enemy/TitanBoss1.prefab"));
+                boss.transform.position = player.transform.position + Vector3.left * 4;
+                boss.SetActive(true);
+                var notice = boss.GetComponentInChildren<EnemyStatusIndicator>(true);
+                notice.ShowWindup();
+                Require(notice.GetComponentInChildren<TMPro.TMP_Text>().isActiveAndEnabled, "泰坦预警可见");
+                Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "DarkThreat");
+                Destroy(boss);
+            }
+            thread.Recoil(a, b, .3f, true);
+            thread.Hide();
+            Require(line.sharedMaterial.name != "DarkThread", "缝针收线恢复材质");
+            Destroy(thread.gameObject);
             indicator.HideWindup();
             bullet.gameObject.SetActive(false);
             Require(!mark.isActiveAndEnabled && mark.fontSharedMaterial.GetColor(face).r == 1 &&

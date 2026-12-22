@@ -113,11 +113,11 @@ namespace ProjectBlood
                 bool opening = Global.currentDifficulty == 0 && Room != null &&
                     Room.roomConfig.roomType == RoomType.NormalRoom;
                 Vector2 locked = aimDirection;
+                ShowAttackWindup();
+                yield return new WaitForSeconds(opening ? .6f : .35f);
+                HideAttackWindup();
                 if (opening)
                 {
-                    ShowAttackWindup();
-                    yield return new WaitForSeconds(.6f);
-                    HideAttackWindup();
                     if (!player || !PerformLineOfSightCheck())
                     {
                         cachedLineOfSight = false;
@@ -143,7 +143,7 @@ namespace ProjectBlood
                 // 如果不是最后一轮, 等待连射间隔
                 if (burstIndex < totalBurstCount - 1)
                 {
-                    yield return new WaitForSeconds(shootInterval);
+                    yield return new WaitForSeconds(opening ? shootInterval : Mathf.Max(0, shootInterval - .35f));
                 }
                 else
                 {

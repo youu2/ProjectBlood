@@ -25,6 +25,8 @@ namespace ProjectBlood
             HideAll();
         }
 
+        private void OnDisable() => HideWindup();
+
         public void ShowDanger()
         {
             if (dangerText != null) dangerText.gameObject.SetActive(true);

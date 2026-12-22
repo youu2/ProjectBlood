@@ -57,6 +57,8 @@ namespace ProjectBlood
             movePath.Clear();
             // 指示器允许不在预制体上手动拖引：未拖时从子物体自动查找
             if (statusIndicator == null) statusIndicator = GetComponentInChildren<EnemyStatusIndicator>(true);
+            if (!statusIndicator && (this is BossBase || this is ShootingEnemy))
+                statusIndicator = Instantiate(Resources.Load<EnemyStatusIndicator>("Enemies/AttackWarning"), transform);
         }
 
         // Start：初始化玩家引用 + 视线遮挡层。子类可重写并调用 base.Start()
