@@ -320,6 +320,7 @@ namespace ProjectBlood
 
         void Start()
         {
+            if (!IsMainMenuScene) gameObject.AddComponent<DungeonDepth>();
             Global.currentHP.RegisterWithInitValue(currentHP =>
             {
                 // 主菜单不触发死亡：从游戏失败返回主菜单时 currentHP 残留为 0，

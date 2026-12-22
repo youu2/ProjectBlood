@@ -81,6 +81,7 @@
 
 ## 当前进度（2026-12-22 更新）
 
+- 12-22 飞船三章地砖与双高墙已接入新局和读档。Assets/Resources/Dungeons 下 Clinic 医疗舱、Foundry 动力舱、Reactor 反应堆舱各 8 张。InGame 的 MapController 可调 Covered Wall Alpha。隔离 Play 通过 150 项（Logs/PB-Combat-20261222-191639.log），含 3-3 暗房、脚点排序、墙顶通行与墙脚边界。实机混战贴墙手感待验。
 - 12-21 视听素材自由创作。更新美术和玩法验收标准，允许光照重构与 HD-2D 试作，尚未切换渲染方案。
 - 12-22 缝针重制，保留 1-3 起 3 分池和 Compiler 各半。Assets/Resources/Enemies/Stitcher.prefab 根组件调双落点、锁线时间、伤害、瘫痪及音效。翻滚剪线后可接袖剑，也可引线误伤同伙。隔离 Play 通过 111 项（Logs/PB-Combat-20261222-143537.log）。混编和暗房手感待试玩。
 

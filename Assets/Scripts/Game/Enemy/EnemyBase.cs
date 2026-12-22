@@ -52,6 +52,7 @@ namespace ProjectBlood
         protected virtual void Awake()
         {
             spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+            gameObject.AddComponent<DungeonDepth>();
             currentHealth = maxHealth;
             movePath.Clear();
             // 指示器允许不在预制体上手动拖引：未拖时从子物体自动查找

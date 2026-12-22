@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
 using static UnityEngine.Object;
 
 namespace ProjectBlood
@@ -179,6 +180,72 @@ namespace ProjectBlood
                 UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
         }
 
+        private static IEnumerable CheckDungeon(Player player, string chapter)
+        {
+            phase = chapter + " 地牢";
+            yield return null;
+            var map = MapController.instance;
+            var walls = map.wallTilemap;
+            var ground = map.floorTilemap;
+            var rows = walls.GetComponentsInChildren<Tilemap>().Where(t => t != walls)
+                .ToDictionary(t => t.cellBounds.yMin);
+            var start = FindObjectsOfType<Room>().First(r => r.roomConfig.roomType == RoomType.InitRoom);
+            Vector3Int center = walls.WorldToCell(start.transform.position);
+            Vector3Int low = center + new Vector3Int(-6, -9, 0);
+            Vector3Int high = low + Vector3Int.up * 18;
+            var floor = ground.GetSprite(center);
+            Require(floor && floor.name.StartsWith(chapter) && floor.rect.size == new Vector2(32, 32) &&
+                floor.pixelsPerUnit == 32, chapter + " 地砖尺寸与章节");
+            var sprite = rows[low.y].GetSprite(low);
+            Require(sprite && sprite.name.StartsWith(chapter) && sprite.pivot == new Vector2(16, 0) &&
+                sprite.rect.size == new Vector2(32, 64) && sprite.pixelsPerUnit == 32 &&
+                rows[low.y].tileAnchor == new Vector3(.5f, 0, 0), chapter + " 墙脚锚点与双高精灵");
+            Require(!walls.GetComponent<TilemapRenderer>().enabled &&
+                walls.GetColliderType(low) == Tile.ColliderType.Grid &&
+                !rows.Values.Any(t => t.GetComponent<Collider2D>()), "逻辑墙保留，视觉行无碰撞");
+            var group = player.GetComponent<UnityEngine.Rendering.SortingGroup>();
+            var lower = rows[low.y].GetComponent<TilemapRenderer>();
+            var upper = rows[high.y].GetComponent<TilemapRenderer>();
+            var orders = rows.OrderBy(p => p.Key).Select(p => p.Value.GetComponent<TilemapRenderer>().sortingOrder).ToArray();
+            Require(group && group.sortingLayerID == lower.sortingLayerID &&
+                orders.Zip(orders.Skip(1), (a, b) => a > b).All(descending => descending),
+                "墙行从上至下绘制，与玩家同层");
+            Vector3 old = player.transform.position;
+            Vector3Int corner = low + Vector3Int.left * 3;
+            Require(rows[low.y].HasTile(corner) && rows[low.y + 1].HasTile(corner + Vector3Int.up) &&
+                rows[low.y].GetCellCenterWorld(corner) + Vector3.up ==
+                rows[low.y + 1].GetCellCenterWorld(corner + Vector3Int.up), "连续竖墙的脚点恰好相差一格");
+            Vector3 behind = walls.GetCellCenterWorld(low + Vector3Int.up);
+            player.transform.position = behind;
+            Physics2D.SyncTransforms();
+            yield return null;
+            var hit = Physics2D.Linecast(behind, behind + Vector3.down, LayerMask.GetMask("Wall"));
+            Require(hit.collider && Mathf.Abs(hit.point.y - (behind.y - .5f)) < .04f &&
+                !Physics2D.Linecast(behind, behind + Vector3.right, LayerMask.GetMask("Wall")).collider,
+                "射线命中墙正面格边界，顶面可横穿");
+            Require(group.sortingOrder < lower.sortingOrder && rows[low.y].GetColor(low).a < .7f,
+                "玩家走到墙后被遮挡，局部墙面变淡");
+            void Shot(string side)
+            {
+                var camera = Camera.main;
+                Vector3 saved = camera.transform.position;
+                Vector3 target = player.transform.position;
+                camera.transform.position = new Vector3(target.x + 3, target.y + (side == "Behind" ? 2 : -2), saved.z);
+                Capture(GameUI.GUIInstance.GetComponent<Canvas>(), chapter + (DarkLevelController.IsDarkLevel ? "Dark" : "") + side);
+                camera.transform.position = saved;
+            }
+            Shot("Behind");
+            player.transform.position = walls.GetCellCenterWorld(high + Vector3Int.down);
+            Physics2D.SyncTransforms();
+            yield return null;
+            Require(group.sortingOrder > upper.sortingOrder && rows[low.y].GetColor(low).a == 1,
+                "玩家站在墙前，先前遮挡格恢复不透明");
+            Shot("Front");
+            player.transform.position = old;
+            Physics2D.SyncTransforms();
+            yield return null;
+        }
+
         private static IEnumerable CheckGuide(Component owner, bool paused)
         {
             var entry = owner.transform.Find("BtnControlGuide").GetComponent<UnityEngine.UI.Button>();
@@ -262,12 +329,11 @@ namespace ProjectBlood
             Physics2D.SyncTransforms();
             yield return null;
             yield return null;
-            Require(unit.Stage == StitcherEnemy.Phase.Hunting && !thread.gameObject.activeSelf,
-                "布线期间视线被墙阻挡，撤销预警");
+            Require(unit.Stage == StitcherEnemy.Phase.Tracing && thread.gameObject.activeSelf,
+                "缝针落针后即使视线被墙阻挡也继续布线");
             Destroy(shield);
             yield return null;
-            while (unit.Stage != StitcherEnemy.Phase.Tracing && Time.time - start < 3) yield return null;
-            Require(unit.Stage == StitcherEnemy.Phase.Tracing, "掩体撤除后重新落针");
+            Require(unit.Stage == StitcherEnemy.Phase.Tracing, "撤除掩体不打断本次布线");
             start = Time.time;
             var pose = shell.sprite;
             Global.IsGamePaused = true;
@@ -390,6 +456,7 @@ namespace ProjectBlood
             var player = Player.player1;
             Require(Global.currentDifficulty == 0 && RunSaveService.TryLoad(out var checkpoint) &&
                 checkpoint.rooms.Count > 0, "第一关自动存档");
+            foreach (var step in CheckDungeon(player, "Clinic")) yield return step;
             var room = FindObjectsOfType<Room>().Where(r => r.roomConfig?.roomType == RoomType.NormalRoom)
                 .OrderBy(r => (r.transform.position - player.transform.position).sqrMagnitude).First();
             phase = "进入战斗房";
@@ -548,6 +615,7 @@ namespace ProjectBlood
                    !Global.currentRoom || Global.IsGamePaused) yield return null;
             player = Player.player1;
             report = CombatReport.Current;
+            Require(MapController.instance.floorTilemap.GetSprite(MapController.instance.floorTilemap.WorldToCell(player.transform.position)).name.StartsWith("Clinic"), "读档恢复章节地砖");
             Require(GameUI.GUIInstance.GetComponentsInChildren<CombatHud>(true).Single() == hud,
                 "读档重载后复用唯一战斗 HUD");
             Require(report.rooms.Count == 1 && report.rooms[0].cleared && report.spent == 3 &&
@@ -660,6 +728,20 @@ namespace ProjectBlood
             player = Player.player1;
             Require(Global.currentDifficulty == 1 && player.currentWeapon.GetGunClip().currentAmmo == remaining &&
                 !player.currentWeapon.IsBulletEnhanced && CombatReport.Current == report, "跨关保留余弹、强化状态和本局战报");
+            foreach (int index in new[] { 3, 6, 8 })
+            {
+                Global.currentDifficulty = index - 1;
+                MapController.instance.LoadNextLevel();
+                while (GameUI.IsLoadingPageActive || !Player.player1 || player == Player.player1 || Global.IsGamePaused)
+                    yield return null;
+                player = Player.player1;
+                Require(Global.currentDifficulty == index, $"切换至 {index / 3 + 1}-{index % 3 + 1}");
+                if (index == 8) Require(DarkLevelController.IsDarkLevel, "3-3 强制暗房");
+                else DarkLevelController.RestoreFromSave(false);
+                float until = Time.unscaledTime + 1.3f;
+                while (Time.unscaledTime < until) yield return null;
+                foreach (var step in CheckDungeon(player, index == 3 ? "Foundry" : "Reactor")) yield return step;
+            }
             phase = "过量伤害";
             Global.Level.Value = 3;
             int legacy = LegacyUpgradeState.LegacyPoint.Value;

@@ -28,7 +28,13 @@ namespace ProjectBlood
         // 随机选择一个墙壁tile
         public TileBase randWall => new TileBase[] { wall_0, wall_1, wall_2, wall_3 }[Random.Range(0, 4)];
         public TileBase randWallH => new TileBase[] { wallH0, wallH1, wallH2, wallH3 }[Random.Range(0, 4)];
-        public TileBase randFloor => new TileBase[] { floor_0, floor_1, floor_2, floor_3 }[Random.Range(0, 4)];
+        public TileBase randFloor => floors[Random.Range(0, 16) switch
+        {
+            0 => 3, // 格栅与菱形镶嵌只作少量点缀
+            1 or 2 => 2,
+            < 9 => 1,
+            _ => 0
+        }];
 
         public Tilemap wallTilemap;
         public Tilemap floorTilemap;
@@ -123,11 +129,13 @@ namespace ProjectBlood
         {
             GameUI.ShowLevelText(levelConfig.LevelName, duration: 3, DarkLevelController.IsDarkLevel);
 
+            LoadChapterTiles();
             var layout = levelConfig.InitRoom;
 
             GenerateRoomLayoutBFS(layout);  // 生成房间布局
             GenerateRoomsFromLayout();  // 从布局生成房间
             GenerateCorridors();  // 根据房间布局和门方向生成连接通道
+            DrawWallRows();
             ShadowCaster2DGenerator.Generate(wallTilemap);  // 为围墙/掩体/走廊墙生成阴影投影
 
             Room.FindRoom();
@@ -646,6 +654,7 @@ namespace ProjectBlood
             // （含 SpawnBoss 按楼层选 Boss 预制体）。冷启动继续游戏时若不在最前恢复，
             // currentDifficulty 仍为默认 0，X-3 关会误走"直接出传送门"分支，Boss 不生成。
             Global.currentDifficulty = data.difficultyIndex;
+            LoadChapterTiles();
             // 读档不重新掷骰：直接恢复存档时的黑暗关状态（保证地图与光照一致）
             DarkLevelController.RestoreFromSave(data.isDarkLevel);
             GameUI.ShowLevelText(levelConfig.LevelName, duration: 3, isDarkLevel: DarkLevelController.IsDarkLevel);
@@ -680,6 +689,7 @@ namespace ProjectBlood
 
             // 3. 走廊与阴影
             GenerateCorridors();
+            DrawWallRows();
             ShadowCaster2DGenerator.Generate(wallTilemap);
 
             // 4. 装饰痕迹：已完成的战斗房间生成血迹/尸体，直观标识房间已清理
@@ -827,6 +837,7 @@ namespace ProjectBlood
 
         void OnDestroy()
         {
+            ReleaseChapterTiles();
             instance = null;
         }
     }
