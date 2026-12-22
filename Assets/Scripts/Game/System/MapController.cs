@@ -30,9 +30,11 @@ namespace ProjectBlood
         public TileBase randWallH => new TileBase[] { wallH0, wallH1, wallH2, wallH3 }[Random.Range(0, 4)];
         public TileBase randFloor => floors[Random.Range(0, 16) switch
         {
-            0 => 3, // 格栅与菱形镶嵌只作少量点缀
+            0 => 3, // 格栅、舱盖与检修标志只作少量点缀
             1 or 2 => 2,
-            < 9 => 1,
+            3 => 4,
+            4 => 5,
+            < 10 => 1,
             _ => 0
         }];
 

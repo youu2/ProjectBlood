@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -9,7 +10,13 @@ namespace ProjectBlood
     {
         internal static int Layer => SortingLayer.NameToID("Instances");
         SortingGroup group;
-        float feetOffset;
+        internal static readonly HashSet<DungeonDepth> Active = new HashSet<DungeonDepth>();
+        internal float HalfWidth { get; private set; } = .37f;
+        float feetOffset = -.35f;
+        internal Vector3 Feet => transform.position + Vector3.up * feetOffset;
+
+        void OnEnable() => Active.Add(this);
+        void OnDisable() => Active.Remove(this);
 
         // 为独立的射击提示保留非负顺序。每格 16 档，远大于现有关卡的纵向范围。
         internal static int Order(float y) => Mathf.Clamp(-16000 - Mathf.RoundToInt(y * 16), -32768, -1);
@@ -21,7 +28,9 @@ namespace ProjectBlood
             foreach (var collider in GetComponentsInChildren<Collider2D>())
             {
                 if (collider.isTrigger || !collider.enabled) continue;
-                feetOffset = collider.bounds.min.y - transform.position.y;
+                var bounds = collider.bounds;
+                feetOffset = bounds.min.y - transform.position.y;
+                HalfWidth = Mathf.Max(HalfWidth, bounds.extents.x);
                 break;
             }
             LateUpdate();
@@ -29,7 +38,7 @@ namespace ProjectBlood
 
         void LateUpdate()
         {
-            group.sortingOrder = Order(transform.position.y + feetOffset);
+            group.sortingOrder = Order(Feet.y);
         }
     }
 }

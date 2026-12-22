@@ -8,14 +8,13 @@ namespace ProjectBlood
     {
         [SerializeField, Range(0f, 1f)] float coveredWallAlpha = .27f;
 
-        readonly Tile[] floors = new Tile[4];
-        readonly Tile[] walls = new Tile[4];
+        readonly Tile[] floors = new Tile[6];
+        readonly Tile[] walls = new Tile[6];
         readonly Dictionary<int, Tilemap> wallRows = new Dictionary<int, Tilemap>();
-        readonly List<Vector3Int> faded = new List<Vector3Int>(2);
-        Vector3Int lastFoot = Vector3Int.back;
-        int lastEdge;
+        HashSet<Vector3Int> faded = new HashSet<Vector3Int>();
+        HashSet<Vector3Int> covered = new HashSet<Vector3Int>();
 
-        // 一关只加载本章的八张图。读档时必须在恢复难度之后调用。
+        // 一关只加载本章的十二张图。读档时必须在恢复难度之后调用。
         void LoadChapterTiles()
         {
             string chapter = Global.currentDifficulty < 3 ? "Clinic" :
@@ -65,35 +64,48 @@ namespace ProjectBlood
                 }
                 // 位置决定纹样，连续管线/警示带成组，读档不改变墙面，也不消耗战斗随机数。
                 int pattern = (cell.x + cell.y * 3) & 7;
-                int variant = pattern == 0 ? 2 : pattern == 3 ? 1 : pattern == 4 ? 3 : 0;
+                int variant = pattern switch
+                {
+                    0 => 2, 2 => 4, 3 => 1, 4 => 3, 6 => 5, _ => 0
+                };
                 row.SetTile(cell, walls[variant]);
             }
             foreach (var row in wallRows.Values) row.CompressBounds();
             original.enabled = false;
         }
 
-        // 只在跨格或接近列边界时修改遮挡格，避开竖墙内部，防止透出上一块墙的正面。
+        // 先汇总所有角色，再只更新透明度发生变化的格子。共享一块墙时最后离开的角色才恢复它。
         void LateUpdate()
         {
-            if (!Player.player1 || wallRows.Count == 0) return;
-            Vector3 position = Player.player1.transform.position;
-            Vector3Int cell = wallTilemap.WorldToCell(position);
-            cell.z = 0;
-            float dx = position.x - wallTilemap.GetCellCenterWorld(cell).x;
-            int edge = dx < -.13f ? -1 : dx > .13f ? 1 : 0;
-            if (cell == lastFoot && edge == lastEdge) return;
-            lastFoot = cell;
-            lastEdge = edge;
-            foreach (var old in faded) wallRows[old.y].SetColor(old, Color.white);
-            faded.Clear();
-            for (int x = Mathf.Min(0, edge); x <= Mathf.Max(0, edge); x++)
+            if (wallRows.Count == 0) return;
+            covered.Clear();
+            foreach (var actor in DungeonDepth.Active)
             {
-                Vector3Int p = cell + new Vector3Int(x, -1, 0);
-                if (!wallRows.TryGetValue(p.y, out var row) || !row.HasTile(p) ||
-                    wallTilemap.HasTile(p + Vector3Int.up)) continue;
-                row.SetColor(p, new Color(1, 1, 1, coveredWallAlpha));
-                faded.Add(p);
+                if (actor.gameObject.scene != gameObject.scene) continue;
+                Vector3 feet = actor.Feet;
+                var above = wallTilemap.WorldToCell(feet + Vector3.up * .04f);
+                above.z = 0;
+                Vector3Int p = above + Vector3Int.down;
+                if (!wallRows.TryGetValue(p.y, out var row)) continue;
+
+                // 48 像素墙只有顶端 16 像素伸入上方通行格。贴边时容许少量物理接触误差。
+                Vector3 center = wallTilemap.GetCellCenterWorld(above);
+                if (feet.y > center.y) continue;
+                int left = wallTilemap.WorldToCell(feet - Vector3.right * actor.HalfWidth).x;
+                int right = wallTilemap.WorldToCell(feet + Vector3.right * actor.HalfWidth).x;
+                for (p.x = left; p.x <= right; p.x++)
+                {
+                    if (row.HasTile(p) && !wallTilemap.HasTile(p + Vector3Int.up))
+                        covered.Add(p);
+                }
             }
+
+            foreach (var p in faded)
+                if (!covered.Contains(p)) wallRows[p.y].SetColor(p, Color.white);
+            var tint = new Color(1, 1, 1, coveredWallAlpha);
+            foreach (var p in covered)
+                if (!faded.Contains(p)) wallRows[p.y].SetColor(p, tint);
+            (covered, faded) = (faded, covered);
         }
     }
 }

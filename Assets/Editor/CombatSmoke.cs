@@ -193,13 +193,22 @@ namespace ProjectBlood
             Vector3Int center = walls.WorldToCell(start.transform.position);
             Vector3Int low = center + new Vector3Int(-6, -9, 0);
             Vector3Int high = low + Vector3Int.up * 18;
+            var seen = new System.Collections.Generic.HashSet<string>();
+            foreach (var cell in ground.cellBounds.allPositionsWithin)
+            {
+                if (ground.HasTile(cell)) seen.Add(ground.GetSprite(cell).name);
+                if (rows.TryGetValue(cell.y, out var row) && row.HasTile(cell)) seen.Add(row.GetSprite(cell).name);
+                if (seen.Count == 12) break;
+            }
+            Require(Enumerable.Range(0, 6).All(i => seen.Contains(chapter + "Floor" + i) &&
+                seen.Contains(chapter + "Wall" + i)), chapter + " 实际铺设六种墙和六种地砖");
             var floor = ground.GetSprite(center);
             Require(floor && floor.name.StartsWith(chapter) && floor.rect.size == new Vector2(32, 32) &&
                 floor.pixelsPerUnit == 32, chapter + " 地砖尺寸与章节");
             var sprite = rows[low.y].GetSprite(low);
             Require(sprite && sprite.name.StartsWith(chapter) && sprite.pivot == new Vector2(16, 0) &&
-                sprite.rect.size == new Vector2(32, 64) && sprite.pixelsPerUnit == 32 &&
-                rows[low.y].tileAnchor == new Vector3(.5f, 0, 0), chapter + " 墙脚锚点与双高精灵");
+                sprite.rect.size == new Vector2(32, 48) && sprite.pixelsPerUnit == 32 &&
+                rows[low.y].tileAnchor == new Vector3(.5f, 0, 0), chapter + " 墙脚锚点与 32×48 精灵");
             Require(!walls.GetComponent<TilemapRenderer>().enabled &&
                 walls.GetColliderType(low) == Tile.ColliderType.Grid &&
                 !rows.Values.Any(t => t.GetComponent<Collider2D>()), "逻辑墙保留，视觉行无碰撞");
@@ -219,10 +228,10 @@ namespace ProjectBlood
             player.transform.position = behind;
             Physics2D.SyncTransforms();
             yield return null;
-            var hit = Physics2D.Linecast(behind, behind + Vector3.down, LayerMask.GetMask("Wall"));
+            var hit = Physics2D.Linecast(behind + Vector3.up * .25f, behind + Vector3.down, LayerMask.GetMask("Wall"));
             Require(hit.collider && Mathf.Abs(hit.point.y - (behind.y - .5f)) < .04f &&
-                !Physics2D.Linecast(behind, behind + Vector3.right, LayerMask.GetMask("Wall")).collider,
-                "射线命中墙正面格边界，顶面可横穿");
+                !Physics2D.Linecast(behind - Vector3.up * .25f, behind + Vector3.right - Vector3.up * .25f, LayerMask.GetMask("Wall")).collider,
+                "底部 32 像素保留碰撞，顶面伸出的 16 像素可横穿");
             Require(group.sortingOrder < lower.sortingOrder && rows[low.y].GetColor(low).a < .7f,
                 "玩家走到墙后被遮挡，局部墙面变淡");
             void Shot(string side)
@@ -230,11 +239,50 @@ namespace ProjectBlood
                 var camera = Camera.main;
                 Vector3 saved = camera.transform.position;
                 Vector3 target = player.transform.position;
-                camera.transform.position = new Vector3(target.x + 3, target.y + (side == "Behind" ? 2 : -2), saved.z);
+                camera.transform.position = new Vector3(target.x + 3, target.y + (side == "Front" ? -2 : 2), saved.z);
                 Capture(GameUI.GUIInstance.GetComponent<Canvas>(), chapter + (DarkLevelController.IsDarkLevel ? "Dark" : "") + side);
                 camera.transform.position = saved;
             }
             Shot("Behind");
+
+            // 两只真实敌人横跨同一墙格。关闭 AI，冻结物理，单独检查共享遮挡和退出清理。
+            float scale = Time.timeScale;
+            Time.timeScale = 0;
+            GameObject PlaceEnemy(float dx)
+            {
+                var enemy = EnemyFactory.EnemyByScore(1);
+                enemy.GetComponent<Enemy>().enabled = false;
+                enemy.transform.position = behind + new Vector3(dx, .12f);
+                enemy.SetActive(true);
+                Physics2D.SyncTransforms();
+                return enemy;
+            }
+            float alpha = rows[low.y].GetColor(low).a;
+            var left = PlaceEnemy(.91f);
+            var right = PlaceEnemy(2.09f);
+            var shared = low + Vector3Int.right + Vector3Int.right;
+            yield return null;
+            Require(left.GetComponent<DungeonDepth>() && right.GetComponent<DungeonDepth>() &&
+                Mathf.Approximately(rows[low.y].GetColor(shared).a, alpha) &&
+                Mathf.Approximately(rows[low.y].GetColor(low + Vector3Int.right).a, alpha),
+                "敌人与玩家使用相同透明度");
+            Shot("Enemies");
+            player.transform.position += Vector3.up;
+            right.transform.position += Vector3.left * .55f;
+            left.transform.position += Vector3.right * .64f;
+            Physics2D.SyncTransforms();
+            yield return null;
+            Require(rows[low.y].GetColor(low).a == 1 && rows[low.y].GetColor(shared).a < .7f,
+                "玩家离开只恢复自己的墙格");
+            left.SetActive(false);
+            yield return null;
+            Require(rows[low.y].GetColor(shared).a < .7f, "一只敌人停用后仍保留另一只的遮挡");
+            Destroy(left);
+            Destroy(right);
+            yield return null;
+            yield return null;
+            Require(rows[low.y].GetColor(shared).a == 1, "最后一只敌人销毁后恢复墙格");
+            Time.timeScale = scale;
             player.transform.position = walls.GetCellCenterWorld(high + Vector3Int.down);
             Physics2D.SyncTransforms();
             yield return null;
