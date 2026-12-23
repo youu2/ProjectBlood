@@ -16,7 +16,8 @@ article{position:relative;aspect-ratio:16/9;flex:1;min-width:0;overflow:hidden}
 article>*{position:absolute;inset:0;width:100%;height:100%}
 .gray article{filter:grayscale(1)}
 .quiet canvas,.quiet svg{display:none}
-.mask article:after{content:"";position:absolute;background:#485558;left:38%;top:11.5%;width:26%;height:13%}
+.covers{display:none}
+.mask .covers{display:block}
 body[data-export] nav{display:none}
 body[data-export] main{max-width:none}
 </style>
@@ -32,6 +33,7 @@ body[data-export] main{max-width:none}
 <template>
 <article>
 <img alt="">
+<svg class="covers" viewBox="0 0 1280 720"></svg>
 <canvas width="1280" height="720"></canvas>
 <svg viewBox="0 0 1280 720" fill="#effff4" font-family="Pixel" font-size="18">
   <!-- 同槽生命与血甲。脏血和弹匣另列于右下角。 -->
@@ -262,13 +264,35 @@ function battle(ctx) {
     ....xx....`);
 }
 const frames=document.querySelector('#frames');
-function render(){
-  const layer = document.querySelector('template').content.cloneNode(true);
-  layer.querySelector('img').src='ad.png';
-  battle(layer.querySelector('canvas').getContext('2d'));
-  frames.append(layer);
+const output=new URLSearchParams(location.search).get('export');
+const [initial,...filters]=(output||'both').split('-');
+if(output) document.body.dataset.export=output;
+for(const f of filters) frames.classList.add(f);
+function render(mode){
+  frames.replaceChildren();
+  for (const id of mode==='both'?['a','b']:[mode]) {
+    const layer=document.querySelector('template').content.cloneNode(true);
+    const img=layer.querySelector('img');
+    img.src=id==='a'?'ad.png':'process.png';
+    img.alt=id==='a'?'甲 · 商品陈列':'乙 · 血液加工';
+    // 仅在检查模式下遮住商品字标、地面编号和条码。乙没有标题。
+    layer.querySelector('.covers').innerHTML=id==='a'?
+      '<path fill="#dbfbef" d="M491 88H812V174H491Z"/><path fill="#819daa" d="M0 348H268V555H0Z"/><path fill="#f3eeee" d="M336 157L400 123L417 151L351 184Z"/>':
+      '<path fill="#dbd5cd" d="M676 175h30v12h-30zM736 175h30v12h-30zM796 175h30v12h-30z"/>';
+    battle(layer.querySelector('canvas').getContext('2d'));
+    frames.append(layer);
+  }
+  for(const b of document.querySelectorAll('[data-mode]')){
+    b.setAttribute('aria-pressed',b.dataset.mode===mode);
+  }
 }
-document.body.dataset.export='a';
-render();
+for(const b of document.querySelectorAll('[data-mode]')){
+  b.onclick=()=>render(b.dataset.mode);
+}
+for(const b of document.querySelectorAll('[data-filter]')){
+  b.setAttribute('aria-pressed',frames.classList.contains(b.dataset.filter));
+  b.onclick=()=>b.setAttribute('aria-pressed',frames.classList.toggle(b.dataset.filter));
+}
+render(initial);
 </script>
 </html>
