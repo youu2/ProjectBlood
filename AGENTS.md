@@ -82,7 +82,7 @@
 
 ## 当前进度（2026-12-23 更新）
 
-- 12-23 A3b 隔离 Play 32 组镜头通过，建议样板房保留偏移、关闭旋转。A4 用 StageA/parts.js 和 DE 8 发、1.8 秒、脏血 3 的配置制作 reload.html，导出 reload.mp4 并检查结算与中断。见[试验记录](Technical%20Documentation/StageA/记录.md)。
+- 12-23 A 阶段完成。[试验记录](Technical%20Documentation/StageA/记录.md)含 A1 甲稿、供血压扣与色板、32 与 48 网格试排、隔离 Play 32 组镜头与换弹样片。首试 32，建议保留偏移、关闭旋转。未改正式游戏。下一项 B1a。
 
 - 12-23 美术翻新采用[五阶段计划与断点](Technical%20Documentation/美术翻新计划与进度.md)，从完整游戏画面概念稿开始。按表首断点每次只做一个小项，小改无需试玩时可免打包。
 

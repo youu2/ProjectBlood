@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>回流式装填 · 动效样片</title><link rel="stylesheet" href="plates.css">
+<style>
+body{background:#0c191d;color:var(--paper);margin:0}
+#stage{width:1280px;position:relative;height:720px;background:var(--paper);color:var(--ink);overflow:hidden;transform-origin:0 0}
+#wrap{margin:auto;overflow:hidden}
+header{position:absolute;top:0;left:0;width:100%;height:88px;padding:0 38px;border:0;gap:13px}
+header div:first-child{width:44px}
+header b{font:900 42px Arial;letter-spacing:-3px}
+header span{font-size:20px;border-left:2px solid;padding-left:20px;margin-left:10px}
+header em{margin-left:auto;font:700 20px Consolas;letter-spacing:1px}
+#rig{position:absolute;top:88px;width:862px;height:486px;background:#90d4bd;overflow:hidden}
+#rig:before{content:'';position:absolute;inset:0;background:linear-gradient(130deg,#d6fbe6 0%,transparent 68%),repeating-linear-gradient(0deg,#25463d19 0 1px,transparent 1px 36px),repeating-linear-gradient(90deg,#25463d19 0 1px,transparent 1px 36px)}
+#rig>svg{position:absolute;inset:0}
+#side{position:absolute;top:88px;left:862px;width:418px;height:486px;background:var(--ink);color:var(--paper);padding:36px}
+#mode{color:var(--mint);font-size:18px;display:flex;justify-content:space-between}
+h2{font:700 50px/1.25 "Microsoft YaHei",sans-serif;margin:24px 0 10px;letter-spacing:1px}
+#note{color:#c2d5d3;font:20px Pixel;height:54px}
+.metric{display:grid;grid-template-columns:92px auto 74px;align-items:baseline;border-top:1px solid #4a6063;padding:12px 0 14px}
+.metric span{font:20px Pixel}.metric b,.metric i{font:700 46px Consolas;text-align:right}
+.metric i{font:23px Consolas;color:#a6b9ba}
+#bottom{margin-top:10px;display:flex;align-items:center;gap:18px;background:#21363b;padding:12px 15px;height:63px;border-left:5px solid var(--mint)}
+#bottom svg{width:52px}#bottom strong{font-size:22px}#bottom span{margin-left:auto;font-size:17px;color:var(--mint)}
+#track{position:absolute;top:574px;inset-inline:0;height:146px;display:flex;align-items:center;padding:0 38px;gap:40px}
+#clock{width:182px;font:700 41px Consolas;letter-spacing:-2px}
+#clock small{display:block;font:16px Pixel;letter-spacing:0;color:#315451}
+#ticks{position:relative;flex:1;height:96px;font-size:17px}
+#rail,#progress{position:absolute;top:39px;left:0;height:14px;background:#c4ceca;width:100%}
+#progress{background:var(--ink)}
+#head{position:absolute;top:34px;height:24px;width:5px;background:#df2343}
+.tick{position:absolute;top:10px;white-space:nowrap}
+.tick:before{content:"";position:absolute;top:24px;left:0;width:2px;height:24px;background:#0f2329}
+.tick.lock{top:67px}.tick.lock:before{top:-33px}#edge{position:absolute;left:0;top:68px;font:16px Pixel}
+#edge span{margin-left:22px;color:#486565}
+#buttons{max-width:1280px;margin:18px auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 8px}
+button,input{cursor:pointer}button{background:#20383d;color:var(--paper);padding:10px 18px;border:1px solid #517078;font:18px Pixel}
+button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+input{flex:1;min-width:130px;accent-color:var(--mint)}
+</style>
+<div id="wrap"><div id="stage">
+<header><div id="mark"></div><b>RE:FILL</b><span>回流式装填　/　动作样片</span><em>PB　DE — 08　　A4</em></header>
+<section id="rig"></section>
+<section id="side">
+<div id="mode"></div>
+<h2 id="phase"></h2><div id="note"></div>
+<div class="metric"><span>匣内弹量</span><b id="ammo"></b><i>/ 08</i></div>
+<div class="metric"><span>脏血储备</span><b id="blood"></b><i>/ 100</i></div>
+<div id="bottom"></div>
+</section>
+<section id="track"><div id="clock"></div>
+<div id="ticks"><div id="rail"></div><div id="progress"></div>
+<div class="tick" style="left:0">0　松扣</div>
+<div class="tick" style="left:20%">600　加压</div>
+<div class="tick" style="left:60%">1800　结算</div>
+<div class="tick lock" style="left:74%">闭锁后</div>
+<div id="head"></div><div id="edge"></div></div></section>
+</div></div>
+<div id="buttons">
+<button id="play">暂停</button><button id="again">重播</button>
+<button data-mode="0">强化</button><button data-mode="1">缺血</button><button data-mode="2">切枪中断</button>
+<input id="seek" type="range" min="0" max="2999" step="1" value="0" aria-label="时间（毫秒）">
+<button id="cut">此刻切枪</button><button id="sound" aria-pressed="false">机械声</button>
+</div>
+<script src="parts.js"></script><script src="motion.js"></script></html>
