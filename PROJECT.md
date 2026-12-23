@@ -1,5 +1,7 @@
 # ProjectBlood 开发交接
 
+收到「继续美术迭代」时先读[美术翻新计划与进度](Technical%20Documentation/美术翻新计划与进度.md)，从当前断点恢复。
+
 当前目标为建立 Windows Demo 的可重复验证流程，保持现有玩法、存档和版本号。项目约定见 [AGENTS.md](AGENTS.md)，操作见 [自动化开发](Technical%20Documentation/自动化开发.md)。
 
 ## 2026-12-20 第二阶段
