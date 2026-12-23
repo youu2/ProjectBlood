@@ -1,0 +1,19 @@
+@font-face{font-family:Pixel;src:url("../../Assets/Art/Font/fusion-pixel.ttf")}
+:root{--paper:#f3f4e9;--ink:#101c20;--acid:#c5ff32;--mint:#86edca}
+*{box-sizing:border-box}
+body{margin:0;background:#203138;color:var(--ink);font:18px Pixel,"Microsoft YaHei",sans-serif}
+h1,h2,p{margin:0}strong,b,h2{font-weight:400}
+main{position:relative;width:1280px;min-height:800px;background:var(--paper);margin:auto;padding:32px 44px}
+header,footer,.line,.mag,.hud,.bank{display:flex;align-items:center}
+header{padding-bottom:22px;border-bottom:3px solid;gap:18px}
+header .logo{width:49px}
+h1{font:700 39px/1.25 "Microsoft YaHei",sans-serif;letter-spacing:-1px}
+.sub{margin-left:auto;color:#405453}
+.code{background:var(--ink);color:var(--paper);padding:10px 14px;font:700 17px Consolas,monospace}
+footer{justify-content:space-between;border-top:1px solid #8b9a96;padding-top:13px;margin-top:18px;font-size:16px;color:#364947}
+.hud{width:242px;height:94px;position:relative;background:#101c20;color:var(--paper);padding:0 14px 30px;justify-content:space-between;border-left:5px solid var(--mint)}
+.mag{gap:10px;font-size:18px}.mag svg{width:42px}
+.rounds{font:20px Consolas,monospace;color:#bacac9}.rounds strong{font:700 34px Consolas,monospace;color:white}
+.bank{position:absolute;left:14px;right:14px;bottom:8px;justify-content:space-between;border-top:1px solid #526766;padding-top:6px;font-size:16px}
+.bank span{font:700 16px Consolas,monospace;color:#ff9eac}
+svg{width:100%}.mag,.rounds{white-space:nowrap}

@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>A2a · 回收接口</title><link rel="stylesheet" href="plates.css">
+<style>
+.row{display:grid;grid-template-columns:258px 1fr 1fr 300px;align-items:center;gap:2px}
+.labels{height:58px}.labels span:not(:first-child){text-align:center}
+.sample>div{height:184px;background:#cddbd5;display:flex;align-items:center;justify-content:center}
+.sample+.sample{margin-top:2px}.sample>div:nth-child(3){background:#a5bdb9}
+.sample>div:nth-child(4){background:#779896}
+.sample>div:first-child{flex-direction:column;align-items:start;padding:24px;gap:15px;background:var(--ink);color:white}
+.sample>div:first-child svg{width:112px}
+.sample>div:first-child span{color:var(--mint);font:16px Consolas}
+.sample>div:first-child b{font-size:22px}
+.types{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:30px;margin-top:26px}
+small{display:block;color:#455d5b;font:16px Pixel;padding-bottom:13px}
+.brand{font:900 54px/1 Arial;letter-spacing:-4px;display:flex;align-items:center;gap:10px}
+.brand svg{width:50px}.types p{line-height:1.55}
+.data{display:grid;grid-template-columns:1fr 126px;line-height:1.6;font-size:18px}
+.data b{text-align:right;font:700 20px/1.43 Consolas}
+</style><main></main><script src="parts.js"></script><script>
+function row(on){
+  return `<section class="row sample"><div><span>0${on+1}　/　${on?'LINK':'BREAK'}</span>
+  ${svg(32,16,coupler(on))}<b>${on?'已接通　桥合':'未接通　留口'}</b></div>
+  <div>${svg(118,63,at(10,4,gun(on)))}</div><div>${svg(118,63,at(11,3,hatch(on)))}</div>
+  <div>${panel(on)}</div></section>`
+}
+document.querySelector('main').innerHTML=mast('A2.1','回收接口','医疗舱　/　供血连接状态')+
+  '<div class="row labels"><span>01　双侧压扣</span><span>枪身　/　储液窗</span><span>舱门　/　供血口</span><span>战斗界面　/　弹匣</span></div>'+
+  row(0)+row(1)+`<section class="types"><div><small>环境印刷　/　54 px</small><div class="brand">${flower()}RE:FILL</div></div>
+  <div><small>状态与提示　/　22 · 16 px</small><p style="font-size:22px">强化装填　已接通</p>
+  <p style="font-size:16px">脏血不足，普通装填</p></div>
+  <div><small>资源读数　/　18 · 20 px</small><div class="data">生命<b>15 / 15</b>血甲<b>09 / 15</b>脏血<b>006 / 100</b></div></div></section>
+  <footer><span>断口表示供血断开，连桥表示供血接通。门的通行状态另看门扇与门楣。</span><span>医疗舱　01</span></footer>`;
+</script></html>
