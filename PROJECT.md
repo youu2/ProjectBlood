@@ -2,7 +2,9 @@
 
 收到「继续美术迭代」时先读[美术翻新计划与进度](Technical%20Documentation/美术翻新计划与进度.md)，从当前断点恢复。
 
-当前目标为建立 Windows Demo 的可重复验证流程，保持现有玩法、存档和版本号。项目约定见 [AGENTS.md](AGENTS.md)，操作见 [自动化开发](Technical%20Documentation/自动化开发.md)。
+首次接手或换账号时读[项目记忆与接续](Technical%20Documentation/项目记忆与接续.md)。执行约定见 [AGENTS.md](AGENTS.md)，普通开发从[待办](BACKLOG.md)和[路线](ROADMAP.md)选题，测试与构建见[自动化开发](Technical%20Documentation/自动化开发.md)。
+
+下方是 12 月 20 日建立 Windows Demo 验证流程时的历史记录。后续血甲、成就、舱室、缝针、暗房预警和美术探索见 [AGENTS.md 的当前进度](AGENTS.md) 和专项记录。复现旧日志前先核对提交与工作树。
 
 ## 2026-12-20 第二阶段
 

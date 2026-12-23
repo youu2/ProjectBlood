@@ -9,6 +9,7 @@
 
 > 对 `E:\unity\project\ProjectBlood` 及子目录下的所有会话自动生效。保持精简，每次请求都占 prompt 预算。
 > 长期细节放 `Technical Documentation/`；接续开发先读 `PROJECT.md`、`BACKLOG.md`，方向见 `ROADMAP.md`。
+> 换账号、新窗口或缺少旧对话时，先读[项目记忆与接续](Technical%20Documentation/项目记忆与接续.md)。长期偏好和决策依据保存在仓库，美术断点仍以专项进度表为准。
 
 ## 项目定位
 
@@ -81,6 +82,8 @@
 - 已知历史文档：`Technical Documentation/项目概览文档.md`、`核心系统设计文档.md` 已标为历史记录，**以 `Assets/Scripts` 代码为准**；最新设计决策见 `游戏设计理念.md`。
 
 ## 当前进度（2026-12-23 更新）
+
+- 12-23 已整理跨账号接续入口、用户反馈、验证边界与本地差异。仅更新文档，美术仍停在 B1a 待开始。
 
 - 12-23 A 阶段完成。[试验记录](Technical%20Documentation/StageA/记录.md)含 A1 甲稿、供血压扣与色板、32 与 48 网格试排、隔离 Play 32 组镜头与换弹样片。首试 32，建议保留偏移、关闭旋转。未改正式游戏。下一项 B1a。
 
