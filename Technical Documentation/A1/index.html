@@ -277,7 +277,7 @@ function render(mode){
     img.alt=id==='a'?'甲 · 商品陈列':'乙 · 血液加工';
     // 仅在检查模式下遮住商品字标、地面编号和条码。乙没有标题。
     layer.querySelector('.covers').innerHTML=id==='a'?
-      '<path fill="#dbfbef" d="M491 88H812V174H491Z"/><path fill="#819daa" d="M0 348H268V555H0Z"/><path fill="#f3eeee" d="M336 157L400 123L417 151L351 184Z"/>':
+      '<path fill="#dbfbef" d="M491 88H812V174H491Z"/><path fill="#819daa" d="M0 348H268V555H0Z"/><path fill="#f3eeee" d="M339 155L397 122L439 171L376 202Z"/>':
       '<path fill="#dbd5cd" d="M676 175h30v12h-30zM736 175h30v12h-30zM796 175h30v12h-30z"/>';
     battle(layer.querySelector('canvas').getContext('2d'));
     frames.append(layer);
