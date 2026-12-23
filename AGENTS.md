@@ -81,6 +81,8 @@
 
 ## 当前进度（2026-12-23 更新）
 
+- 12-23 A1a 医疗舱[完整概念稿与镜头记录](Technical%20Documentation/A1/选稿.md)已导出，1280×720 静帧。未改游戏，下一项 A1b。
+
 - 12-23 美术翻新采用[五阶段计划与断点](Technical%20Documentation/美术翻新计划与进度.md)，从完整游戏画面概念稿开始。按表首断点每次只做一个小项，小改无需试玩时可免打包。
 
 - 12-23 下调暗房敌弹，DarkThread.mat 点亮缝针划线。补齐射手、激光、泰坦预警，缺少提示的泰坦使用 Resources/Enemies/AttackWarning.prefab。隔离 Play 211 项通过（Logs/PB-Combat-20261223-002016.log），Boss 实战节奏待验。

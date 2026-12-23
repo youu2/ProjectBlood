@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>医疗舱 01 · A1 同帧对照</title>
+<style>
+@font-face{font-family:Pixel;src:url("../../Assets/Art/Font/fusion-pixel.ttf")}
+*{box-sizing:border-box}
+body{margin:0;background:#10171b;color:#dff7f1;font:15px "Microsoft Yahei",sans-serif}
+main{max-width:1280px;margin:auto}
+nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:16px 0}
+strong{margin-right:auto}
+button{cursor:pointer;border:1px solid #4d6463;color:inherit;background:#192529;padding:8px 14px}
+button[aria-pressed=true]{background:#baffce;color:#142228}
+#frames{display:flex}
+article{position:relative;aspect-ratio:16/9;flex:1;min-width:0;overflow:hidden}
+article>*{position:absolute;inset:0;width:100%;height:100%}
+.gray article{filter:grayscale(1)}
+.quiet canvas,.quiet svg{display:none}
+.mask article:after{content:"";position:absolute;background:#485558;left:38%;top:11.5%;width:26%;height:13%}
+body[data-export] nav{display:none}
+body[data-export] main{max-width:none}
+</style>
+<main>
+<nav>
+<strong>医疗舱 01　/　同帧对照</strong>
+<button data-mode="a">甲 · 商品</button><button data-mode="b">乙 · 加工</button>
+<button data-mode="both">并排</button><button data-filter="quiet">空舱</button>
+<button data-filter="gray">灰度</button><button data-filter="mask">遮字</button>
+</nav>
+<div id="frames"></div>
+</main>
+<template>
+<article>
+<img alt="">
+<canvas width="1280" height="720"></canvas>
+<svg viewBox="0 0 1280 720" fill="#effff4" font-family="Pixel" font-size="18">
+  <!-- 同槽生命与血甲。脏血和弹匣另列于右下角。 -->
+  <path fill="#0b181df5" d="M16 16H334V67L322 79H16Z"/>
+  <g transform="translate(28 26)">
+    <path fill="#c8ff44" d="M0 0H40V40H0Z"/>
+    <path fill="#14222a" d="M12 5H28V10H33V28H28V33H12V29H7V11H12ZM15 14V23H28V14Z" fill-rule="evenodd"/>
+    <text x="52" y="14" fill="#cdff4c">生命 15/15</text>
+    <text x="172" y="14" fill="#65f5e0">血甲 09/15</text>
+    <path fill="#435256" d="M52 22H292V33H52Z"/>
+    <path fill="#c8ff44" d="M52 22H171V33H52Z"/>
+    <path fill="#59ead7" d="M173 22H244V33H173Z"/>
+    <path stroke="#102024" stroke-width="2" d="M92 22v11m40-11v11m80-11v11m40-11v11"/>
+    <path stroke="#728b86" stroke-width="3" d="M52 39H292"/>
+    <path stroke="#e8fff5" stroke-width="3" d="M52 39H133"/>
+  </g>
+  <path fill="#0b181de8" d="M16 79H93L84 101H16Z"/>
+  <text x="28" y="95" font-size="16">LV.01</text>
+  <!-- 不透明小节点配半透明底，不占门楣。 -->
+  <g transform="translate(1150 16)">
+    <path fill="#09181edb" d="M0 0H114V88H10L0 78Z"/>
+    <path stroke="#92a69f" stroke-width="4" d="M23 45H89M56 45V17"/>
+    <path fill="#47625f" stroke="#9fb2ae" stroke-width="2" d="M14 36h18v18H14zM80 36h18v18H80zM48 9h16v16H48z"/>
+    <path fill="#ceff4a" d="M44 33h24v24H44Z"/>
+    <path fill="#112224" d="M50 51l6-13 6 13-6-3Z"/>
+    <text font-size="15" x="84" y="51">?</text>
+    <path fill="none" stroke="#ffd985" stroke-width="3" d="M44 64h9v12h-9Z"/>
+    <text font-size="16" x="62" y="77">0</text>
+  </g>
+  <g transform="translate(864 629)">
+    <path fill="#0b181de8" d="M0 10H55V74H0ZM61 10H116V74H61Z"/>
+    <g stroke="#e2f5e7" fill="none" stroke-width="4">
+      <path d="M12 37l12-10-12-9m11 19 12-10-12-9M19 44H42"/>
+      <path d="M79 44l20-26-4 17-10 7zm-3-9 12 12"/>
+    </g>
+    <text font-size="15" x="27" y="66" text-anchor="middle">SHIFT</text>
+    <text font-size="15" x="88" y="66" text-anchor="middle">E</text>
+    <path fill="#0b181df5" d="M128 12L140 0H400V74H128Z"/>
+    <path fill="#c7ff45" d="M128 12L133 7V74H128Z"/>
+    <path fill="#fffef3" d="M150 14h6v-4h10v4h60v-4h6v4h4v11h-37v4h-16l-4 13h-18l5-17h-16Z"/>
+    <path fill="#e64c56" d="M176 17h13v5h-13zm16 0h13v5h-13Z"/>
+    <text x="274" y="38" font-family="Consolas,monospace" font-weight="bold" font-size="40">05</text>
+    <text x="326" y="37" fill="#b9d7d6" font-size="24">/ 08</text>
+    <path stroke="#4b6564" d="M151 48H387"/>
+    <text x="151" y="67" font-size="17">脏血 06/100</text>
+    <path fill="#c7ff45" d="M308 55h6v12h-6zm9 0h6v12h-6zm9 0h6v12h-6Z"/>
+    <text x="345" y="67" font-size="17" fill="#c7ff45">强化</text>
+  </g>
+</svg>
+</article>
+</template>
+<script>
+const palette = {
+  x:'#101420', k:'#27303d', s:'#53637a', a:'#8fa6ad', w:'#e6eada', h:'#ffffff',
+  t:'#45d9d0', c:'#96ffff', g:'#c5ff2a', l:'#7cb729', d:'#416023', r:'#fc3247',
+  b:'#962145', p:'#ff9496', o:'#ff9a35', y:'#fff039', v:'#741333', f:'#ffe8aa'
+};
+// 按整数格绘制，共用同一套交火坐标。点号透明。
+function battle(ctx) {
+  function sprite(x,y,unit,rows) {
+    rows.trim().split(/\s+/).forEach((row,j)=>[...row].forEach((key,i)=>{
+      if(key==='.')return;
+      ctx.fillStyle=palette[key];
+      ctx.fillRect(x+i*unit,y+j*unit,unit,unit);
+    }));
+  }
+  function oval(x,y,rx,ry,color) {
+    ctx.fillStyle=color;
+    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+  }
+  function shadow(x,y,w) {
+    oval(x+5,y+2,w,8,'#0a203337');
+    oval(x,y,w*.72,5,'#0a162b8a');
+  }
+  function glow(x,y,r,color) {
+    const gradient=ctx.createRadialGradient(x,y,0,x,y,r);
+    gradient.addColorStop(0,color+'bc');gradient.addColorStop(1,color+'00');
+    oval(x,y,r,r,gradient);
+  }
+  // 回收员的背罐、护目镜和朝右的双色枪膛。
+  shadow(563,423,33);
+  sprite(535,367,3,`
+    ......xxxxxxxx...
+    ....xxhgggggggxx.
+    ...xhggggggggglx.
+    ...xggllxxxxxxxxx
+    ..xxglxkacccccchx
+    .xwwxlxstttcccchx
+    .xasxdxksssssstkx
+    .xrrxldxxxxxxxxx.
+    .xprxdlggggglxx..
+    .xrrxkxxxxxkxwxx.
+    .xbrxwawwxwwxsax.
+    .xvvxaswwxssxkxx.
+    .xssxkkxxkkkxx...
+    ..xxxkwwwwasx....
+    ....xkxxkxkkx....
+    ...xssxx.xkskx...
+    ..xkkkx..xkkkxx..
+    ..xxxx....xxxxxx.`);
+  sprite(569,385,2,`
+    ..................xxx...
+    ....xxx.....xxxxxxwhxxx.
+    ..xxwhhxxxxxhhwwwwwwkkx.
+    ..xwhwwwwwwwwwwwwaaaxxx.
+    .xxswwhrrrprrrsxxxxxx...
+    .xkssaaaskxxxxxx........
+    .xkkkxxxkkx.............
+    xwawx..xxx..............
+    xwsxx...................
+    .xxx....................`);
+  glow(625,391,30,'#ff9e45');
+  sprite(614,377,2,`
+    ........o......
+    .......yf......
+    ..o...yho...fff
+    ...f.yhhfff....
+    ....fhhhf......
+    ..ffhhhhhf.....
+    hhhhhhhhhhhfffo
+    ...fhhhf.......
+    ..yhy..yf......
+    .of.....f......
+    ........o......`);
+  // 短促、浅色的枪口火花与横向玩家弹。
+  sprite(663,382,2,'....ffffhhhhhh ..yyyyhhhhhhhhhh ....ffffhhhhhh');
+  sprite(524,415,2,'..xx .xoyx xyox .xx');
+  function shooter(x,y) {
+    shadow(x,y+29,37);
+    sprite(x-32,y-32,3,`
+      .............xxxxxx..
+      ........xxxxxhawwwx..
+      .....xxxhhhwxawwaxx..
+      ....xhhwwwwwkxssaxxx.
+      ...xhwwwaaakkkxkxrpx.
+      ...xwxxxxxxxkkxkxrrx.
+      ..xxkrrrrrpxxaxkxbbx.
+      ..xkkbbbbbkkxsxxkvvx.
+      ...xxkkkxaaaxwwxxssx.
+      ....xxaxxwsxhhwwxxxx.
+      ...xksaxxkxwwaawaxkx.
+      .xxxxkkxxxwaskkasxkx.
+      xsssxkkwaxssxrrkxxx..
+      xrrrxxsaskkxxbrxxkx..
+      xkkkxkxxxxxxkkkxkx...
+      .xxxx...xkssxxkskx...
+      .......xasxx..xasx...
+      ......xskkx...xkkkx..
+      .....xxxxx....xxxxx..`);
+    glow(x-10,y-13,13,'#ff1c37');
+  }
+  shooter(946,341);
+  shooter(1020,534);
+  glow(1020,476,32,'#ffc20a');
+  sprite(1008,457,3,`
+    ..xxxx..
+    .xyyyyx.
+    .xyhyyx.
+    .xyhyyx.
+    .xyhyyx.
+    .xyyyyx.
+    ..xyyx..
+    ..xyyx..
+    ..xxxx..
+    ........
+    ..xxxx..
+    ..xyyx..
+    ..xyyx..
+    ..xxxx..`);
+  // 三连射锁定在玩家前一处落脚点，保留子弹之间的空隙。
+  for(const [x,y] of [[685,429],[770,401],[855,373]]) {
+    glow(x,y,26,'#ff3341');
+    sprite(x-12,y-12,2,`
+      ....vvvv....
+      ..vvrrrrvv..
+      .vrrrhhrrrv.
+      .vrhhhhhhrrv
+      vrrhhhhhhhrv
+      vrhhhhhhhhrv
+      vrhhhhhhhhrv
+      vrrhhhhhhrrv
+      .vrrhhhhrrv.
+      .vrrrrrrrrv.
+      ..vvrrrrvv..
+      ....vvvv....`);
+  }
+  // 瞄准环留空，不盖住敌人头部。
+  for(const width of [5,2]){
+    ctx.lineWidth=width;ctx.strokeStyle=width===5?'#101925':'#fffde9';
+    for(let i=0;i<4;i++){
+      ctx.beginPath();ctx.arc(887,353,14,i*Math.PI/2+.27,(i+1)*Math.PI/2-.27);ctx.stroke();
+    }
+  }
+  ctx.fillStyle='#fffde9';ctx.fillRect(885,351,4,4);
+  // 场上可回收的密封纯血袋与经验棱镜。
+  shadow(394,502,17);
+  glow(394,482,24,'#f7ffff');
+  sprite(381,461,2,`
+    ....xxxxx....
+    ....xwhwx....
+    ..xxxhwhxxx..
+    .xhhhhhhhhhx.
+    xhwwwwwwwwwhx
+    xhwrrrrrrrwhx
+    xhwprrrrrrwhx
+    xhwprrhrrrwhx
+    xhwrrhhhrrwhx
+    xhwrrrhrrrwhx
+    xhwrrrrrrrwhx
+    xhawbbbbbbwhx
+    .xhhhhhhhhhx.
+    ..xxxxxxxxx..
+    ....xwx.xwx..
+    ....xxx.xxx..`);
+  shadow(440,473,10);
+  glow(440,449,27,'#53ff48');
+  sprite(430,435,2,`
+    ....xx....
+    ...xhgx...
+    ..xhgglx..
+    .xhgggllx.
+    xhgggglllx
+    xggggglllx
+    xglggllddx
+    .xlgllddx.
+    ..xllddx..
+    ...xldx...
+    ....xx....`);
+}
+const frames=document.querySelector('#frames');
+function render(){
+  const layer = document.querySelector('template').content.cloneNode(true);
+  layer.querySelector('img').src='ad.png';
+  battle(layer.querySelector('canvas').getContext('2d'));
+  frames.append(layer);
+}
+document.body.dataset.export='a';
+render();
+</script>
+</html>
