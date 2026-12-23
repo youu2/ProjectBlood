@@ -1,0 +1,99 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>回收员 · 尺度试排</title><link rel="stylesheet" href="plates.css">
+<style>
+.labels,.row{display:grid;grid-template-columns:160px 194px 194px 1fr 1fr 1fr;gap:2px;text-align:center}
+.labels{padding:18px 0 10px;font-size:17px}
+.row>div{height:208px;display:grid;place-content:center;justify-items:center;background:#b4cac4}
+.row>div:first-child{color:var(--paper);background:var(--ink);gap:10px}
+.row>div:nth-child(4){background:#91aab4}
+.row>div:nth-child(5){background:#19383f}
+.row>div:last-child{background:#33474a}
+.row+.row{margin-top:2px}
+.row b{font:700 57px/1 Consolas;color:var(--mint)}
+canvas{image-rendering:pixelated}
+.row>div{height:233px}.notes{display:flex;justify-content:space-between;padding:20px 0 0}
+a{color:inherit}nav{width:1280px;margin:auto;display:flex;gap:10px;padding:10px 0;color:var(--paper);align-items:center}
+button{height:38px;background:#30484d;color:inherit;border:1px solid #819d97;padding:0 18px;font:16px Pixel;cursor:pointer}
+[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+#frame{width:1280px;height:720px;position:relative;margin:auto}
+#frame img,#frame canvas{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<main></main>
+<nav><span>镜头预览　/　</span><button id="density">32 × 32</button><button id="dark">暗底</button><button id="move">横移与转枪</button><button id="guide">标出碰撞</button></nav>
+<div id="frame"><img alt="医疗舱" src="../A1/ad.png"><canvas width="1280" height="720"></canvas></div>
+<script src="parts.js"></script><script src="sprites.js"></script>
+<script>
+const anchors={
+  32:{foot:[15.5,30],hand:[25,23],grip:[11.5,20],muzzle:[30,15],height:26},
+  48:{foot:[23,44],hand:[38,34],grip:[17,29],muzzle:[45,20.5],height:38}
+};
+const source={};
+const rootScale=1.2*720/14;
+function compose(canvas,n,x,y,zoom=1,guide=false,angle=0){
+  const {foot,hand,grip,muzzle,height}=anchors[n],s=50/height,g=42/(n===32?27:40);
+  const ctx=canvas.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  ctx.save();ctx.translate(x,y);ctx.scale(zoom,zoom);
+  ctx.fillStyle='#10222a66';ctx.beginPath();ctx.ellipse(2,1,29,5,0,0,2*Math.PI);ctx.fill();
+  ctx.drawImage(source[n].player,-foot[0]*s,-foot[1]*s,n*s,n*s);
+  ctx.save();
+  ctx.translate((hand[0]-foot[0])*s,(hand[1]-foot[1])*s);
+  ctx.rotate(angle);ctx.drawImage(source[n].gun,-grip[0]*g,-grip[1]*g,n*g,n*g);
+  if(guide){
+    ctx.fillStyle='#fff14a';ctx.fillRect(-1.5,-1.5,3,3);
+    ctx.fillRect((muzzle[0]-grip[0])*g-1,(muzzle[1]-grip[1])*g-2,2,4);
+  }
+  ctx.restore();
+  if(guide){
+    for (const [dx,dy,r,color] of [[0,.062220864,.2959102,'#ff718a'],[-.01748604,.08,.27,'#6affff']]){
+      ctx.strokeStyle=color;ctx.lineWidth=.85;ctx.beginPath();
+      ctx.arc(dx*rootScale,-21-dy*rootScale,r*rootScale,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.fillStyle='white';ctx.fillRect(-8,0,16,1);
+  }
+  ctx.restore();
+}
+const main=document.querySelector('main');
+main.innerHTML=mast('A3.1','回收员与回流手枪','同一镜头　/　人物可见高 50 px')+
+ '<div class="labels"><span>原生网格</span><span>人物　/　局部放大</span><span>枪械　/　局部放大</span><span>亮底　1∶1</span><span>暗底　1∶1</span><span>碰撞参照　2 倍</span></div>';
+for (const n of [32,48]){
+  const row=document.createElement('section');row.className='row';
+  row.innerHTML='<div><b>'+n+'</b><span>'+n+' × '+n+' px</span></div>';
+  source[n]={};
+  for(const k of ['player','gun','light','dark','collider']){
+    const cell=document.createElement('div');row.append(cell);
+    if(k==='player'||k==='gun'){
+      const cv=source[n][k]=sampleSprite(n,k);
+      cv.style.width='192px';cell.append(cv);
+    }else{
+      const cv=document.createElement('canvas');cv.width=202;cv.height=196;
+      const large=k==='collider';
+      compose(cv,n,large?72:86,large?149:123,large?2:1,large);cell.append(cv);
+    }
+  }
+  main.append(row);
+}
+main.insertAdjacentHTML('beforeend','<div class="notes"><span>粉圈　受击范围</span><span>青圈　行走碰撞</span><span>黄点　握点与枪口</span><span>白线　脚底</span></div><footer><span>两套原图各自绘制，人物与枪分层。对照时脚底锁定，禁止平滑采样。</span><span>画面参照　1280 × 720</span></footer>');
+const options=new URLSearchParams(location.search),mode=options.get('export');
+const nav=document.querySelector('nav'),frame=document.querySelector('#frame');
+const cv=frame.querySelector('canvas'),ctx=cv.getContext('2d');
+let size=mode==='view48'?48:32,moving=false,guide=false,dark=false;
+if (mode){nav.hidden=true;nav.style.display='none';if(mode==='scale')frame.hidden=true;else main.hidden=true}
+function draw(t){
+  ctx.clearRect(0,0,1280,720);
+  const sec=moving?t/1000:0;
+  compose(cv,size,563+Math.sin(sec*2)*130,421,1,guide,Math.sin(sec*4)*.38);
+  if(moving)requestAnimationFrame(draw);
+}
+nav.onclick=event=>{
+  const b=event.target;
+  if(b.tagName!=='BUTTON')return;
+  if(b.id==='density'){size=80-size;b.textContent=size+' × '+size}
+  if(b.id==='dark'){dark=!dark;frame.querySelector('img').src=dark?'../A1/process.png':'../A1/ad.png'}
+  if(b.id==='guide')guide=!guide;
+  if(b.id==='move'){moving=!moving;if(moving)requestAnimationFrame(draw)}
+  b.setAttribute('aria-pressed',{density:size===48,dark,guide,move:moving}[b.id]);
+  if(!moving)draw(0);
+};
+draw(0);
+</script></html>
