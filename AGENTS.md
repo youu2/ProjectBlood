@@ -82,7 +82,7 @@
 
 ## 当前进度（2026-12-23 更新）
 
-- 12-23 A3a 原生 32 与 48 等占屏试排选 32，人体高 50 px、枪宽 42 px。A3b 复制 CameraRoute.cs 到隔离克隆，仅在副本替换鼠标输入与旋转开关，使用 -pbCombatSmoke 启动 Play 采集 32 帧与 CSV。见[试验记录](Technical%20Documentation/StageA/记录.md)。
+- 12-23 A3b 隔离 Play 32 组镜头通过，建议样板房保留偏移、关闭旋转。A4 用 StageA/parts.js 和 DE 8 发、1.8 秒、脏血 3 的配置制作 reload.html，导出 reload.mp4 并检查结算与中断。见[试验记录](Technical%20Documentation/StageA/记录.md)。
 
 - 12-23 美术翻新采用[五阶段计划与断点](Technical%20Documentation/美术翻新计划与进度.md)，从完整游戏画面概念稿开始。按表首断点每次只做一个小项，小改无需试玩时可免打包。
 
