@@ -247,10 +247,23 @@ namespace ProjectBlood
             {
                 if (ground.HasTile(cell)) seen.Add(ground.GetSprite(cell).name);
                 if (rows.TryGetValue(cell.y, out var row) && row.HasTile(cell)) seen.Add(row.GetSprite(cell).name);
-                if (seen.Count == 12) break;
+                if (seen.Count >= 12 && Enumerable.Range(0, 6).All(i => seen.Contains(chapter + "Floor" + i) &&
+                    seen.Contains(chapter + "Wall" + i))) break;
             }
             Require(Enumerable.Range(0, 6).All(i => seen.Contains(chapter + "Floor" + i) &&
                 seen.Contains(chapter + "Wall" + i)), chapter + " 实际铺设六种墙和六种地砖");
+            if (chapter == "Clinic" && Global.currentDifficulty == 0)
+            {
+                var bay = map.ClinicRoom;
+                Require(bay && bay.transform.Find("SterileDeck") && map.GetComponentInChildren<DeckParallax>() &&
+                    bay.GetComponentsInChildren<Door>(true).Count(door => door.transform.Find("Seal")) ==
+                    bay.roomGenerateConfig.doorDirections.Count, "首战医疗舱每个出口一组门锁与独立下层甲板");
+                Require(player.GetComponent<ReclaimerPresentation>() &&
+                    player.PlayerAnimator.transform.Find("Reclaimer visual").GetComponent<SpriteRenderer>().sprite.rect.size == new Vector2(32, 32),
+                    "回收员接入原有动画层级");
+            }
+            else if (chapter != "Clinic")
+                Require(!map.ClinicRoom && !map.GetComponentInChildren<DeckParallax>(), "跨章无医疗舱背景残留");
             var floor = ground.GetSprite(center);
             Require(floor && floor.name.StartsWith(chapter) && floor.rect.size == new Vector2(32, 32) &&
                 floor.pixelsPerUnit == 32, chapter + " 地砖尺寸与章节");
@@ -684,6 +697,8 @@ namespace ProjectBlood
 
             phase = "受伤与换弹";
             player.TakeDamage(8, "近战");
+            Require(player.GetComponent<ArmorImpact>() && player.transform.Find("Absorb").GetComponent<SpriteRenderer>().enabled &&
+                !player.transform.Find("Wound").GetComponent<SpriteRenderer>().enabled, "仅扣甲时只显示护板");
             Require(Global.currentHP.Value == hp - 8 && changes == 1 && bank.CurrentBloodAmount == 8, "受伤 8 转脏血 8");
             var gun = player.currentWeapon;
             var clip = gun.GetGunClip();
@@ -813,6 +828,9 @@ namespace ProjectBlood
             player = Player.player1;
             report = CombatReport.Current;
             Require(MapController.instance.floorTilemap.GetSprite(MapController.instance.floorTilemap.WorldToCell(player.transform.position)).name.StartsWith("Clinic"), "读档恢复章节地砖");
+            Require(MapController.instance.ClinicRoom == Global.currentRoom &&
+                Global.currentRoom.transform.Find("SterileDeck") &&
+                MapController.instance.GetComponentsInChildren<DeckParallax>().Length == 1, "首战检查点只重建一套医疗舱");
             Require(GameUI.GUIInstance.GetComponentsInChildren<CombatHud>(true).Single() == hud,
                 "读档重载后复用唯一战斗 HUD");
             Require(report.rooms.Count == 1 && report.rooms[0].cleared && report.spent == 3 &&
@@ -864,6 +882,11 @@ namespace ProjectBlood
                         var warning = shooter.GetComponentInChildren<EnemyStatusIndicator>(true);
                         Require(warning && warning.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.isActiveAndEnabled)
                             && !FindObjectOfType<EnemyBullet>(), "射手显示预警且未提前射击");
+                        var sign = warning.GetComponentsInChildren<TMPro.TMP_Text>().First(t => t.isActiveAndEnabled);
+                        Require(shooter.GetComponent<AGShooterPresentation>() &&
+                            shooter.GetComponent<SpriteRenderer>().sprite.name == "AG_Windup" &&
+                            Vector2.Distance(sign.transform.position, shooter.transform.position) < 2f,
+                            "射手肩架展开，预警跟随射手");
                         Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "Windup");
                         while (!FindObjectOfType<EnemyBullet>())
                         {

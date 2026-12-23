@@ -30,6 +30,22 @@ namespace ProjectBlood
         // 实际开火方向：以限速方式从当前方向平滑转向玩家，子弹沿此方向发射
         protected Vector2 aimDirection;
         private bool aimInitialized = false;
+        [Tooltip("医疗射手攻击预警相对原锚点的抬升，避免遮住枪口与面罩")]
+        [Min(0)] public float warningLift = .71f;
+        private AGShooterPresentation agPresentation;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            // AG is the first-stage score-2 ranged unit. Keep its art override local to that prefab.
+            string prefabObjectName = gameObject.name.Replace("(Clone)", string.Empty).Trim();
+            if (string.Equals(prefabObjectName, "AG", System.StringComparison.Ordinal))
+            {
+                ArmorImpact.AddFootprint(transform);
+                agPresentation = GetComponent<AGShooterPresentation>();
+                if (agPresentation == null) agPresentation = gameObject.AddComponent<AGShooterPresentation>();
+            }
+        }
 
         [Header("=== 音效相关设置 ===")]
         [Tooltip("射击音效列表(随机播放)")] public List<AudioClip> shootSounds = new List<AudioClip>();
@@ -114,8 +130,10 @@ namespace ProjectBlood
                     Room.roomConfig.roomType == RoomType.NormalRoom;
                 Vector2 locked = aimDirection;
                 ShowAttackWindup();
+                agPresentation?.SetWindup(true);
                 yield return new WaitForSeconds(opening ? .6f : .35f);
                 HideAttackWindup();
+                agPresentation?.SetWindup(false);
                 if (opening)
                 {
                     if (!player || !PerformLineOfSightCheck())
@@ -135,6 +153,7 @@ namespace ProjectBlood
                         if (!player) yield break;
                         FireScatterBullets(enemyBullet, locked, scatterBulletCount, scatterAngle, useRandomScatter);
                         PlayShootSound();
+                        agPresentation?.PlayShot();
                     }
                     else FireBullet();
                     yield return new WaitForSeconds(burstInterval);
@@ -162,6 +181,7 @@ namespace ProjectBlood
 
             // 沿限速平滑后的瞄准方向开火（而不是瞬时指向玩家的方向）
             FireScatterBullets(enemyBullet, aimDirection, scatterBulletCount, scatterAngle, useRandomScatter);
+            agPresentation?.PlayShot();
 
             // 播放射击音效
             PlayShootSound();
@@ -181,6 +201,26 @@ namespace ProjectBlood
             if (shootCoroutine != null)
                 StopCoroutine(shootCoroutine);
             base.OnDestroy();
+        }
+
+        protected override void PlayHitFeedback()
+        {
+            if (agPresentation) agPresentation.Hit();
+            else base.PlayHitFeedback();
+        }
+
+        protected override void Death(Vector2 hitDirection)
+        {
+            if (agPresentation != null)
+            {
+                var deathPosition = (Vector2)transform.position;
+                agPresentation.PrepareDeathSprite(DeadBody);
+                base.Death(hitDirection);
+                agPresentation.SpawnDeathPresentation(deathPosition);
+                return;
+            }
+
+            base.Death(hitDirection);
         }
     }
 }

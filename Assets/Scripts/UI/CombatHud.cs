@@ -22,6 +22,8 @@ namespace ProjectBlood
         public TextMeshProUGUI Ammo => ammo;
         public TextMeshProUGUI Blood => blood;
         private WeaponBase weapon;
+        private SpriteRenderer weaponBody;
+        private ReclaimerPresentation sidearm;
         private int current = -1, capacity, rounds = -1, magazine;
         private bool enhanced, loading;
         private float messageUntil, markUntil, healUntil, recovered;
@@ -79,8 +81,15 @@ namespace ProjectBlood
                 weapon = gun;
                 // 仅取枪身节点，避免把子弹或激光点作为缩图。
                 var body = gun.transform.Find("Sprite");
-                thumbnail.sprite = body && body.TryGetComponent<SpriteRenderer>(out var renderer) ? renderer.sprite : null;
-                thumbnail.enabled = thumbnail.sprite != null;
+                weaponBody = body ? body.GetComponent<SpriteRenderer>() : null;
+                sidearm = gun == player.DE ? player.GetComponent<ReclaimerPresentation>() : null;
+            }
+            // 同一把武器也会切换弹匣图像。只在切枪时查找一次节点。
+            var icon = sidearm && sidearm.SidearmSprite ? sidearm.SidearmSprite : weaponBody ? weaponBody.sprite : null;
+            if (switched || thumbnail.sprite != icon)
+            {
+                thumbnail.sprite = icon;
+                thumbnail.enabled = icon != null;
             }
             if (rounds != clip.currentAmmo || magazine != clip.maxAmmo)
             {

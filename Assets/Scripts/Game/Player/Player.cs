@@ -19,6 +19,15 @@ namespace ProjectBlood
         public PlayerBullet playerBullet;
         public WeaponBase currentWeapon; // 当前装备的武器
 
+        [Header("回收员表现")]
+        [Tooltip("人物脚底相对玩家根节点的高度，不改变碰撞")]
+        public float reclaimerFootOffset = -.315f;
+        [Tooltip("翻滚帧中心相对玩家根节点的高度")]
+        public float reclaimerRollCentre = .09f;
+        [Min(0f)] public float reclaimerStepRate = 7f;
+        [Min(0f)] public float reclaimerRollRate = 12f;
+        [Min(.01f)] public float reclaimerImpactDuration = .16f;
+
         private ShieldState shieldState = new ShieldState(); // 护盾状态
         private Vector2 smoothAimDir; // 平滑过渡后的瞄准方向(单位向量)
         private float firstReloadTime; // 首次按下R键的时间
@@ -229,6 +238,7 @@ namespace ProjectBlood
             UpdateSpecialReloadCost();   // 特殊换弹代价按"弹夹未满的其他武器数量"动态计算
             // 护盾一直挂载在玩家对象上,初始化护盾状态,捡到道具后才会激活
             shieldState.Initialize(ShieldSprite, this);
+            ReclaimerPresentation.Attach(this);
         }
 
         public WeaponBase GetWeaponFromName(string weaponName)
@@ -320,7 +330,11 @@ namespace ProjectBlood
 
         void Start()
         {
-            if (!IsMainMenuScene) gameObject.AddComponent<DungeonDepth>();
+            if (!IsMainMenuScene)
+            {
+                gameObject.AddComponent<DungeonDepth>();
+                ArmorImpact.AddFootprint(transform);
+            }
             Global.currentHP.RegisterWithInitValue(currentHP =>
             {
                 // 主菜单不触发死亡：从游戏失败返回主菜单时 currentHP 残留为 0，
@@ -401,8 +415,14 @@ namespace ProjectBlood
                 return;
             }
 
-            FxManager.PlayPlayerHurtFX(transform.Position2D());
-            FxManager.DrawPlayerBlood(transform.Position2D());
+            // 只响应通过免伤检查的实际损失。溢出破甲可同时显示碎片和生命受损。
+            bool wounded = damage > Global.BloodArmor;
+            ArmorImpact.Show(this, Global.BloodArmor, damage);
+            if (wounded)
+            {
+                FxManager.PlayPlayerHurtFX(transform.Position2D());
+                FxManager.DrawPlayerBlood(transform.Position2D());
+            }
             // HP 的同步监听会立即结算死亡，最后一击先入账，再一次性归零。
             float loss = Mathf.Min(Global.currentHP.Value, damage);
             CombatReport.Active?.Hurt(loss, source);
@@ -413,7 +433,7 @@ namespace ProjectBlood
             Global.ApplyHealthLoss(loss);
 
             // 屏幕暗角：受伤叠加 BonusIntensity（在 BaseIntensity 之上短暂增强红屏）
-            VignetteManager.GetOrCreateInstance().NotifyHurt();
+            if (wounded) VignetteManager.GetOrCreateInstance().NotifyHurt();
 
             // 血印：实际受伤事件（在扣血后通知，供受伤触发类模块结算）
             BloodSigilState.NotifyDamageTaken(damage);

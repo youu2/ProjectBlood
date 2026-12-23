@@ -256,16 +256,26 @@ namespace ProjectBlood
         // Generate drops when enemy dies
         public static void GenerateExp(GameObject enemy)
         {
-            DropManager.Instance.Exp.Instantiate()
-                .Position(enemy.Position())
-                .Show();
+            GenerateExp(enemy, null);
+        }
+
+        private static void GenerateExp(GameObject enemy, AGShooterPresentation agPresentation)
+        {
+            var drop = DropManager.Instance.Exp.Instantiate();
+            drop.Position(enemy.Position()).Show();
+            agPresentation?.ApplyDropAppearance(drop);
         }
 
         public static void GenerateCoin(GameObject enemy)
         {
-            DropManager.Instance.Coin.Instantiate()
-                .Position(enemy.Position() + new Vector3(0.5f, 0.5f, 0))  // slight offset for better visibility
-                .Show();
+            GenerateCoin(enemy, null);
+        }
+
+        private static void GenerateCoin(GameObject enemy, AGShooterPresentation agPresentation)
+        {
+            var drop = DropManager.Instance.Coin.Instantiate();
+            drop.Position(enemy.Position() + new Vector3(0.5f, 0.5f, 0)).Show(); // slight offset for better visibility
+            agPresentation?.ApplyDropAppearance(drop);
         }
 
         public static void GenerateDirtyBlood(GameObject enemy)
@@ -288,12 +298,15 @@ namespace ProjectBlood
             if (count <= 0) return;
             float healPerPB = totalLifestealAmount / count;
 
-            GeneratePureBlood(enemy.Position(), count, healPerPB);
+            GeneratePureBlood(enemy.Position(), count, healPerPB, enemy.GetComponentInParent<AGShooterPresentation>());
         }
 
         // 在指定位置生成指定数量的 PB 道具（Boss 转阶段等自定义场景复用，
         // 与武器吸血击杀走完全相同的生成路径，飞射/追踪/吸收表现一致）
         public static void GeneratePureBlood(Vector3 origin, int count, float healPerPB = 1f)
+            => GeneratePureBlood(origin, count, healPerPB, null);
+
+        private static void GeneratePureBlood(Vector3 origin, int count, float healPerPB, AGShooterPresentation source)
         {
             if (DropManager.Instance == null || DropManager.Instance.PureBlood == null) return;
             if (count <= 0) return;
@@ -307,30 +320,37 @@ namespace ProjectBlood
                 if (CombatReport.Active is CombatReport report) report.healingGenerated += healPerPB;
 
                 pb.Show();
+                source?.ApplyDropAppearance(pb);
             }
         }
 
         public static void GenerateShield(GameObject enemy)
         {
-            DropManager.Instance.Shield.Instantiate()
-                .Position(enemy.Position() + new Vector3(0, 0.5f, 0))  // slight offset for better visibility
-                .Show();
+            GenerateShield(enemy, null);
+        }
+
+        private static void GenerateShield(GameObject enemy, AGShooterPresentation agPresentation)
+        {
+            var drop = DropManager.Instance.Shield.Instantiate();
+            drop.Position(enemy.Position() + new Vector3(0, 0.5f, 0)).Show(); // slight offset for better visibility
+            agPresentation?.ApplyDropAppearance(drop);
         }
 
         public static void GenerateDrops(GameObject enemy)
         {
-            GenerateExp(enemy);
+            var agPresentation = enemy != null ? enemy.GetComponent<AGShooterPresentation>() : null;
+            GenerateExp(enemy, agPresentation);
             var rand = Random.Range(0f, 100f);
             if (rand < CoinDropRate.Value * 100)
             {
-                GenerateCoin(enemy);
+                GenerateCoin(enemy, agPresentation);
                 return;
             }
             // 掉落Shield, 5%概率
             rand = Random.Range(0f, 100f);
             if (rand < 5f) // 测试 ///////////////////////////////////////
             {
-                GenerateShield(enemy);
+                GenerateShield(enemy, agPresentation);
                 return;
             }
             // 普通敌人不再掉落 DirtyBlood（袖剑版本：受伤/处决回血清血库，

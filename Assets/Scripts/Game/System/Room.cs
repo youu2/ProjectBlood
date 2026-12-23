@@ -69,16 +69,17 @@ namespace ProjectBlood
         {
             // 每次根据难度分数随机生成敌人
             var enemyCount = waveConfig.Enemy2GenList.Count;
-            // 按照离玩家的距离排序enemyPosList，距离玩家远的敌人优先生成
-            var pos2Gen = enemyPosList
-                .OrderByDescending(pos => (Player.player1.Position2D() - pos.ToVector2()).magnitude)
-                .Take(enemyCount).ToList();
-
-            // 设置所有敌人的位置和房间
+            // 固定入口选用模板中间左右两个刷怪点。常规遭遇保持远端优先、随机分配。
+            bool fixedBay = RunSaveManager.ClinicRun && this == MapController.instance.ClinicRoom;
+            var candidates = fixedBay
+                ? enemyPosList.OrderBy(pos => Mathf.Abs(pos.y - (transform.position.y - 1))).ThenByDescending(pos => pos.x)
+                : enemyPosList.OrderByDescending(pos => (Player.player1.Position2D() - pos.ToVector2()).magnitude);
+            var pos2Gen = candidates.Take(enemyCount).ToList();
+            int slot = 0;
             foreach (GameObject enemy2Gen in waveConfig.Enemy2GenList)
             {
                 enemy2Gen.Show();
-                enemy2Gen.transform.position = pos2Gen.GetAndRemoveRandomItem();
+                enemy2Gen.transform.position = fixedBay ? pos2Gen[slot++] : pos2Gen.GetAndRemoveRandomItem();
                 var enemy = enemy2Gen.GetComponent<IDamageable>();
                 enemy.Room = this;
                 if (enemy != null)
@@ -102,7 +103,9 @@ namespace ProjectBlood
                     if (room && room.roomConfig?.roomType == RoomType.NormalRoom && room.roomState == RoomState.Finished)
                         cleared++;
                 });
-                opening = OpeningEncounter.Plan(Global.currentDifficulty, cleared);
+                opening = RunSaveManager.ClinicRun && this == MapController.instance.ClinicRoom
+                    ? new[] { new[] { 2, 1 } }
+                    : OpeningEncounter.Plan(Global.currentDifficulty, cleared);
                 if (opening != null)
                 {
                     // 只在实际开波时实例化，等候期间不会产生隐藏敌人或提前启动 AI。

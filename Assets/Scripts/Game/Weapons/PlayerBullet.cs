@@ -65,7 +65,12 @@ public class PlayerBullet : MonoBehaviour
             // 命中后的伤害/吸血统一走 DamageResolver 结算（未强化系数 0.7，与历史口径一致）；
             // 无论是否命中（无接口/已死亡）都按池规则回收
             var ctx = new InstantHitContext(0.7f, isEnhanced, weaponType, lifestealPercent);
-            DamageResolver.Apply(collision.collider, damage, ctx);
+            bool applied = DamageResolver.Apply(collision.collider, damage, ctx);
+            if (applied && weaponType == WeaponType.DE && Player.player1)
+            {
+                var visual = Player.player1.GetComponent<ReclaimerPresentation>();
+                if (visual) visual.Impact(collision.contactCount > 0 ? collision.GetContact(0).point : (Vector2)transform.position, isEnhanced);
+            }
         }
 
         Recycle();

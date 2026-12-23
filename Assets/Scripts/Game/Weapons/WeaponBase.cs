@@ -95,7 +95,7 @@ namespace ProjectBlood
             {
                 ApplyLifestealToBullet(bullet.GetComponent<PlayerBullet>()); // 应用吸血功能
 
-                fireFlash.Flash(BulletSpawnPoint.position, shootDir, fireFlashDuration); // 显示枪口火焰特效
+                fireFlash.Flash(BulletSpawnPoint.position, finalDirection, fireFlashDuration); // 与实际散布方向一致
 
                 //镜头震动
                 CameraUtils.ShakeMainCamera(CameraShakeIntensity, CameraShakeDuration);

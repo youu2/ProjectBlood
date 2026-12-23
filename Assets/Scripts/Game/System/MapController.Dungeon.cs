@@ -38,6 +38,11 @@ namespace ProjectBlood
 
         void ReleaseChapterTiles()
         {
+            foreach (var tile in clinicTiles.Values)
+            {
+                Destroy(tile.sprite);
+                Destroy(tile);
+            }
             foreach (var tile in floors) if (tile) Destroy(tile);
             foreach (var tile in walls) if (tile) Destroy(tile);
         }
@@ -71,6 +76,7 @@ namespace ProjectBlood
                 row.SetTile(cell, walls[variant]);
             }
             foreach (var row in wallRows.Values) row.CompressBounds();
+            DressClinic();
             original.enabled = false;
         }
 

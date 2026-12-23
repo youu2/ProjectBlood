@@ -24,7 +24,7 @@ namespace ProjectBlood
     // 局外养成持久化：PlayerPrefs 单 JSON key 存储全部数据
     public static class LegacySaveManager
     {
-        public const string SaveKey = "LegacySaveData_v1";
+        public static string SaveKey => RunSaveManager.ClinicRun ? "Clinic01_LegacySaveData_v1" : "LegacySaveData_v1";
 
 #if UNITY_EDITOR
         private static string smokeJson;

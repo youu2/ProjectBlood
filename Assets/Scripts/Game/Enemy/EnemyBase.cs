@@ -170,12 +170,17 @@ namespace ProjectBlood
             }
         }
 
-        // 敌人受伤（virtual，子类如 Boss 可重写以加入阶段切换等逻辑）
+        // 默认受击反馈，允许独立敌人替换粒子和血迹。
+        protected virtual void PlayHitFeedback()
+        {
+            FxManager.PlayEnemyHurtFX(transform.Position2D());
+            FxManager.DrawEnemyBlood(transform.Position2D(), Room);
+        }
+
         public virtual void TakeDamage(float damage, Vector2 HitDir)
         {
             AudioKitManager.Instance.PlayOneShot("Torch Impact 2", volume: 0.5f);
-            FxManager.PlayEnemyHurtFX(transform.Position2D());
-            FxManager.DrawEnemyBlood(transform.Position2D(), Room);
+            PlayHitFeedback();
             currentHealth -= damage;
             if (currentHealth <= 0f)
             {

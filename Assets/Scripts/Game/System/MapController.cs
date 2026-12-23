@@ -134,12 +134,15 @@ namespace ProjectBlood
             LoadChapterTiles();
             var layout = levelConfig.InitRoom;
 
-            GenerateRoomLayoutBFS(layout);  // 生成房间布局
+            if (FixedClinic) GenerateClinicLayout();
+            else GenerateRoomLayoutBFS(layout);
             GenerateRoomsFromLayout();  // 从布局生成房间
             GenerateCorridors();  // 根据房间布局和门方向生成连接通道
             DrawWallRows();
             ShadowCaster2DGenerator.Generate(wallTilemap);  // 为围墙/掩体/走廊墙生成阴影投影
 
+            if (FixedClinic)
+                Player.player1.transform.position = ClinicRoom.transform.position + Vector3.down * 11;
             Room.FindRoom();
 
             // 关卡检查点：新关卡生成完成后存档（过传送门进入下一关 / 新游戏开局都会经过这里）
@@ -282,6 +285,7 @@ namespace ProjectBlood
             var roomConfig = roomGenerateConfig.roomNode.roomType switch
             {
                 RoomType.InitRoom => RoomConfig.InitRoom,
+                RoomType.NormalRoom when FixedClinic && gridX == 0 && gridY == 1 => RoomConfig.normalRoomConfigList[4],
                 RoomType.NormalRoom => RoomConfig.normalRoomConfigList.GetRandomItem(),
                 RoomType.ChestRoom => RoomConfig.ChestRoom,
                 RoomType.ShopRoom => RoomConfig.ShopRoom,
@@ -733,6 +737,8 @@ namespace ProjectBlood
             // 7. 玩家位置（存档记录的是 grid 格坐标，转世界坐标放中心）
             Player.player1.transform.position = new Vector3(data.playerGridX + 0.5f, data.playerGridY + 0.5f, 0);
             Global.currentRoom = FindRoomAtWorldPos(Player.player1.transform.position);
+            // 固定入口的首个检查点在南侧走廊，尚未触发首战房。
+            if (FixedClinic && !Global.currentRoom) Global.currentRoom = RoomGrid[0, 0];
 
             Room.FindRoom();
         }
