@@ -1,0 +1,55 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>A2b · 战斗色与章节色</title><link rel="stylesheet" href="plates.css">
+<style>
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.scene{height:186px;display:grid;grid-template-columns:277px 1fr;align-items:center;padding:15px 22px;position:relative}
+.scene:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#132a3011 0 2px,transparent 2px 100px),linear-gradient(transparent 53%,#17252822 53% 54%,transparent 54%)}
+.scene>*{position:relative}
+.light{background:linear-gradient(150deg,#c7e0d8,#8daab4)}
+.dark{background:linear-gradient(150deg,#19393f,#0b1422)}
+.gray{filter:grayscale(1)}
+.tab{font-size:16px;display:flex;justify-content:space-between;padding:15px 0 10px}
+.vital{width:242px;background:var(--ink);padding:9px 12px 10px;color:var(--acid);font-size:16px}
+.vital b{float:right;color:#54ebeb}
+.hp{display:flex;gap:2px;margin-top:7px;height:10px;background:#3b4951}
+.hp i{width:49%;background:var(--acid)}.hp i+i{width:29.4%;background:repeating-linear-gradient(-60deg,#54ebeb 0 6px,#158089 6px 8px)}
+.hud{margin-top:4px;height:86px}
+.key{display:grid;grid-template-columns:repeat(5,1fr);margin-top:14px}
+.key span{display:block;text-align:center;font-size:16px}
+.key svg{height:40px;margin-bottom:6px}
+.family{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:18px 0}
+.swatches{display:flex;align-items:center;gap:4px;border-top:2px solid;padding-top:14px}
+.swatches span{margin-right:auto}.swatches i{width:54px;height:26px}
+</style><main></main><script src="parts.js"></script><script>
+const ink=C.ink, white=C.focus;
+const warning=path('M9 0H23V20H20V23H12V20H9ZM10 24H22V34H10Z',ink)
+ +box(12,3,8,14,C.warn)+box(14,17,4,4,C.warn)+box(13,26,6,5,C.warn);
+const orb=path('M10 3H22V6H27V11H30V23H27V28H22V31H10V28H5V23H2V11H5V6H10Z',ink)
+ +path('M11 5H21V8H25V12H28V22H25V26H21V29H11V26H7V22H4V12H7V8H11Z',C.bullet)
+ +path('M12 10H20V13H23V21H20V24H12V21H9V13H12Z','white');
+const xp=path('M16 0L29 16L16 34L3 16Z',ink)+path('M16 4L26 16L16 30L6 16Z',C.xp)+path('M16 4L26 16L16 30Z','#299b3e')+path('M16 6L9 16H16Z',white);
+const bag=box(11,0,10,6,ink)+box(4,4,24,25,ink)+box(7,7,18,19,white)+box(9,9,14,15,C.red)
+ +box(14,11,4,11,white)+box(11,15,10,4,white)+box(8,29,5,4,ink)+box(19,29,5,4,ink);
+const focus=[0,90,180,270].map(a=>`<g transform="rotate(${a} 16 17)">`+path('M0 1H12V8H7V13H0Z',ink)+path('M2 3H10V6H5V11H2Z',white)+'</g>').join('');
+const signs=[warning,orb,xp,bag,focus], names=['前摇','敌弹','经验','纯血','交互'];
+function scene(light,gray){
+  return `<div class="scene ${light?'light':'dark'} ${gray?'gray':''}"><div>
+    <div class="vital">生命 15/15<b>血甲 09/15</b><div class="hp"><i></i><i></i></div></div>
+    ${panel(1)}</div>
+    <div>${svg(270,134,
+      at(5,10,warning)+at(64,31,orb)+at(118,51,orb)+at(172,71,orb)
+      +at(18,87,xp)+at(65,96,bag)+at(218,7,focus)
+      +path('M216 109H227V105H239V112H256V122H248V127H222V121H212Z M199 116H206V121H199Z M255 98H260V103H255Z','#713947'))}</div></div>`;
+}
+function family(label,cols){
+  return '<div class="swatches"><span>'+label+'</span>'+cols.map(c=>'<i style="background:'+c+'"></i>').join('')+'</div>';
+}
+document.querySelector('main').innerHTML=mast('A2.2','战斗色与章节色','同一状态　/　上排原色　下排灰度')+
+ '<div class="tab"><span>01　明舱　/　冷灰树脂</span><span style="width:49.8%">02　暗舱　/　石墨背板</span></div>'+
+ '<div class="grid">'+scene(true,false)+scene(false,false)+scene(true,true)+scene(false,true)+'</div>'+
+ '<div class="key">'+signs.map((s,i)=>'<span>'+svg(32,34,s)+names[i]+'　'+[C.warn,C.bullet,C.xp,C.red,C.focus][i]+'</span>').join('')+'</div>'+
+ '<div class="family">'+family('医疗舱',['#e0e6dc','#8daab4','#86edca','#713947'])+
+ family('动力舱',['#152947','#536473','#b7c5c4','#c47540'])+
+ family('反应堆',['#18162d','#313147','#675777','#557bca'])+'</div>'+
+ '<footer><span>识别顺序　/　看外轮廓，再看填充。敌弹是圆形白芯，血迹贴地，强化匣有连桥。</span><span>共用玩法色　05</span></footer>';
+</script></html>
