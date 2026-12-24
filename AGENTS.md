@@ -83,9 +83,8 @@
 
 ## 当前进度（2026-12-24 更新）
 
-- 12-24 B8a/b 医疗舱纵墙、屏幕正面、NU 粉白品牌和导视已接入。隔离 Play 229 项通过。下一项 B8c/d。
+- 12-24 B8a–B8d 已实装。NU 粉白标识、纵墙与广告正面见 5e52075。三章 GateH/V、Room 双扇，MapController 调 Gate Slide Seconds。隔离 Play 常规 264 项、-Clinic 77 项，见[当前断点](Technical%20Documentation/美术翻新计划与进度.md#当前断点)。门声与真人混战待验。下次 C1a。
 
-- 12-24 已将医疗舱零卡粉白品牌、围墙规格与各关房门要求写入[美术规范](Technical%20Documentation/美术规范.md)。仅文档。下次美术迭代先做 B8a 纵墙叠放和显示器正面，再做 B8b 医疗舱品牌、B8c 各关分朝向门图、B8d 战斗房双扇开合，之后接 C1a。详见[当前断点](Technical%20Documentation/美术翻新计划与进度.md#当前断点)。
 
 - 12-23 美术 B1a 至 B7c 已在 1-1 实装。Clinic01.cmd 独立存档，新游戏向北进入固定四门房。直接启动 exe 保留随机布局。隔离 Play 见 Logs/Clinic5.log，战斗回归 219 项通过。游戏基线为 `c6b42fc`。
 

@@ -231,6 +231,93 @@ namespace ProjectBlood
                 UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
         }
 
+        static void GateShot(Vector3 position, string name)
+        {
+            var camera = Camera.main;
+            var saved = camera.transform.position;
+            camera.transform.position = new Vector3(position.x, position.y, saved.z);
+            Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "Gate" + name);
+            camera.transform.position = saved;
+        }
+
+        // -pbCombatSmoke -pbClinic 用固定入口的隔离检查点，四次真实触发同一间房。
+        static IEnumerable CheckFourDoors(RunSaveData checkpoint)
+        {
+            Time.captureDeltaTime = 1f / 60;
+            foreach (var direction in new[] { Vector3.down, Vector3.right, Vector3.up, Vector3.left })
+            {
+                var player = Player.player1;
+                var bay = MapController.instance.ClinicRoom;
+                var gates = bay.GetComponentsInChildren<SlidingGate>();
+                var blocks = bay.GetComponentsInChildren<Door>(true);
+                var center = bay.transform.position;
+                var entry = center + direction * 9;
+                var view = center + direction * 6;
+                string side = direction == Vector3.down ? "S" : direction == Vector3.up ? "N" :
+                    direction == Vector3.left ? "W" : "E";
+                phase = "B8 " + side;
+                Require(gates.Length == 4 && gates.Count(g => g.Vertical) == 2 && blocks.Length == 12 &&
+                    gates.All(g => g.Closure == 0) && blocks.All(b => !b.isActiveAndEnabled), phase + " 四门初始全开");
+                GateShot(view, side + "Open");
+                player.transform.position = entry - direction * 1.1f;
+                Physics2D.SyncTransforms();
+                while (bay.roomState != Room.RoomState.Battle) yield return null;
+                var skills = player.GetComponent<SkillManager>();
+                skills.SetFacingDirection(direction);
+                Require(skills.TryUseSkillByName("翻滚"), phase + " 入战立即向外翻滚");
+                while (gates[0].Closure < .45f) yield return null;
+                Debug.Log($"[PB] B8 {side} travel={gates[0].Closure} casters={blocks.Count(b => b.transform.Find("DoorShadow"))} active={blocks.Count(b => b.isActiveAndEnabled)}");
+                Require(gates.All(g => g.Closure > .4f && g.Closure < .65f &&
+                    g.transform.Find("First").GetComponent<SpriteRenderer>().sprite &&
+                    g.transform.Find("Second").GetComponent<SpriteRenderer>().sprite) &&
+                    blocks.All(b => b.isActiveAndEnabled && b.transform.Find("DoorShadow") &&
+                        b.GetComponent<BoxCollider2D>().size == Vector2.one), phase + " 四门半闭、逐格阻挡和投影");
+                GateShot(view, side + "Closing");
+                while (gates[0].Closure < 1 || bay.GetEnemies().Count == 0 || skills.GetSkillByName("翻滚").IsRunning)
+                    yield return null;
+                foreach (var enemy in bay.GetEnemies().Cast<EnemyBase>()) enemy.enabled = false;
+                Require(gates.All(g => g.Closure == 1) && Vector3.Dot(player.transform.position - center, direction) < 8.5f &&
+                    Physics2D.Linecast(entry - direction, entry + direction, LayerMask.GetMask("Wall")).collider,
+                    phase + " 翻滚未越过封锁线");
+                GateShot(view, side + "Closed");
+                if (direction == Vector3.down)
+                {
+                    player.transform.position = center + Vector3.left * 2;
+                    FxManager.SpawnBattleTraces(bay);
+                    Global.GeneratePureBlood(center + Vector3.up * 2, 2);
+                    foreach (bool dark in new[] { false, true })
+                    {
+                        DarkLevelController.RestoreFromSave(dark);
+                        float until = Time.unscaledTime + .8f;
+                        while (Time.unscaledTime < until) yield return null;
+                        var cam = Camera.main;
+                        var old = cam.transform.position;
+                        cam.transform.position = center + new Vector3(0, 1, old.z);
+                        CheckThreatBloom(player, dark);
+                        cam.transform.position = old;
+                        yield return null;
+                    }
+                    DarkLevelController.RestoreFromSave(false);
+                }
+                foreach (var enemy in bay.GetEnemies().ToArray()) enemy.TakeDamage(1000, Vector2.up);
+                while (gates[0].Closure > .55f) yield return null;
+                Require(bay.roomState == Room.RoomState.Finished && gates.All(g => g.Closure > .35f && g.Closure < .6f),
+                    phase + " 清房半开");
+                GateShot(view, side + "Opening");
+                while (gates[0].Closure > 0) yield return null;
+                Physics2D.SyncTransforms();
+                Require(blocks.All(b => !b.gameObject.activeSelf) &&
+                    !Physics2D.Linecast(entry - direction, entry + direction, LayerMask.GetMask("Wall")).collider,
+                    phase + " 全开后撤销阻挡与投影");
+                GateShot(view, side + "Clear");
+                if (direction == Vector3.left) break;
+                RunSaveService.PendingRestore = checkpoint;
+                GameUI.ShowLoadingPage("InGame");
+                while (GameUI.IsLoadingPageActive || !Player.player1 || player == Player.player1 ||
+                    !Global.currentRoom || Global.IsGamePaused) yield return null;
+            }
+        }
+
         private static IEnumerable CheckDungeon(Player player, string chapter)
         {
             phase = chapter + " 地牢";
@@ -244,6 +331,15 @@ namespace ProjectBlood
             Vector3Int center = walls.WorldToCell(start.transform.position);
             Vector3Int low = center + new Vector3Int(-6, -9, 0);
             Vector3Int high = low + Vector3Int.up * 18;
+            foreach (var room in FindObjectsOfType<Room>().Where(r => r.roomConfig != null))
+            {
+                var gates = room.GetComponentsInChildren<SlidingGate>();
+                Require(gates.Length == room.roomGenerateConfig.doorDirections.Count &&
+                    gates.All(g => g.Closure == 0 && g.transform.Find("Frame").GetComponent<SpriteRenderer>().sprite.texture.name ==
+                        chapter + (g.Vertical ? "GateV" : "GateH")) &&
+                    room.GetComponentsInChildren<Door>(true).All(b => !b.gameObject.activeSelf),
+                    $"B8 {chapter} {room.roomConfig.roomType} 门框、朝向与初始通行");
+            }
             var seen = new System.Collections.Generic.HashSet<string>();
             foreach (var cell in ground.cellBounds.allPositionsWithin)
             {
@@ -258,7 +354,7 @@ namespace ProjectBlood
             {
                 var bay = map.ClinicRoom;
                 Require(bay && bay.transform.Find("SterileDeck") && map.GetComponentInChildren<DeckParallax>() &&
-                    bay.GetComponentsInChildren<Door>(true).Count(door => door.transform.Find("Seal")) ==
+                    bay.GetComponentsInChildren<SlidingGate>().Length ==
                     bay.roomGenerateConfig.doorDirections.Count, "首战医疗舱每个出口一组门锁与独立下层甲板");
                 Require(player.GetComponent<ReclaimerPresentation>() &&
                     player.PlayerAnimator.transform.Find("Reclaimer visual").GetComponent<SpriteRenderer>().sprite.rect.size == new Vector2(32, 32),
@@ -664,8 +760,13 @@ namespace ProjectBlood
             while (SceneManager.GetActiveScene().name != "InGame" || !Player.player1 || !Global.currentRoom ||
                    Global.IsGamePaused || !Player.player1.currentWeapon) yield return null;
             var player = Player.player1;
-            Require(Global.currentDifficulty == 0 && RunSaveService.TryLoad(out var checkpoint) &&
+            Require(RunSaveService.TryLoad(out var checkpoint) && Global.currentDifficulty == 0 &&
                 checkpoint.rooms.Count > 0, "第一关自动存档");
+            if (RunSaveManager.ClinicRun)
+            {
+                foreach (var step in CheckFourDoors(checkpoint)) yield return step;
+                yield break;
+            }
             foreach (var step in CheckBloodArmor()) yield return step;
             foreach (var step in CheckDungeon(player, "Clinic")) yield return step;
             var room = FindObjectsOfType<Room>().Where(r => r.roomConfig?.roomType == RoomType.NormalRoom)
@@ -833,6 +934,8 @@ namespace ProjectBlood
             Require(MapController.instance.ClinicRoom == Global.currentRoom &&
                 Global.currentRoom.transform.Find("SterileDeck") &&
                 MapController.instance.GetComponentsInChildren<DeckParallax>().Length == 1, "首战检查点只重建一套医疗舱");
+            Require(Global.currentRoom.GetComponentsInChildren<SlidingGate>().All(g => g.Closure == 0) &&
+                !Global.currentRoom.GetComponentInChildren<Door>(), "B8 已清检查点重返畅通");
             Require(GameUI.GUIInstance.GetComponentsInChildren<CombatHud>(true).Single() == hud,
                 "读档重载后复用唯一战斗 HUD");
             Require(report.rooms.Count == 1 && report.rooms[0].cleared && report.spent == 3 &&
@@ -840,23 +943,6 @@ namespace ProjectBlood
             Require(!player.currentWeapon.IsBulletEnhanced && player.currentWeapon.GetGunClip().currentAmmo == 7,
                 "读档不赠送强化或弹药");
             Require(!JsonUtility.FromJson<WeaponSaveEntry>("{\"currentAmmo\":4}").unenhanced, "老存档默认强化兼容");
-            // 在已清检查点使用同一机位、同一组预警和弹丸比较灯光；正式首关不掷暗房。
-            var camera = Camera.main;
-            var savedCamera = camera.transform.position;
-            var savedPlayer = player.transform.position;
-            player.transform.position = Global.currentRoom.transform.position + Vector3.left * 2;
-            foreach (bool dark in new[] { false, true })
-            {
-                DarkLevelController.RestoreFromSave(dark);
-                float end = Time.unscaledTime + .8f;
-                while (Time.unscaledTime < end) yield return null;
-                camera.transform.position = Global.currentRoom.transform.position + new Vector3(0, 1, savedCamera.z);
-                CheckThreatBloom(player, dark);
-            }
-            DarkLevelController.RestoreFromSave(false);
-            camera.transform.position = savedCamera;
-            player.transform.position = savedPlayer;
-            yield return null;
             var rest = FindObjectsOfType<Room>().Where(r => r.roomConfig?.roomType == RoomType.NormalRoom &&
                 r.roomState != Room.RoomState.Finished).OrderBy(r => r.transform.position.x).ToArray();
             Require(rest.Length == 2, "第一关还剩两个普通房");
@@ -872,6 +958,8 @@ namespace ProjectBlood
                 while (next.roomState == Room.RoomState.Battle)
                 {
                     var group = next.GetEnemies().Cast<EnemyBase>().ToArray();
+                    if (waves > 0) Require(next.GetComponentsInChildren<SlidingGate>().All(g => g.Closure == 1) && next.GetComponentInChildren<Door>(),
+                        "B8 下一波封门未解除");
                     waves++;
                     total += WaveScore(group);
                     foreach (var enemy in group) enemy.enabled = false;
@@ -981,6 +1069,41 @@ namespace ProjectBlood
                 while (Time.unscaledTime < until) yield return null;
                 foreach (var step in CheckDungeon(player, index == 3 ? "Foundry" : "Reactor")) yield return step;
                 if (index != 3) CheckThreatBloom(player, index == 8);
+                yield return null;
+                foreach (var safe in FindObjectsOfType<Room>().Where(r =>
+                    r.roomConfig?.roomType == RoomType.ShopRoom || r.roomConfig?.roomType == RoomType.ChestRoom))
+                {
+                    player.transform.position = safe.transform.position + Vector3.down * 4;
+                    Physics2D.SyncTransforms();
+                    while (Global.currentRoom != safe) yield return null;
+                    Require(safe.roomState == Room.RoomState.Idle && !safe.GetComponentInChildren<Door>(),
+                        $"B8 {safe.roomConfig.roomType} 入场畅通");
+                }
+                var bossRoom = FindObjectsOfType<Room>().Single(r => r.roomConfig?.roomType == RoomType.BossRoom);
+                var bossGates = bossRoom.GetComponentsInChildren<SlidingGate>();
+                player.transform.position = bossRoom.transform.position + Vector3.down * 6;
+                Physics2D.SyncTransforms();
+                while (Global.currentRoom != bossRoom) yield return null;
+                GateShot(bossGates[0].transform.position, "Chapter" + index);
+                if (index != 8)
+                {
+                    Require(bossRoom.roomState == Room.RoomState.Idle && !bossRoom.GetComponentInChildren<Door>(),
+                        "B8 空 Boss 房不封门");
+                }
+                else
+                {
+                    Require(Global.IsGamePaused && Time.timeScale == 0 && bossRoom.roomState == Room.RoomState.Battle,
+                        "B8 Boss 登场暂停");
+                    while (bossGates.Any(g => g.Closure < 1)) yield return null;
+                    Require(Global.IsGamePaused && bossRoom.GetComponentInChildren<Door>(), "B8 暂停期间门扇到位");
+                    while (Global.IsGamePaused) yield return null;
+                    Require(bossGates.All(g => g.Closure == 1), "B8 恢复战斗保持关闭");
+                    var boss = bossRoom.GetEnemies().OfType<BossBase>().Single();
+                    boss.TakeDamage(100000, Vector2.up);
+                    while (bossRoom.roomState != Room.RoomState.Finished || bossGates.Any(g => g.Closure > 0))
+                        yield return null;
+                    Require(!bossRoom.GetComponentInChildren<Door>(), "B8 Boss 击杀后开门");
+                }
             }
             phase = "过量伤害";
             Global.Level.Value = 3;

@@ -8,17 +8,22 @@ namespace ProjectBlood
     {
         [SerializeField, Range(0f, 1f)] float coveredWallAlpha = .27f;
 
+        [SerializeField, Range(.15f, .8f)] float gateSlideSeconds = .36f;
+        SlidingGate.Art horizontalGate, verticalGate;
+
         readonly Tile[] floors = new Tile[6];
         readonly Tile[] walls = new Tile[6];
         readonly Dictionary<int, Tilemap> wallRows = new Dictionary<int, Tilemap>();
         HashSet<Vector3Int> faded = new HashSet<Vector3Int>();
         HashSet<Vector3Int> covered = new HashSet<Vector3Int>();
 
-        // 一关只加载本章的十二张图。读档时必须在恢复难度之后调用。
+        // 一关只加载本章的墙、地板与两套门。读档时必须在恢复难度之后调用。
         void LoadChapterTiles()
         {
             string chapter = Global.currentDifficulty < 3 ? "Clinic" :
                 Global.currentDifficulty < 6 ? "Foundry" : "Reactor";
+            horizontalGate = new SlidingGate.Art(chapter, false);
+            verticalGate = new SlidingGate.Art(chapter, true);
             for (int i = 0; i < floors.Length; i++)
             {
                 floors[i] = CreateTile(chapter + "Floor" + i);
@@ -38,6 +43,8 @@ namespace ProjectBlood
 
         void ReleaseChapterTiles()
         {
+            horizontalGate?.Release();
+            verticalGate?.Release();
             foreach (var tile in clinicTiles.Values)
             {
                 Destroy(tile.sprite);
@@ -77,6 +84,10 @@ namespace ProjectBlood
             }
             foreach (var row in wallRows.Values) row.CompressBounds();
             DressClinic();
+            RoomGrid.ForEach((x, y, room) =>
+            {
+                if (room) room.BuildGates(horizontalGate, verticalGate, original.sharedMaterial, gateSlideSeconds, coveredWallAlpha);
+            });
             original.enabled = false;
         }
 

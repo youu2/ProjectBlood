@@ -11,6 +11,7 @@ namespace ProjectBlood
         // 定义事件:每次当玩家进入房间时触发
         public static event Action<Room> OnPlayerEnteredRoom;
         private List<Vector3> enemyPosList = new List<Vector3>();
+        readonly List<SlidingGate> gates = new List<SlidingGate>();
         private List<Door> doorList = new List<Door>();
         public RoomConfig roomConfig { get; private set; }
         private HashSet<IDamageable> enemySet = new HashSet<IDamageable>();
@@ -182,8 +183,7 @@ namespace ProjectBlood
 
             roomState = RoomState.Finished;
             CombatReport.Active?.ClearRoom();
-            AudioKitManager.Instance.PlayOneShot("DoorOpeningSfx");
-            foreach (var door in doorList) door.Hide();
+            SetGates(false);
             RunSaveService.SaveNow();
         }
 
@@ -283,17 +283,7 @@ namespace ProjectBlood
 
                     PrepareEncounter();
 
-                    if (doorList != null)
-                    {
-                        foreach (var door in doorList)
-                        {
-                            if (door != null)
-                            {
-                                door.Show();
-                            }
-                        }
-                    }
-                    AudioKitManager.Instance.PlayOneShot("DoorClosingSfx");
+                    SetGates(true);
                 }
             }
             else if (roomConfig.roomType == RoomType.BossRoom)
@@ -306,17 +296,7 @@ namespace ProjectBlood
                         roomState = RoomState.Battle;
                         GameUI.PlayBossShow();  // 播放 Boss 出场动画并暂停时间
 
-                        if (doorList != null)
-                        {
-                            foreach (var door in doorList)
-                            {
-                                if (door != null)
-                                {
-                                    door.Show();
-                                }
-                            }
-                        }
-                        AudioKitManager.Instance.PlayOneShot("DoorClosingSfx");
+                        SetGates(true);
                     }
                     else
                     {
@@ -341,6 +321,25 @@ namespace ProjectBlood
             {
                 RunSaveService.SaveNow();
             }
+        }
+
+        internal void BuildGates(SlidingGate.Art horizontal, SlidingGate.Art vertical, Material material,
+            float seconds, float coveredAlpha)
+        {
+            foreach (var group in doorList.GroupBy(d => d.direction))
+            {
+                bool side = group.Key == MapController.Direction.Left || group.Key == MapController.Direction.Right;
+                var gate = new GameObject("Gate " + group.Key).AddComponent<SlidingGate>();
+                gate.transform.SetParent(transform, false);
+                gate.Initialize(group.ToArray(), side ? vertical : horizontal, material, seconds, coveredAlpha);
+                gates.Add(gate);
+            }
+        }
+
+        void SetGates(bool closed)
+        {
+            foreach (var gate in gates) gate.SetClosed(closed);
+            AudioKitManager.Instance.PlayOneShot(closed ? "DoorClosingSfx" : "DoorOpeningSfx");
         }
 
         public void AddDoor(Door door)

@@ -119,23 +119,6 @@ namespace ProjectBlood
                     if (index == 1 || index == 5 || index == 30 || index == 17 || index == 38) Glow(point);
                 }
             }
-            // 三块实体门仍分别阻挡角色和光线，门锁图仅随中间门激活。
-            foreach (var door in ClinicRoom.GetComponentsInChildren<Door>(true))
-            {
-                var sr = door.GetComponent<SpriteRenderer>();
-                var diff = door.transform.position - center;
-                bool vertical = Mathf.Abs(diff.x) > Mathf.Abs(diff.y);
-                sr.enabled = false;
-                if (Mathf.Abs(vertical ? diff.y : diff.x) > .1f) continue;
-                var threshold = Plate("Threshold", door.transform.position, -89, ClinicRoom.transform);
-                var seal = Plate("Seal", door.transform.position, -10, door.transform);
-                float angle = vertical ? (diff.x > 0 ? -90 : 90) : (diff.y > 0 ? 0 : 180);
-                threshold.transform.rotation = Quaternion.Euler(0, 0, angle);
-                seal.transform.rotation = threshold.transform.rotation;
-                // 出生通道的引导箭头指向首战室，其余通道朝向各自出口。
-                if (Vector3.Dot(diff, center - RoomGrid[0, 0].transform.position) < 0)
-                    threshold.transform.Rotate(0, 0, 180);
-            }
         }
     }
 }
