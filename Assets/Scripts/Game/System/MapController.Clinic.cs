@@ -63,7 +63,7 @@ namespace ProjectBlood
             void Glow(Vector3 point)
             {
                 var pool = Plate("LightPool", point + Vector3.down * .8f, -91, pools);
-                pool.color = new Color(1, 1, 1, panelLight);
+                pool.color = new Color(1, .84f, .9f, panelLight * .55f);
             }
 
             SpriteRenderer Plate(string key, Vector3 position, int order, Transform parent)
@@ -92,7 +92,9 @@ namespace ProjectBlood
                 var point = wallTilemap.CellToWorld(cell) + Vector3.right * .5f;
                 int index = 14 + (x * 3 + y) % 7;
                 bool side = x == 0 || x == 18;
-                if (side && y > 0 && y < 18) index = 21 + (y % 4);
+                // 纵段使用贯通的管槽，下面一行的顶面压住本格正面。端头保留设备面板。
+                if (y > 0 && y < 18 && wallTilemap.HasTile(cell + Vector3Int.down))
+                    index = 21 + (y % 4);
                 if ((y == 7 || y == 11) && side) index = 25;
                 if ((x == 7 || x == 11) && (y == 0 || y == 18)) index = 17;
                 if (y == 18 && x >= 1 && x <= 7) index = (continuous ? 35 : 0) + x - 1;

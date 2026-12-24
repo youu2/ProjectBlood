@@ -127,7 +127,9 @@ namespace ProjectBlood
             var line = thread.transform.Find("Left").GetComponent<SpriteRenderer>();
             Require((line.sharedMaterial.name == "DarkThread") == dark, "缝针划线亮度匹配关卡");
             thread.Lock(a, b, .38f, .4f);
-            if (dark)
+            if (Global.currentDifficulty == 0)
+                Capture(GameUI.GUIInstance.GetComponent<Canvas>(), dark ? "ClinicBattleDark" : "ClinicBattle");
+            else if (dark)
             {
                 var boss = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Enemy/TitanBoss1.prefab"));
                 boss.transform.position = player.transform.position + Vector3.left * 4;
@@ -838,6 +840,23 @@ namespace ProjectBlood
             Require(!player.currentWeapon.IsBulletEnhanced && player.currentWeapon.GetGunClip().currentAmmo == 7,
                 "读档不赠送强化或弹药");
             Require(!JsonUtility.FromJson<WeaponSaveEntry>("{\"currentAmmo\":4}").unenhanced, "老存档默认强化兼容");
+            // 在已清检查点使用同一机位、同一组预警和弹丸比较灯光；正式首关不掷暗房。
+            var camera = Camera.main;
+            var savedCamera = camera.transform.position;
+            var savedPlayer = player.transform.position;
+            player.transform.position = Global.currentRoom.transform.position + Vector3.left * 2;
+            foreach (bool dark in new[] { false, true })
+            {
+                DarkLevelController.RestoreFromSave(dark);
+                float end = Time.unscaledTime + .8f;
+                while (Time.unscaledTime < end) yield return null;
+                camera.transform.position = Global.currentRoom.transform.position + new Vector3(0, 1, savedCamera.z);
+                CheckThreatBloom(player, dark);
+            }
+            DarkLevelController.RestoreFromSave(false);
+            camera.transform.position = savedCamera;
+            player.transform.position = savedPlayer;
+            yield return null;
             var rest = FindObjectsOfType<Room>().Where(r => r.roomConfig?.roomType == RoomType.NormalRoom &&
                 r.roomState != Room.RoomState.Finished).OrderBy(r => r.transform.position.x).ToArray();
             Require(rest.Length == 2, "第一关还剩两个普通房");
