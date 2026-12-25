@@ -48,24 +48,26 @@ const font = {
     0:'6999996', 1:'2622227', 2:'691248f', 3:'e11611e', 4:'1359f11', 5:'f88e11e', 6:'688e996',
     7:'f112244', 8:'6996996', 9:'6997116'
 }
-function text(x, y, word, color, size=2, italic=false, height=size) {
+function text(x, y, word, color, size=2, italic=false, height=7*size) {
     // 小号喷字下压平拼缝，防止横笔和砖缝连成一条。
-    if (size<=3) rect(x-1,y-2,word.length*5*size-size+2,height*7+4,'b6b7bc')
+    if (size<=3) rect(x-1,y-2,word.length*5*size-size+2,height+4,'b6b7bc')
     for (const letter of word) {
-        for (let j=0; j<height*7; j++) {
-            const row = parseInt(font[letter][Math.floor(j/height)], 16)
-            const bias = italic ? Math.floor((size*7-j*size/height)/5) : 0
+        for (let j=0; j<height; j++) {
+            const row = parseInt(font[letter][Math.floor((j+0.5)*7/height)], 16)
+            const bias = italic ? Math.floor((size*7-j*size*7/height)/5) : 0
             for (let k=0; k<4; k++) if (row & (8>>k)) rect(x+k*size+bias, y+j, size, 1, color)
         }
         x += size*5
     }
 }
-function nu(cx, cy, size, color) {
+function nu(cx, cy, size, color, height=7*size) {
     const rows = ['11000110110011','11100110110011','11110110110011','11011110110011',
         '11001110110011','11000110111111','11000110011110']
-    rows.forEach((row,y) => [...row].forEach((v,x) => {
-        if (v==='1') rect(cx+(x-7)*size, cy+Math.floor((y-3.5)*size), size, size, color)
-    }))
+    for(let j=0;j<7;j++) {
+        const top=Math.round(j*height/7), bottom=Math.round((j+1)*height/7)
+        for(let i=0;i<14;i++) if(rows[j][i]==='1')
+            rect(cx+(i-7)*size,cy-Math.ceil(height/2)+top,size,bottom-top,color)
+    }
 }
 function cross(x,y,s,c) {
     rect(x-s*3,y-s,6*s,2*s,c)
@@ -130,19 +132,19 @@ function bay(seed,size=608) {
 
 // 从所选角向内画分区线和检修槽。水平、竖直两臂独立，给三格宽的门留出断口。
 function trim(corners,across,down,grilles,color=rose) {
-    const end=width/2-52
+    const end=width/2-52, inset=58 // 与第三排嵌砖之间留两像素
     for(const corner of corners) {
         const right=corner==='B'||corner==='C', bottom=corner==='C'||corner==='D'
         function mark(x,y,w,h,c) {
             rect(right?width-x-w:x,bottom?width-y-h:y,w,h,c)
         }
         if(across) {
-            mark(61,61,across===1?end-61:84,4,color)
-            if(across===1) mark(end-4,65,4,18,color)
+            mark(inset,inset,across===1?end-inset:84,4,color)
+            if(across===1) mark(end-4,inset+4,4,18,color)
         }
         if(down) {
-            mark(61,61,4,down===1?end-61:84,color)
-            if(down===1) mark(65,end-4,18,4,color)
+            mark(inset,inset,4,down===1?end-inset:84,color)
+            if(down===1) mark(inset+4,end-4,18,4,color)
         }
         for(let i=48;i<end;i+=6) {
             if(grilles.includes('V')) {
@@ -157,20 +159,45 @@ function trim(corners,across,down,grilles,color=rose) {
     }
 }
 
-// 切角铭牌。上、下两排避开普通房内墙向上伸出的半格。
-function plate(corners,symbol) {
+// 嵌砖按左上角的格坐标替换两块或四块地砖，右、下边沿用相邻砖的拼缝。
+const cell=32
+function inlay(column,row,rows) {
+    const left=column*cell, top=row*cell, w=2*cell, h=rows*cell
+    rect(left,top,w,h,'969aa4')
+    rect(left+1,top+1,w-1,h-1,'a7aab4')
+    for(let j=1;j<h;j++) {
+        const cut=Math.max(0,5-Math.min(j,h-j))
+        rect(left+1+cut,top+j,w-1-2*cut,1,'bebec3')
+    }
+    rect(left+5,top+1,w-9,1,chalk)
+}
+function medicalTile(column,row,color=milk) {
+    inlay(column,row,2)
+    cross((column+1)*cell,(row+1)*cell,8,color)
+}
+
+// 横牌可整砖嵌入，也可在 2×2 格中心跨缝放置，上下各留半格。
+function plate(corners,symbol,layout='tile') {
+    const cells=width/cell
     for(const corner of corners) {
-        const x=corner==='B'||corner==='C'?width-158:158
-        const y=corner==='C'||corner==='D'?width-91:91
-        for(let j=-18;j<18;j++) {
-            const cut=Math.max(0,Math.abs(j)-13)
-            rect(x-29+cut,y+j,58-2*cut,1,steel)
-            if(j!==-18&&j!==17) rect(x-28+cut,y+j,56-2*cut,1,'bebec3')
-        }
-        if(symbol==='NU') nu(x,y,3,milk)
+        const column=corner==='B'||corner==='C'?cells-6:4
+        const bottom=corner==='C'||corner==='D'
+        const row=bottom?cells-3:2
+        const x=(column+1)*cell
+        const centered=layout==='center'
+        const y=centered?(bottom?cells-3:3)*cell:(row+0.5)*cell
+        if(centered) {
+            for(let j=0;j<cell;j++) {
+                const edge=Math.min(j,cell-1-j)
+                const cut=Math.max(0,5-edge)
+                rect(x-cell+cut,y-cell/2+j,2*(cell-cut),1,steel)
+                if(edge>0) rect(x-cell+cut+1,y-cell/2+j,2*(cell-cut-1),1,'bebec3')
+            }
+        } else inlay(column,row,1)
+        if(symbol==='NU') nu(x,y,3,milk,22)
         else if(symbol==='+') cross(x,y,4,milk)
-        else if(symbol==='//') hatch(x-21,y-9,3,18,milk)
-        else text(x-18,y-14,symbol,milk,4)
+        else if(symbol==='//') hatch(x-22,y-8,3,16,milk)
+        else text(x-18,y-12,symbol,milk,4,false,24)
     }
 }
 
@@ -187,9 +214,9 @@ save('Intake')
 bay(21)
 trim('ABCD',2,1,'V')
 trim('BD',0,0,'H')
-plate('AC','NU')
-cross(420,324,11,rose)
-text(462,313,'WASH',steel,4,true)
+plate('AC','NU','center')
+medicalTile(12,9)
+text(460,306,'WASH',steel,4,true)
 hatch(98,227,6,24,chalk)
 rect(98,259,105,5,rose)
 text(98,275,'RINSE',steel,4)
@@ -207,12 +234,12 @@ save('Lock')
 
 // 普通房关键字标限制在八种模板共有的两处空地。竖向拉长编号，保留整字。
 function serial(x,y,number,color) {
-    text(x,y,number,color,6,true,10)
+    text(x,y,number,color,6,true,70)
 }
 bay(1)
 trim('ABCD',1,1,'V')
-plate('ABCD','NU')
-text(143,237,'MEDICAL',steel,1,false,2)
+plate('ABCD','NU','center')
+text(143,237,'MEDICAL',steel,1,false,14)
 serial(128,260,'01',milk)
 code(131,338,12,steel)
 nu(448,291,4,steel)
@@ -223,8 +250,8 @@ save('SterileDeck')
 bay(2)
 trim('ABCD',2,1,'HV')
 plate('BD','+')
-cross(159,301,10,rose)
-text(137,342,'DOSE',steel)
+medicalTile(4,8)
+text(141,329,'DOSE',steel)
 rect(417,248,6,106,rose)
 text(432,251,'02',chalk,5)
 code(432,297,9,steel)
@@ -233,7 +260,7 @@ save('Dose')
 bay(3)
 trim('AC',1,1,'HV')
 trim('BD',1,2,'H')
-plate('AB','//')
+plate('AB','//','center')
 hatch(122,514,6,24,rose)
 hatch(416,260,4,27,rose)
 text(418,302,'MOVE',steel,3)
@@ -264,7 +291,7 @@ save('Filter')
 bay(6)
 trim('AB',1,1,'H')
 trim('CD',2,1,'HV')
-plate('CD','NU')
+plate('CD','NU','center')
 code(129,83,18,steel)
 code(389,83,18,steel)
 code(418,319,12,steel)
@@ -277,11 +304,11 @@ save('Batch')
 bay(7)
 trim('AC',1,2,'HV')
 trim('BD',2,1,'V')
-plate('BD','+')
+plate('BD','+','center')
 hatch(129,80,5,24,chalk)
 hatch(404,508,5,24,chalk)
 text(130,300,'MED',chalk,4,true)
-cross(160,265,7,rose)
+medicalTile(4,7)
 serial(416,265,'07',rose)
 rect(417,252,58,4,steel)
 save('Triage')
@@ -293,14 +320,14 @@ plate('BC','08')
 rect(416,244,59,5,steel)
 serial(416,258,'08',milk)
 code(417,336,12,steel)
-cross(158,287,9,rose)
-text(138,328,'DIALYSIS',steel,1,false,2)
+medicalTile(4,8)
+text(138,328,'DIALYSIS',steel,1,false,14)
 save('Dialysis')
 
 bay(9)
 trim('AD',1,1,'HV')
 trim('BC',2,1,'V',chalk)
-plate('AD','//')
+plate('AD','//','center')
 plate('C','09')
 rect(134,251,6,88,rose)
 rect(140,333,50,6,rose)
@@ -323,7 +350,7 @@ save('Supply1')
 bay(22)
 trim('AC',2,1,'HV')
 trim('BD',1,0,'H')
-plate('AC','02')
+plate('AC','02','center')
 trim('BD',0,2,'V')
 code(397,201,22,steel)
 text(396,228,'LOT 02',rose,4)
@@ -343,12 +370,12 @@ save('Supply3')
 
 bay(23)
 trim('ABCD',1,2,'H')
-plate('AD','+')
+plate('AD','+','center')
 trim('AB',0,1,'V')
 nu(149,391,7,rose)
 text(211,382,'STORE',steel,3)
-cross(440,387,9,chalk)
-code(407,424,15,rose)
+medicalTile(13,11,chalk)
+code(411,424,15,rose)
 save('Market2')
 
 bay(33)
@@ -357,8 +384,8 @@ plate('BC','NU')
 trim('CD',0,0,'H')
 text(340,221,'DISPENSE',steel,3,true)
 hatch(468,222,3,18,rose)
-cross(145,213,11,rose)
-rect(111,257,72,6,steel)
+medicalTile(4,6)
+rect(128,264,64,6,steel)
 save('Market3')
 
 bay(13,736)
@@ -374,7 +401,7 @@ save('Lift')
 bay(24,736)
 trim('AC',2,1,'HV')
 trim('BD',1,1,'HV',chalk)
-plate('AC','NU')
+plate('AC','NU','center')
 rect(475,430,146,6,rose)
 text(479,388,'TRANSIT',steel,4)
 hatch(484,448,9,26,rose)
@@ -384,11 +411,11 @@ save('Transit')
 
 bay(34,736)
 trim('ABCD',1,2,'HV')
-plate('ABCD','03')
+plate('ABCD','03','center')
 hatch(135,273,7,35,rose)
 text(138,326,'UNIT 03',steel,3)
-cross(546,399,13,rose)
-text(480,452,'ISOLATION',steel,3)
+medicalTile(16,11)
+text(478,432,'ISOLATION',steel,3)
 save('Isolation')
 
 // 走廊只放一枚小型侧标，保留地砖与门槛。
