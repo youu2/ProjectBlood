@@ -83,6 +83,8 @@
 
 ## 当前进度（2026-12-24 更新）
 
+- 12-24 三章上下门门槛双菱形整体右移 6 px，左右留白各 21 px。逐像素检查通过，仅静态贴图微调，免包。下一项仍为 C1a。
+
 - 12-24 B8a–B8d 已实装。NU 粉白标识、纵墙与广告正面见 5e52075。三章 GateH/V、Room 双扇，MapController 调 Gate Slide Seconds。隔离 Play 常规 264 项、-Clinic 77 项，见[当前断点](Technical%20Documentation/美术翻新计划与进度.md#当前断点)。门声与真人混战待验。下次 C1a。
 
 
