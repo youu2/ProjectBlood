@@ -318,6 +318,84 @@ namespace ProjectBlood
             }
         }
 
+        // 统计真正写入视觉墙行的完整灯箱，而非生成前预定的位置。
+        static string CheckClinicDecks(bool capture)
+        {
+            var map = MapController.instance;
+            var walls = map.wallTilemap;
+            var rows = walls.GetComponentsInChildren<Tilemap>().Where(t => t != walls)
+                .ToDictionary(t => t.cellBounds.yMin);
+            var rooms = FindObjectsOfType<Room>().Where(r => r.roomConfig != null)
+                .OrderBy(r => r.roomGenerateConfig.roomPosY).ThenBy(r => r.roomGenerateConfig.roomPosX).ToArray();
+            var names = new System.Collections.Generic.HashSet<string>();
+            var layout = new System.Text.StringBuilder();
+            int links = 0, ads = 0;
+            foreach (var room in rooms)
+            {
+                int w = room.roomConfig.Width, h = room.roomConfig.Height;
+                var center = room.transform.position;
+                var origin = walls.WorldToCell(center) - new Vector3Int(w / 2, h / 2, 0);
+                origin.z = 0;
+                var floor = room.transform.Find("SterileDeck").GetComponent<SpriteRenderer>();
+                var art = floor.sprite;
+                Require(art && names.Add(art.name) && art.pixelsPerUnit == 32 &&
+                    art.rect.size == new Vector2(w * 32, h * 32) && art.texture.filterMode == FilterMode.Point &&
+                    floor.transform.position == center && room.transform.Find("LightPools"),
+                    $"E2 {room.roomConfig.roomType} {art.name} 原生地面与灯光");
+                layout.Append(origin).Append(art.name);
+                int count = 0;
+                for (int y = 0; y < h; y++)
+                {
+                    int next = -1, remaining = 0;
+                    for (int x = 0; x < w; x++)
+                    {
+                        var cell = origin + new Vector3Int(x,y,0);
+                        if (!walls.HasTile(cell))
+                        {
+                            if (remaining > 0) throw new Exception("灯箱跨越门洞");
+                            continue;
+                        }
+                        var sprite = rows[cell.y].GetSprite(cell);
+                        if (!sprite.name.StartsWith("ClinicPanel") || sprite.rect.size != new Vector2(32,48))
+                            throw new Exception("医疗舱墙片缺失 " + cell);
+                        int tile = int.Parse(sprite.name.Substring("ClinicPanel".Length));
+                        layout.Append(',').Append(tile);
+                        if (tile == 0 || tile == 7 || tile == 35)
+                        {
+                            if (remaining > 0) throw new Exception("灯箱相互重叠");
+                            count++;
+                            next = tile;
+                            remaining = 7;
+                        }
+                        if (remaining > 0)
+                        {
+                            if (tile != next++) throw new Exception("灯箱选片不连续");
+                            remaining--;
+                        }
+                        else if (tile < 14 || tile >= 35) throw new Exception("灯箱残片");
+                    }
+                    if (remaining != 0) throw new Exception("灯箱跨墙角");
+                }
+                ads += count;
+                Require(count <= 2, $"E2 {art.name} 长屏 {count}");
+                foreach (Transform child in room.transform)
+                    if (child.name == "LinkH" || child.name == "LinkV")
+                    {
+                        links++;
+                        if (capture) GateShot(child.position, "Link" + child.name.Last());
+                    }
+                if (capture) GateShot(center, "Deck" + art.name);
+                if (room == map.ClinicRoom) Require(count == 2 && art.name == "SterileDeck", "E2 首战保留两块整屏");
+                if (room.roomConfig.roomType == RoomType.BossRoom || room.roomConfig.roomType == RoomType.ChestRoom)
+                    Require(count == 0, "E2 宝箱和出口不挂长屏");
+            }
+            Require(rooms.Length == (Global.currentDifficulty == 0 ? 6 : 7) &&
+                links == rooms.Length - 1 && ads <= rooms.Length &&
+                map.GetComponentsInChildren<DeckParallax>().Length == 1,
+                $"E2 1-{Global.currentDifficulty + 1} 房间 {rooms.Length} 过道 {links} 长屏 {ads}");
+            return layout.ToString();
+        }
+
         private static IEnumerable CheckDungeon(Player player, string chapter)
         {
             phase = chapter + " 地牢";
@@ -764,13 +842,30 @@ namespace ProjectBlood
                 checkpoint.rooms.Count > 0, "第一关自动存档");
             if (RunSaveManager.ClinicRun)
             {
+                CheckClinicDecks(false);
                 foreach (var step in CheckFourDoors(checkpoint)) yield return step;
+                // 只替换隔离检查点里的普通房格局。八个模板全覆盖，最后一组的两间房使用相同掩体。
+                player = Player.player1;
+                var samples = checkpoint.rooms.Where(r => r.roomType == (int)RoomType.NormalRoom)
+                    .OrderBy(r => r.gridX == 0 ? 0 : 1).ToArray();
+                var templates = RoomConfig.normalRoomConfigList;
+                for (int start = 0; start < templates.Count; start += samples.Length)
+                {
+                    for (int i = 0; i < samples.Length; i++)
+                        samples[i].tileRows = templates[Math.Min(start + i, templates.Count - 1)].roomMap.ToList();
+                    RunSaveService.PendingRestore = checkpoint;
+                    GameUI.ShowLoadingPage("InGame");
+                    while (GameUI.IsLoadingPageActive || !Player.player1 || player == Player.player1 ||
+                           !Global.currentRoom || Global.IsGamePaused) yield return null;
+                    player = Player.player1;
+                    CheckClinicDecks(false);
+                }
                 yield break;
             }
+            string initialLayout = CheckClinicDecks(true);
             foreach (var step in CheckBloodArmor()) yield return step;
             foreach (var step in CheckDungeon(player, "Clinic")) yield return step;
-            var room = FindObjectsOfType<Room>().Where(r => r.roomConfig?.roomType == RoomType.NormalRoom)
-                .OrderBy(r => (r.transform.position - player.transform.position).sqrMagnitude).First();
+            var room = MapController.instance.ClinicRoom;
             phase = "进入战斗房";
             Time.captureDeltaTime = 1f / 60;
             UnityEngine.Random.InitState(42);
@@ -931,6 +1026,7 @@ namespace ProjectBlood
             player = Player.player1;
             report = CombatReport.Current;
             Require(MapController.instance.floorTilemap.GetSprite(MapController.instance.floorTilemap.WorldToCell(player.transform.position)).name.StartsWith("Clinic"), "读档恢复章节地砖");
+            Require(CheckClinicDecks(false) == initialLayout, "E2 读档复现地面和全部墙片");
             Require(MapController.instance.ClinicRoom == Global.currentRoom &&
                 Global.currentRoom.transform.Find("SterileDeck") &&
                 MapController.instance.GetComponentsInChildren<DeckParallax>().Length == 1, "首战检查点只重建一套医疗舱");
@@ -1055,7 +1151,8 @@ namespace ProjectBlood
             player = Player.player1;
             Require(Global.currentDifficulty == 1 && player.currentWeapon.GetGunClip().currentAmmo == remaining &&
                 !player.currentWeapon.IsBulletEnhanced && CombatReport.Current == report, "跨关保留余弹、强化状态和本局战报");
-            foreach (int index in new[] { 3, 6, 8 })
+            CheckClinicDecks(true);
+            foreach (int index in new[] { 2, 3, 6, 8 })
             {
                 Global.currentDifficulty = index - 1;
                 MapController.instance.LoadNextLevel();
@@ -1063,6 +1160,11 @@ namespace ProjectBlood
                     yield return null;
                 player = Player.player1;
                 Require(Global.currentDifficulty == index, $"切换至 {index / 3 + 1}-{index % 3 + 1}");
+                if (index == 2)
+                {
+                    CheckClinicDecks(true);
+                    continue;
+                }
                 if (index == 8) Require(DarkLevelController.IsDarkLevel, "3-3 强制暗房");
                 else DarkLevelController.RestoreFromSave(false);
                 float until = Time.unscaledTime + 1.3f;

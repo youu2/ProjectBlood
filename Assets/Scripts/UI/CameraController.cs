@@ -159,7 +159,7 @@ public class CameraController : MonoBehaviour
             var height = (float)Global.currentRoom.roomConfig.Height;
             var originalAngleZ = transform.rotation.eulerAngles.z;
             float targetAngleZ = Mathf.Lerp(-2.0f, 2.0f, 0.5f + direction.x / (2 * width) + direction.y / (2 * height));
-            if (MapController.instance && Global.currentRoom == MapController.instance.ClinicRoom) targetAngleZ = 0;
+            if (MapController.instance && Global.currentDifficulty < 3) targetAngleZ = 0;
             if (originalAngleZ >= 2.6f) originalAngleZ -= 360;
             transform.rotation = Quaternion.Euler(0, 0, Mathf.Lerp(originalAngleZ, targetAngleZ, 1.0f - Mathf.Exp(-5.0f * Time.deltaTime)));
         }
