@@ -7,8 +7,7 @@ if (execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim
     throw Error('请在开发分支生成资源')
 
 let width, pixels
-const steel = '979ca7', chalk = 'cfced1', rose = 'ddbbc9', milk = 'eac9d4'
-const base = 'b5b5ba', seam = 'b0b1b7'
+const steel = '8e93a1', chalk = 'cfced1', rose = 'ddbbc9', milk = 'eac9d4'
 function init(w, h) {
     width = w
     pixels = Buffer.alloc((w * 4 + 1) * h)
@@ -27,9 +26,9 @@ function chunk(tag, data) {
     const body = Buffer.concat([Buffer.from(tag), data])
     return Buffer.concat([u32(data.length), body, u32(z.crc32(body))])
 }
-function save(key) {
+function save(key,folder='Clinic01') {
     const height = pixels.length / (width*4+1)
-    const file = 'Assets/Resources/Clinic01/' + key + '.png'
+    const file = 'Assets/Resources/' + folder + '/' + key + '.png'
     const header = Buffer.concat([u32(width), u32(height), Buffer.from([8,6,0,0,0])])
     const png = Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'), chunk('IHDR', header),
         chunk('IDAT', z.deflateSync(pixels, { level: 9 })), chunk('IEND', Buffer.alloc(0))])
@@ -49,11 +48,13 @@ const font = {
     0:'6999996', 1:'2622227', 2:'691248f', 3:'e11611e', 4:'1359f11', 5:'f88e11e', 6:'688e996',
     7:'f112244', 8:'6996996', 9:'6997116'
 }
-function text(x, y, word, color, size=2, italic=false) {
+function text(x, y, word, color, size=2, italic=false, height=size) {
+    // 小号喷字下压平拼缝，防止横笔和砖缝连成一条。
+    if (size<=3) rect(x-1,y-2,word.length*5*size-size+2,height*7+4,'b6b7bc')
     for (const letter of word) {
-        for (let j=0; j<size*7; j++) {
-            const row = parseInt(font[letter][Math.floor(j/size)], 16)
-            const bias = italic ? Math.floor((size*7-j)/5) : 0
+        for (let j=0; j<height*7; j++) {
+            const row = parseInt(font[letter][Math.floor(j/height)], 16)
+            const bias = italic ? Math.floor((size*7-j*size/height)/5) : 0
             for (let k=0; k<4; k++) if (row & (8>>k)) rect(x+k*size+bias, y+j, size, 1, color)
         }
         x += size*5
@@ -77,116 +78,325 @@ function code(x,y,count,c) {
     for(let k=0;k<count;k++) rect(x+k*5,y,1+(k*k+3*k+1)%4,13,c)
 }
 
-// 淡化拼缝，保留少量铆钉。每块地板只在一处局部印刷，房心留给战斗和交互物。
-function bay(size=608) {
+// 六种原生小砖。单像素凹缝接一段受光边，少量板材带检修口或封条。
+const panels = ['b6b7bc','afb1b8','bcbbc0','b2b4ba','b9b9bf','afb0b7']
+function tile(x,y,type) {
+    rect(x,y,32,32,'969aa4')
+    rect(x+1,y+1,31,31,panels[type])
+    rect(x+2,y+1,29,1,'cacacf')
+    rect(x+1,y+2,1,21,'c2c3c9')
+    rect(x+1,y+1,2,2,'999da8')
+    rect(x+31,y+31,1,1,'989ca6')
+    if (type===0) return
+    if (type===1 || type===2) {
+        for(const i of [4,26]) {
+            rect(x+i,y+i,2,2,'969aa6')
+            rect(x+i,y+i+2,2,1,chalk)
+        }
+        if(type===2) rect(x+21,y+4,7,2,'cfaebc')
+    } else if(type===3) {
+        rect(x+6,y+24,20,3,'9da1ac')
+        rect(x+7,y+25,12,2,'c7c6cb')
+    } else if(type===4) {
+        rect(x+5,y+5,1,9,steel)
+        rect(x+6,y+5,9,1,steel)
+        rect(x+23,y+26,4,1,'9fa3ac')
+    } else {
+        rect(x+5,y+6,22,8,'c3c3ca')
+        rect(x+5,y+5,22,8,'a7aab4')
+        for(let i=0;i<5;i++) rect(x+7+4*i,y+6,2,5,'9095a1')
+    }
+}
+for(let i=0;i<6;i++) {
+    init(32,32)
+    tile(0,0,i)
+    save('ClinicFloor'+i,'Dungeons')
+}
+
+// 用房号固定板材分布，检修口错开分布。整张图重复生成及读档都一致。
+function bay(seed,size=608) {
     init(size,size)
-    for(let x=0;x<size;x+=32) for(let y=0;y<size;y+=32) {
-        rect(x,y,32,32,seam)
-        rect(x+1,y+1,31,31,base)
-        if ((x/32*7+y/32*3)%11===1) {
-            rect(x+3,y+3,2,2,'bdbdc2')
-            rect(x+27,y+27,2,2,'aaabb3')
+    const mix = [0,1,0,2,0,3,4,1,0,3,2,4]
+    const vents=new Set()
+    let state=seed
+    for(let y=0;y<size/32;y++) for(let x=0;x<size/32;x++) {
+        state=(Math.imul(state,1664525)+1013904223)>>>0
+        const id=y*32+x
+        const vent=(state>>>24)<24 && ![1,31,32,33].some(d=>vents.has(id-d))
+        if(vent) vents.add(id)
+        tile(32*x,32*y,vent ? 5 : mix[(state>>>16)%mix.length])
+    }
+}
+
+// 从所选角向内画分区线和检修槽。水平、竖直两臂独立，给三格宽的门留出断口。
+function trim(corners,across,down,grilles,color=rose) {
+    const end=width/2-52
+    for(const corner of corners) {
+        const right=corner==='B'||corner==='C', bottom=corner==='C'||corner==='D'
+        function mark(x,y,w,h,c) {
+            rect(right?width-x-w:x,bottom?width-y-h:y,w,h,c)
+        }
+        if(across) {
+            mark(61,61,across===1?end-61:84,4,color)
+            if(across===1) mark(end-4,65,4,18,color)
+        }
+        if(down) {
+            mark(61,61,4,down===1?end-61:84,color)
+            if(down===1) mark(65,end-4,18,4,color)
+        }
+        for(let i=48;i<end;i+=6) {
+            if(grilles.includes('V')) {
+                mark(39,i,9,5,'9a9da8')
+                mark(39,i,9,2,'858997')
+            }
+            if(grilles.includes('H')) {
+                mark(i,39,5,9,'9a9da8')
+                mark(i,39,2,9,'858997')
+            }
         }
     }
 }
 
-// 出生点下方不铺图。登记字标、清洗区地贴和封锁线沿不同的边排布。
-bay()
-nu(162,221,8,rose)
-text(108,260,'ADMISSION',steel)
+// 切角铭牌。上、下两排避开普通房内墙向上伸出的半格。
+function plate(corners,symbol) {
+    for(const corner of corners) {
+        const x=corner==='B'||corner==='C'?width-158:158
+        const y=corner==='C'||corner==='D'?width-91:91
+        for(let j=-18;j<18;j++) {
+            const cut=Math.max(0,Math.abs(j)-13)
+            rect(x-29+cut,y+j,58-2*cut,1,steel)
+            if(j!==-18&&j!==17) rect(x-28+cut,y+j,56-2*cut,1,'bebec3')
+        }
+        if(symbol==='NU') nu(x,y,3,milk)
+        else if(symbol==='+') cross(x,y,4,milk)
+        else if(symbol==='//') hatch(x-21,y-9,3,18,milk)
+        else text(x-18,y-14,symbol,milk,4)
+    }
+}
+
+// 登记、清洗与封锁区。出生点下方留白。
+bay(11)
+trim('ABCD',1,2,'H')
+plate('CD','+')
+nu(161,223,10,rose)
+text(95,272,'ADMISSION',steel,3)
+hatch(419,361,5,30,chalk)
+rect(417,398,87,5,rose)
 save('Intake')
-bay()
-cross(418,328,8,rose)
-text(454,332,'WASH',steel,3,true)
+
+bay(21)
+trim('ABCD',2,1,'V')
+trim('BD',0,0,'H')
+plate('AC','NU')
+cross(420,324,11,rose)
+text(462,313,'WASH',steel,4,true)
+hatch(98,227,6,24,chalk)
+rect(98,259,105,5,rose)
+text(98,275,'RINSE',steel,4)
 save('Wash')
-bay()
-hatch(90,352,4,23,rose)
-rect(151,352,82,4,rose)
-text(156,363,'LOCK 03',steel)
+
+bay(31)
+trim('AC',1,1,'HV')
+trim('BD',1,2,'V',chalk)
+plate('BD','03')
+hatch(90,342,6,32,rose)
+rect(185,342,91,5,rose)
+text(185,354,'LOCK 03',steel,3)
+nu(446,210,6,steel)
 save('Lock')
 
-// 普通房掩体密集时，x=128–191 与 416–479 是八种模板共有的两处可印刷空地。
-bay()
-text(129,245,'MEDICAL',steel,1)
-text(128,261,'01',milk,6,true)
-rect(131,313,44,3,rose)
+// 普通房关键字标限制在八种模板共有的两处空地。竖向拉长编号，保留整字。
+function serial(x,y,number,color) {
+    text(x,y,number,color,6,true,10)
+}
+bay(1)
+trim('ABCD',1,1,'V')
+plate('ABCD','NU')
+text(143,237,'MEDICAL',steel,1,false,2)
+serial(128,260,'01',milk)
+code(131,338,12,steel)
+nu(448,291,4,steel)
+text(429,312,'COLD',steel)
+text(424,331,'STORE',steel)
 save('SterileDeck')
-bay()
-cross(156,335,7,rose)
-rect(181,315,4,40,steel)
+
+bay(2)
+trim('ABCD',2,1,'HV')
+plate('BD','+')
+cross(159,301,10,rose)
+text(137,342,'DOSE',steel)
+rect(417,248,6,106,rose)
+text(432,251,'02',chalk,5)
+code(432,297,9,steel)
 save('Dose')
-bay()
-hatch(416,260,4,18,rose)
-text(418,287,'MOVE',steel)
+
+bay(3)
+trim('AC',1,1,'HV')
+trim('BD',1,2,'H')
+plate('AB','//')
+hatch(122,514,6,24,rose)
+hatch(416,260,4,27,rose)
+text(418,302,'MOVE',steel,3)
+rect(130,256,58,5,steel)
+serial(128,273,'03',rose)
 save('Transfer')
-bay()
-nu(448,325,4,rose)
-rect(420,346,33,3,steel)
+
+bay(4)
+trim('ABCD',1,2,'H')
+trim('BD',0,0,'V')
+plate('ABCD','04')
+nu(448,325,4,milk)
+rect(420,346,53,4,steel)
+serial(128,243,'04',chalk)
+hatch(129,324,4,19,rose)
 save('Spin')
-bay()
-rect(133,234,6,93,rose)
-rect(145,234,3,48,steel)
-text(145,306,'05',chalk,3)
+
+bay(5)
+trim('ABCD',0,1,'HV')
+plate('ABCD','//')
+rect(130,234,6,115,rose)
+rect(142,234,3,48,steel)
+text(144,314,'05',milk,5)
+text(417,267,'FILTER',steel)
+for(let j=0;j<4;j++) rect(418,291+j*10,56-j*8,5,rose)
 save('Filter')
-bay()
-code(418,309,12,steel)
-text(420,276,'B06',rose,4)
+
+bay(6)
+trim('AB',1,1,'H')
+trim('CD',2,1,'HV')
+plate('CD','NU')
+code(129,83,18,steel)
+code(389,83,18,steel)
+code(418,319,12,steel)
+text(417,271,'B06',rose,4)
+nu(160,265,4,steel)
+rect(133,292,53,6,rose)
+hatch(130,304,4,20,chalk)
 save('Batch')
-bay()
+
+bay(7)
+trim('AC',1,2,'HV')
+trim('BD',2,1,'V')
+plate('BD','+')
+hatch(129,80,5,24,chalk)
+hatch(404,508,5,24,chalk)
 text(130,300,'MED',chalk,4,true)
-cross(179,286,3,rose)
+cross(160,265,7,rose)
+serial(416,265,'07',rose)
+rect(417,252,58,4,steel)
 save('Triage')
-bay()
-rect(416,244,52,5,steel)
-text(416,258,'08',rose,6,true)
+
+bay(8)
+trim('ABCD',1,1,'H')
+trim('AD',0,0,'V')
+plate('BC','08')
+rect(416,244,59,5,steel)
+serial(416,258,'08',milk)
+code(417,336,12,steel)
+cross(158,287,9,rose)
+text(138,328,'DIALYSIS',steel,1,false,2)
 save('Dialysis')
-bay()
-rect(134,273,6,66,rose)
+
+bay(9)
+trim('AD',1,1,'HV')
+trim('BC',2,1,'V',chalk)
+plate('AD','//')
+plate('C','09')
+rect(134,251,6,88,rose)
 rect(140,333,50,6,rose)
-hatch(149,309,2,17,steel)
+hatch(145,295,3,23,steel)
+text(419,249,'RETURN',steel)
+serial(416,273,'09',milk)
 save('Return')
 
 // 宝箱、柜台与出口各自留白，避免地面出现第二个交互焦点。
-bay()
-text(119,321,'SUPPLY',steel,3,true)
-rect(122,351,54,5,rose)
+bay(12)
+trim('ABCD',1,2,'H')
+trim('AD',0,0,'V')
+plate('CD','//')
+text(102,318,'SUPPLY',steel,4,true)
+rect(107,357,111,6,rose)
+nu(453,211,7,rose)
+code(407,247,19,steel)
 save('Supply1')
-bay()
-code(414,206,17,steel)
-text(416,228,'LOT 02',rose,3)
+
+bay(22)
+trim('AC',2,1,'HV')
+trim('BD',1,0,'H')
+plate('AC','02')
+trim('BD',0,2,'V')
+code(397,201,22,steel)
+text(396,228,'LOT 02',rose,4)
+hatch(110,367,6,38,rose)
 save('Supply2')
-bay()
-rect(167,400,77,5,rose)
-rect(167,405,5,36,rose)
-nu(206,422,3,steel)
+
+bay(32)
+trim('ABCD',2,1,'V')
+plate('AB','NU')
+trim('CD',1,0,'H')
+rect(137,385,105,6,rose)
+rect(137,391,6,56,rose)
+nu(193,420,5,steel)
+text(383,174,'SUPPLY',rose,4)
+code(383,211,23,steel)
 save('Supply3')
-bay()
-nu(153,391,5,rose)
-text(202,389,'STORE',steel)
+
+bay(23)
+trim('ABCD',1,2,'H')
+plate('AD','+')
+trim('AB',0,1,'V')
+nu(149,391,7,rose)
+text(211,382,'STORE',steel,3)
+cross(440,387,9,chalk)
+code(407,424,15,rose)
 save('Market2')
-bay()
+
+bay(33)
+trim('ABCD',1,1,'V')
+plate('BC','NU')
+trim('CD',0,0,'H')
 text(340,221,'DISPENSE',steel,3,true)
 hatch(468,222,3,18,rose)
+cross(145,213,11,rose)
+rect(111,257,72,6,steel)
 save('Market3')
-bay(736)
-text(174,307,'LIFT',steel,5,true)
-rect(178,351,32,5,rose)
+
+bay(13,736)
+trim('ABCD',1,1,'HV')
+plate('AC','//')
+text(137,302,'LIFT',steel,6,true)
+rect(142,356,109,6,rose)
+hatch(143,376,7,35,rose)
+nu(547,370,9,rose)
+text(485,414,'TRANSIT',steel,3)
 save('Lift')
-bay(736)
-rect(497,430,124,5,rose)
-text(501,398,'TRANSIT',steel,3)
+
+bay(24,736)
+trim('AC',2,1,'HV')
+trim('BD',1,1,'HV',chalk)
+plate('AC','NU')
+rect(475,430,146,6,rose)
+text(479,388,'TRANSIT',steel,4)
+hatch(484,448,9,26,rose)
+text(137,230,'02',milk,12,true)
+code(136,326,23,steel)
 save('Transit')
-bay(736)
-hatch(159,295,3,24,rose)
-text(164,330,'UNIT 03',steel,2)
+
+bay(34,736)
+trim('ABCD',1,2,'HV')
+plate('ABCD','03')
+hatch(135,273,7,35,rose)
+text(138,326,'UNIT 03',steel,3)
+cross(546,399,13,rose)
+text(480,452,'ISOLATION',steel,3)
 save('Isolation')
 
 // 走廊只放一枚小型侧标，保留地砖与门槛。
 init(96,96)
 rect(11,70,66,4,rose)
-nu(37,55,2,steel)
+nu(37,55,2,'979ca7')
 save('LinkH')
 init(96,96)
 rect(17,12,4,58,rose)
-hatch(27,49,2,14,steel)
+hatch(27,49,2,14,'979ca7')
 save('LinkV')
