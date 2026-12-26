@@ -20,6 +20,9 @@ namespace ProjectBlood
         [Tooltip("技能总时长（SkillData.duration 为 0 时使用此值）")]
         [SerializeField] private float totalDurationFallback = 0.5f;
 
+        [Tooltip("RookStab 片段中完全出刃的归一化时间。默认第 24 帧 / 42 帧，不影响实际伤害时刻")]
+        [SerializeField, Range(.01f, .99f)] private float bladeContactPhase = 4f / 7f;
+
         [Header("伤害")]
         [Tooltip("刺击伤害（吃全局增伤+预留技能增伤，不吃武器增伤）")]
         [SerializeField] private float stabDamage = 25f;
@@ -127,19 +130,13 @@ namespace ProjectBlood
             // 穿过目标后转身蓄力。命中由 TryHit 驱动，之后只沿已锁定的方向收刀。
             if (!context.targetDiedMidDash && context.caster.TryGetComponent<ReclaimerPresentation>(out var rook))
             {
-                if (hitDone)
-                {
-                    float recovery = Mathf.InverseLerp(hitTime, totalDuration, elapsed);
-                    rook.SetBladePose(recovery < .32f ? 5 : recovery < .65f ? 6 : 7, Vector2.zero);
-                }
-                else if (moveT < 1f)
-                    rook.SetBladePose(moveT < .45f ? 0 : 1, landing - startPos);
-                else
-                {
-                    float windup = Mathf.InverseLerp(dashDuration, hitTime, elapsed);
-                    rook.SetBladePose(windup < .4f ? 2 : windup < .8f ? 3 : 4,
-                        context.lockedTarget.GameObject.transform.position - nextPos);
-                }
+                // 动作按命中键分为两段，技能改时长仍对准同一键。
+                float progress = hitDone
+                    ? Mathf.Lerp(bladeContactPhase, 1, Mathf.InverseLerp(hitTime, totalDuration, elapsed))
+                    : Mathf.Lerp(0, bladeContactPhase, Mathf.InverseLerp(0, hitTime, elapsed));
+                Vector2 facing = hitDone ? Vector2.zero : moveT < 1f
+                    ? landing - startPos : context.lockedTarget.GameObject.transform.position - nextPos;
+                rook.SetBladePose(progress, facing);
             }
 
             // 3) 命中帧（真实时间计时，不使用动画事件；VfxBridge 预留了动画事件桥接）
@@ -202,7 +199,7 @@ namespace ProjectBlood
 
             // 刺击特效（纯演出）：处决/普通两个 trigger；目标中途死亡的分支不触发
             if (context.caster.TryGetComponent<ReclaimerPresentation>(out var rook))
-                rook.SetBladePose(5, stabDirection);
+                rook.SetBladePose(bladeContactPhase, stabDirection);
             HiddenBladeVfxBridge bridge = context.caster.GetComponentInChildren<HiddenBladeVfxBridge>(true);
             if (bridge != null) bridge.TriggerStab(context.isExecutionTarget, stabDirection);
 

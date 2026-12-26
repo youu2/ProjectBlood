@@ -29,7 +29,30 @@ namespace ProjectBlood
         {
             if (!RunSaveManager.IsCombatSmoke)
                 throw new InvalidOperationException("必须使用 -batchmode -pbCombatSmoke");
-            EditorSceneManager.OpenScene("Assets/Scenes/GameStart.unity");
+            foreach (string scene in new[] { "InGame", "GameStart" })
+            {
+                EditorSceneManager.OpenScene($"Assets/Scenes/{scene}.unity");
+                var root = FindObjectOfType<Player>(true).PlayerAnimator;
+                var clips = root.runtimeAnimatorController.animationClips;
+                Require(clips.Length == 4 && clips.All(c => AnimationUtility.GetCurveBindings(c)
+                    .All(b => AnimationUtility.GetAnimatedObject(root.gameObject, b) != null)),
+                    scene + " 四个片段全部绑定可编辑节点");
+                var preview = Instantiate(root.gameObject);
+                try
+                {
+                    var foot = preview.transform.Find("WholeBody/LegLeft");
+                    var roll = clips.Single(c => c.name == "RookRoll");
+                    roll.SampleAnimation(preview, .25f);
+                    Require(Quaternion.Angle(foot.parent.localRotation, Quaternion.identity) > 145,
+                        scene + " 编辑态可采样翻滚半圈");
+                    var stab = clips.Single(c => c.name == "RookStab");
+                    var edge = preview.transform.Find("BladeAim/Hilt/Edge");
+                    stab.SampleAnimation(preview, .4f);
+                    Require(edge.GetComponent<SpriteRenderer>().enabled && edge.localScale.x > .99f &&
+                        edge.localScale.y > .99f, scene + " 编辑态命中键出刃");
+                }
+                finally { DestroyImmediate(preview); }
+            }
             SessionState.SetString(Key + ".before", Snapshot());
             SessionState.SetFloat(Key + ".start", (float)EditorApplication.timeSinceStartup);
             SessionState.SetBool(Key, true);
@@ -399,16 +422,19 @@ namespace ProjectBlood
         private static IEnumerable CheckRook(Player player)
         {
             var skin = player.GetComponent<ReclaimerPresentation>();
-            var sprite = player.PlayerAnimator.transform.Find("Rook visual").GetComponent<SpriteRenderer>();
+            var sprite = player.PlayerAnimator.transform.Find("WholeBody/Body").GetComponent<SpriteRenderer>();
             var face = FindObjectsOfType<UnityEngine.UI.Image>().First(i => i.name == "Face" && i.transform.parent.name == "FaceFrame");
             Require(face.sprite && face.sprite.rect.size == new Vector2(48, 54), "左上角 Rook 胸像");
             var velocity = player.SelfRigidbody2D.velocity;
             var aim = ((Vector2)player.Arm.TransformVector(Vector3.right)).normalized;
             var animator = player.PlayerAnimator;
-            var left = animator.transform.Find("Rook left boot").GetComponent<SpriteRenderer>();
-            var right = animator.transform.Find("Rook right boot").GetComponent<SpriteRenderer>();
+            var left = animator.transform.Find("WholeBody/LegLeft").GetComponent<SpriteRenderer>();
+            var right = animator.transform.Find("WholeBody/LegRight").GetComponent<SpriteRenderer>();
             var position = player.transform.position;
             player.enabled = false; // 一帧内不让鼠标输入覆盖检查方向
+            Require(left.sprite.pivot == new Vector2(24, 13) && left.transform.localPosition.y < 0 &&
+                right.transform.localPosition.y < 0 && animator.runtimeAnimatorController.name == "Rook",
+                "Rook 控制器和鞋口支点在场景重开后保留");
             animator.SetBool("isMoving", true);
             var canvas = GameUI.GUIInstance.GetComponent<Canvas>();
             var directions = new[] { Vector2.down, Vector2.right, new Vector2(-1, 1).normalized, Vector2.up };
@@ -420,13 +446,14 @@ namespace ProjectBlood
                 player.SelfRigidbody2D.velocity = dir * player.moveSpeed;
                 player.SendMessage("UpdateWeaponAim", dir);
                 yield return null;
-                Require(sprite.sprite.name == $"Rook_walk_{i}" && left.enabled && right.enabled &&
+                Require(sprite.sprite.name == $"Rook_body_{i}" && left.enabled && right.enabled &&
                     left.sprite == right.sprite && left.transform.localScale == Vector3.one &&
                     Vector2.Dot(player.Arm.TransformVector(Vector3.right).normalized, dir) > .99f,
                     $"Rook 移动及独立转枪 {i}");
                 if (i == 0 || i == 2)
-                    Require(Quaternion.Angle(left.transform.localRotation, right.transform.localRotation) > 8,
-                        "原 PlayerMove 双脚反向摆动");
+                    Require(Quaternion.Angle(left.transform.localRotation, right.transform.localRotation) > 8 &&
+                        Quaternion.Angle(left.transform.localRotation, Quaternion.identity) < 16,
+                        "新脚踝支点下双脚反向摆动");
                 Capture(canvas, $"RookWalk{i}");
             }
             animator.SetBool("isMoving", false);
@@ -476,10 +503,10 @@ namespace ProjectBlood
                     bay.GetComponentsInChildren<SlidingGate>().Length ==
                     bay.roomGenerateConfig.doorDirections.Count, "首战医疗舱每个出口一组门锁与独立下层甲板");
                 Require(player.GetComponent<ReclaimerPresentation>() &&
-                    player.PlayerAnimator.transform.Find("Rook visual").GetComponent<SpriteRenderer>().sprite.rect.size == new Vector2(48, 48) &&
+                    player.PlayerAnimator.transform.Find("WholeBody/Body").GetComponent<SpriteRenderer>().sprite.rect.size == new Vector2(48, 48) &&
                     !player.Arm.Find("Weapon/Rook grip") &&
-                    Resources.LoadAll<Sprite>("Reclaimer/Rook").Length == 53,
-                    "Rook 无手臂独立持枪与 53 个原生切片");
+                    Resources.LoadAll<Sprite>("Reclaimer/Rook").Length == 12,
+                    "Rook 无手臂独立持枪与 12 个分层切片");
                 foreach (var step in CheckRook(player)) yield return step;
             }
             else if (chapter != "Clinic")
@@ -768,16 +795,19 @@ namespace ProjectBlood
                 !thread.gameObject.activeSelf && CombatReport.Current.damageTaken == before &&
                 HiddenBladeSettings.IsInExecutionRange(unit.CurrentHealth, unit.MaxHealth, unit.canBeExecuted),
                 "剪断后瘫痪、露核、进入处决区且玩家无伤");
-            var rolling = player.PlayerAnimator.transform.Find("Rook visual").GetComponent<SpriteRenderer>();
-            var phases = new System.Collections.Generic.HashSet<string>();
+            var rolling = player.PlayerAnimator.transform.Find("WholeBody/Body").GetComponent<SpriteRenderer>();
+            var phases = new System.Collections.Generic.HashSet<int>();
             while (skills.GetSkillByName("翻滚").IsRunning)
             {
-                if (rolling.sprite.name.StartsWith("Rook_roll") && phases.Add(rolling.sprite.name) && phases.Count == 3)
+                if (player.PlayerAnimator.GetCurrentAnimatorStateInfo(0).IsName("roll") &&
+                    phases.Add(Mathf.FloorToInt(rolling.transform.parent.localEulerAngles.z / 45)) && phases.Count == 3)
                     Capture(canvas, "RookRoll");
                 yield return null;
             }
             yield return null;
-            Require(phases.Count >= 3 && !rolling.sprite.name.StartsWith("Rook_roll"), "翻滚剪线切帧并恢复");
+            yield return null;
+            Require(phases.Count >= 3 && Quaternion.Angle(rolling.transform.parent.localRotation, Quaternion.identity) < 2,
+                "翻滚剪线时根节点转动并恢复");
             Capture(canvas, "StitcherStun");
             player.transform.position = unit.transform.position + Vector3.left * 1.5f;
             Require(TargetSelectEffect.TryFindTarget(player.transform.position, HiddenBladeSettings.Range,
@@ -1008,14 +1038,15 @@ namespace ProjectBlood
             Require(skills.TryUseSkillByName("袖剑") && casts == 1 && blade.CurrentCharges == 0 &&
                 HiddenBladeSettings.IsExecuting && Time.timeScale < 1 && player.gameObject.layer == invincible &&
                 boxes.Count > 0 && boxes.Keys.All(c => c.gameObject.layer == invincible), "袖剑施放一次，慢动作与无敌生效");
-            var rook = player.PlayerAnimator.transform.Find("Rook visual").GetComponent<SpriteRenderer>();
-            var edge = player.PlayerAnimator.transform.Find("Rook blade").GetComponent<SpriteRenderer>();
+            var rook = player.PlayerAnimator.transform.Find("WholeBody/Body").GetComponent<SpriteRenderer>();
+            var edge = player.PlayerAnimator.transform.Find("BladeAim/Hilt/Edge").GetComponent<SpriteRenderer>();
             bool thrust = false;
             while (blade.IsRunning)
             {
-                if (!thrust && edge.enabled && rook.sprite.name == "Rook_south_5")
+                if (!thrust && !room.GetEnemies().Contains(target) && edge.enabled &&
+                    edge.transform.localScale.x > .99f && rook.sprite.name == "Rook_body_0")
                 {
-                    Require(edge.sprite.name == "Rook_edge_3" &&
+                    Require(edge.sprite.name == "Rook_edge" &&
                         Vector3.Dot(edge.transform.TransformVector(Vector3.right).normalized, Vector3.down) > .8f,
                         "袖剑穿过上方目标后向下回刺，命中帧完全出刃");
                     thrust = true;
@@ -1024,7 +1055,7 @@ namespace ProjectBlood
                 yield return null;
             }
             yield return null;
-            Require(thrust && !edge.enabled && rook.sprite.name.StartsWith("Rook_idle"), "收刀后恢复持枪");
+            Require(thrust && !edge.enabled && !player.PlayerAnimator.GetBool("Stabbing"), "收刀后恢复持枪");
             Require(!room.GetEnemies().Contains(target) && bank.CurrentBloodAmount == 10 && blade.CurrentCharges == 1,
                 "处决回填 5 并刷新充能");
             Require(!HiddenBladeSettings.IsExecuting && Time.timeScale == 1 && player.gameObject.layer == layer &&

@@ -97,253 +97,169 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Rook_idle_0_0
+      name: Rook_helmet_0
       rect:
         serializedVersion: 2
         x: 0
-        y: 384
+        y: 144
         width: 48
         height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
+      pivot: {x: 0.5, y: 0.47916666666666663}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: bbf317d98b2d265c653ddd68c7938845
-      internalID: 1239567158
+      spriteID: 180a51cd3500fe39c5e5487eb231c503
+      internalID: 4215944708
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Rook_idle_0_1
+      name: Rook_body_0
       rect:
         serializedVersion: 2
         x: 48
-        y: 384
+        y: 144
         width: 48
         height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
+      pivot: {x: 0.5, y: 0.375}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 74153d048546a9115d8a5fa82b5ce9f2
-      internalID: 1055226784
+      spriteID: 50a232f1e2a17f69b37e2d117ac48366
+      internalID: 448785731
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Rook_walk_0
-      rect:
-        serializedVersion: 2
-        x: 96
-        y: 384
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 490098d9833ded41dfd650b21294cd12
-      internalID: 746758139
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_idle_1_0
+      name: Rook_helmet_1
       rect:
         serializedVersion: 2
         x: 0
-        y: 336
+        y: 96
         width: 48
         height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
+      pivot: {x: 0.5, y: 0.47916666666666663}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: c92bb392ac5c3af398e139c025aef4a0
-      internalID: 1210065153
+      spriteID: d23aa85ec180415352d211b3ac6f3de9
+      internalID: 2353858194
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Rook_idle_1_1
+      name: Rook_body_1
       rect:
         serializedVersion: 2
         x: 48
-        y: 336
+        y: 96
         width: 48
         height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
+      pivot: {x: 0.5, y: 0.375}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 7dd13120fc21ef7126bee49d83546c2b
-      internalID: 1059525015
+      spriteID: 80cacfd76347f573974b474a7b107036
+      internalID: 1840831957
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Rook_walk_1
-      rect:
-        serializedVersion: 2
-        x: 96
-        y: 336
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 1d4529a97b7fe3e01e197e4a1c6e0f0e
-      internalID: 1535487853
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_idle_2_0
+      name: Rook_helmet_2
       rect:
         serializedVersion: 2
         x: 0
-        y: 288
+        y: 48
         width: 48
         height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
+      pivot: {x: 0.5, y: 0.47916666666666663}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 1c4dcac0c57a18c813872d4e87547aa0
-      internalID: 1248239448
+      spriteID: 91372d959f7da6fb6688bb2439b78f57
+      internalID: 356800296
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Rook_idle_2_1
+      name: Rook_body_2
       rect:
         serializedVersion: 2
         x: 48
-        y: 288
+        y: 48
         width: 48
         height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
+      pivot: {x: 0.5, y: 0.375}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: b22dffbfcf1b8b409d99b6a047ec957f
-      internalID: 1029812174
+      spriteID: 8168da8221eb57afa049e16ad3668556
+      internalID: 4105276527
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Rook_walk_2
-      rect:
-        serializedVersion: 2
-        x: 96
-        y: 288
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: f83825792194749191c2f863a80d7f9e
-      internalID: 3264020183
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_idle_3_0
+      name: Rook_helmet_3
       rect:
         serializedVersion: 2
         x: 0
-        y: 240
+        y: 0
         width: 48
         height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
+      pivot: {x: 0.5, y: 0.47916666666666663}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: b2009fbf4673414b5ac67e8089f811d3
-      internalID: 1269101935
+      spriteID: 25d3fd03caec1abcec8a19f1d6f92f33
+      internalID: 1648584638
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Rook_idle_3_1
+      name: Rook_body_3
       rect:
         serializedVersion: 2
         x: 48
-        y: 240
+        y: 0
         width: 48
         height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
+      pivot: {x: 0.5, y: 0.375}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 0b7ff49072155d78c3093331bb3ca0b6
-      internalID: 1017366009
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_walk_3
-      rect:
-        serializedVersion: 2
-        x: 96
-        y: 240
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 1b1991f25e9522076fa3b7171b0fd62d
-      internalID: 3045838401
+      spriteID: 9fe254e5fbb4af0568dd64901bec3de5
+      internalID: 2209791225
       vertices: []
       indices:
       edges: []
@@ -352,8 +268,8 @@ TextureImporter:
       name: Rook_boot
       rect:
         serializedVersion: 2
-        x: 144
-        y: 384
+        x: 96
+        y: 144
         width: 48
         height: 48
       alignment: 9
@@ -373,8 +289,8 @@ TextureImporter:
       name: Rook_heel
       rect:
         serializedVersion: 2
-        x: 144
-        y: 336
+        x: 96
+        y: 96
         width: 48
         height: 48
       alignment: 9
@@ -391,427 +307,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Rook_roll_0
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 192
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: f7d0f675ef053dfdc589d03f157fa05d
-      internalID: 3325077164
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_roll_1
-      rect:
-        serializedVersion: 2
-        x: 48
-        y: 192
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e38a0b5a64aa22842e5dc2bac0d36331
-      internalID: 2973210170
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_roll_2
-      rect:
-        serializedVersion: 2
-        x: 96
-        y: 192
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: da725b2805cd15f03860a6ede20340e7
-      internalID: 675202944
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_roll_3
-      rect:
-        serializedVersion: 2
-        x: 144
-        y: 192
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: c5de802388fdebc3c8a01a7c12194472
-      internalID: 1597634326
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_roll_4
-      rect:
-        serializedVersion: 2
-        x: 192
-        y: 192
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 1e43c82b4a900a32509242c0c471a6c5
-      internalID: 3244122805
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_roll_5
-      rect:
-        serializedVersion: 2
-        x: 240
-        y: 192
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 87f3e0081db74b4a7c979083d099632d
-      internalID: 3059372579
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_roll_6
-      rect:
-        serializedVersion: 2
-        x: 288
-        y: 192
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: d26affcec4d9392938871b45a28f14d1
-      internalID: 793969561
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_roll_7
-      rect:
-        serializedVersion: 2
-        x: 336
-        y: 192
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 7445913a2682f2ca906375f193863de4
-      internalID: 1481913103
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_roll_8
-      rect:
-        serializedVersion: 2
-        x: 384
-        y: 192
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 52f898d700a2b25fdf3a0d6be88d1a20
-      internalID: 3370856094
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_roll_9
-      rect:
-        serializedVersion: 2
-        x: 432
-        y: 192
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 7cacf4d3ac7e9f50a167fadf459f1eb2
-      internalID: 3219922440
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_blade_0
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 144
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 3886801f5e75665209c3a23059d2f2e0
-      internalID: 1015682388
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_blade_1
-      rect:
-        serializedVersion: 2
-        x: 48
-        y: 144
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 130d42cbeb7fc6579f4f52c9caa535df
-      internalID: 1267541442
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_blade_2
-      rect:
-        serializedVersion: 2
-        x: 96
-        y: 144
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: db89bc99969fa1cb239e05b09354b049
-      internalID: 3531895928
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_blade_3
-      rect:
-        serializedVersion: 2
-        x: 144
-        y: 144
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: f6aea73a1837de0134d10556473c1971
-      internalID: 2776843502
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_blade_4
-      rect:
-        serializedVersion: 2
-        x: 192
-        y: 144
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 2f57eee29bd7c5ec786f8ed36d87b761
-      internalID: 1005048141
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_blade_5
-      rect:
-        serializedVersion: 2
-        x: 240
-        y: 144
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 8fa343023a9a6d412247a2214a1eaa56
-      internalID: 1289806299
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_blade_6
-      rect:
-        serializedVersion: 2
-        x: 288
-        y: 144
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 72e2c50402a043233ae6916119f5aace
-      internalID: 3588862049
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_blade_7
-      rect:
-        serializedVersion: 2
-        x: 336
-        y: 144
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: bd732427553ecc632b58e2aca078328d
-      internalID: 2733539575
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_north_0
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 48
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: d6524bb24088ac64044e1c163a1aea0f
-      internalID: 37692432
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_north_1
-      rect:
-        serializedVersion: 2
-        x: 48
-        y: 48
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 20e4d073f4b1862eb93fa316318ad4d7
-      internalID: 1966609542
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_north_2
+      name: Rook_hilt
       rect:
         serializedVersion: 2
         x: 96
@@ -819,167 +315,20 @@ TextureImporter:
         width: 48
         height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
+      pivot: {x: 0.4166666666666667, y: 0.5208333333333333}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 3662e0cd1756a025d0f507080aa38c2b
-      internalID: 3962651964
+      spriteID: 57c862e0c40b599deae12510440b549f
+      internalID: 828172811
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Rook_north_3
-      rect:
-        serializedVersion: 2
-        x: 144
-        y: 48
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 2037dae6a3432f57c7d1f916658d48b5
-      internalID: 2604037546
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_north_4
-      rect:
-        serializedVersion: 2
-        x: 192
-        y: 48
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 532716fe399be3ead798fc997ae1df2c
-      internalID: 89317385
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_north_5
-      rect:
-        serializedVersion: 2
-        x: 240
-        y: 48
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 2c3677fc7937f7a68641fb9dc2625e20
-      internalID: 1918226591
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_north_6
-      rect:
-        serializedVersion: 2
-        x: 288
-        y: 48
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 3d7927c19ec21c507d4a49667a6d4705
-      internalID: 3948708133
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_north_7
-      rect:
-        serializedVersion: 2
-        x: 336
-        y: 48
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 97f8e9768a54510991258fba12748ef9
-      internalID: 2623254963
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_south_0
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 0
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: f20a6aef98b319e3872ea2d4464f196f
-      internalID: 3054896398
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_south_1
-      rect:
-        serializedVersion: 2
-        x: 48
-        y: 0
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: b8154e07f0d082bb561c300efc12beea
-      internalID: 3239130520
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_south_2
+      name: Rook_edge
       rect:
         serializedVersion: 2
         x: 96
@@ -987,224 +336,14 @@ TextureImporter:
         width: 48
         height: 48
       alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
+      pivot: {x: 0.25, y: 0.5208333333333333}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 5c2a2233949d0b9c22858577bc869bbc
-      internalID: 1477993506
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_south_3
-      rect:
-        serializedVersion: 2
-        x: 144
-        y: 0
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: b58d487dce8f1296683efb9ebf2fab2e
-      internalID: 790582452
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_south_4
-      rect:
-        serializedVersion: 2
-        x: 192
-        y: 0
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: ae59165cb809e35c7247919fc426f3d6
-      internalID: 2977677591
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_south_5
-      rect:
-        serializedVersion: 2
-        x: 240
-        y: 0
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 7971515b3ed532690f6051d1aade9cec
-      internalID: 3330077057
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_south_6
-      rect:
-        serializedVersion: 2
-        x: 288
-        y: 0
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: bc1bc74a975e9d2469e64eccb1079869
-      internalID: 1601544251
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_south_7
-      rect:
-        serializedVersion: 2
-        x: 336
-        y: 0
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.5, y: 0.08333333333333337}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 96b4c529060e4356bb3d54a32910122f
-      internalID: 678596781
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_edge_0
-      rect:
-        serializedVersion: 2
-        x: 192
-        y: 96
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.08333333333333333, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: f39e8422c7268aa000ef46a7984e2469
-      internalID: 2011371792
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_edge_1
-      rect:
-        serializedVersion: 2
-        x: 240
-        y: 96
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.08333333333333333, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 598326db5981ebc1926fdc6a0eef54b9
-      internalID: 14952838
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_edge_2
-      rect:
-        serializedVersion: 2
-        x: 288
-        y: 96
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.08333333333333333, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 6e9719eedaf856fee70de43e225b10a4
-      internalID: 2582476860
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_edge_3
-      rect:
-        serializedVersion: 2
-        x: 336
-        y: 96
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.08333333333333333, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 0ba42da4edd5def5832be6b8a6a38804
-      internalID: 4008331434
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Rook_edge_4
-      rect:
-        serializedVersion: 2
-        x: 384
-        y: 96
-        width: 48
-        height: 48
-      alignment: 9
-      pivot: {x: 0.08333333333333333, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e9e0dd0053c4e51168221ee32b093e8d
-      internalID: 1888410889
+      spriteID: b97be443c466daed533acaa283665fe8
+      internalID: 1118460092
       vertices: []
       indices:
       edges: []
@@ -1220,59 +359,18 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     nameFileIdTable:
-      Rook_idle_0_0: 1239567158
-      Rook_idle_0_1: 1055226784
-      Rook_walk_0: 746758139
-      Rook_idle_1_0: 1210065153
-      Rook_idle_1_1: 1059525015
-      Rook_walk_1: 1535487853
-      Rook_idle_2_0: 1248239448
-      Rook_idle_2_1: 1029812174
-      Rook_walk_2: 3264020183
-      Rook_idle_3_0: 1269101935
-      Rook_idle_3_1: 1017366009
-      Rook_walk_3: 3045838401
+      Rook_helmet_0: 4215944708
+      Rook_body_0: 448785731
+      Rook_helmet_1: 2353858194
+      Rook_body_1: 1840831957
+      Rook_helmet_2: 356800296
+      Rook_body_2: 4105276527
+      Rook_helmet_3: 1648584638
+      Rook_body_3: 2209791225
       Rook_boot: 1900094750
       Rook_heel: 4209520752
-      Rook_roll_0: 3325077164
-      Rook_roll_1: 2973210170
-      Rook_roll_2: 675202944
-      Rook_roll_3: 1597634326
-      Rook_roll_4: 3244122805
-      Rook_roll_5: 3059372579
-      Rook_roll_6: 793969561
-      Rook_roll_7: 1481913103
-      Rook_roll_8: 3370856094
-      Rook_roll_9: 3219922440
-      Rook_blade_0: 1015682388
-      Rook_blade_1: 1267541442
-      Rook_blade_2: 3531895928
-      Rook_blade_3: 2776843502
-      Rook_blade_4: 1005048141
-      Rook_blade_5: 1289806299
-      Rook_blade_6: 3588862049
-      Rook_blade_7: 2733539575
-      Rook_north_0: 37692432
-      Rook_north_1: 1966609542
-      Rook_north_2: 3962651964
-      Rook_north_3: 2604037546
-      Rook_north_4: 89317385
-      Rook_north_5: 1918226591
-      Rook_north_6: 3948708133
-      Rook_north_7: 2623254963
-      Rook_south_0: 3054896398
-      Rook_south_1: 3239130520
-      Rook_south_2: 1477993506
-      Rook_south_3: 790582452
-      Rook_south_4: 2977677591
-      Rook_south_5: 3330077057
-      Rook_south_6: 1601544251
-      Rook_south_7: 678596781
-      Rook_edge_0: 2011371792
-      Rook_edge_1: 14952838
-      Rook_edge_2: 2582476860
-      Rook_edge_3: 4008331434
-      Rook_edge_4: 1888410889
+      Rook_hilt: 828172811
+      Rook_edge: 1118460092
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:
