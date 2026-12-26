@@ -19,12 +19,20 @@ namespace ProjectBlood
         public PlayerBullet playerBullet;
         public WeaponBase currentWeapon; // 当前装备的武器
 
-        [Header("回收员表现")]
+        internal Vector2 AimDirection { get; private set; }
+
+        [Header("Rook 表现")]
+        [Tooltip("所有武器共用的旋转中心高度，枪身与枪口同步")]
+        public float rookWeaponHeight = -.025f;
+        [Tooltip("向上瞄准时抬高武器，让枪口露出头盔")]
+        [Min(0)] public float rookWeaponLift = .15f;
+        [Tooltip("持枪时沿竖直方向起伏的幅度")]
+        [Min(0)] public float rookWeaponBob = .015f;
         [Tooltip("人物脚底相对玩家根节点的高度，不改变碰撞")]
         public float reclaimerFootOffset = -.315f;
         [Tooltip("翻滚帧中心相对玩家根节点的高度")]
         public float reclaimerRollCentre = .09f;
-        [Min(0f)] public float reclaimerStepRate = 7f;
+        [Range(0, 1)] public float rookBounce = .7f;
         [Min(0f)] public float reclaimerRollRate = 12f;
         [Min(.01f)] public float reclaimerImpactDuration = .16f;
 
@@ -100,6 +108,7 @@ namespace ProjectBlood
         // 根据瞄准方向更新武器朝向和角色朝向
         private void UpdateWeaponAim(Vector2 aimDir)
         {
+            AimDirection = aimDir;
             float angle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
 
             if (aimDir.x < 0)
@@ -132,6 +141,16 @@ namespace ProjectBlood
                 SetFlipX(false);
             }
             Arm.eulerAngles = new Vector3(0, 0, angle);
+            ApplyWeaponHeight();
+        }
+
+        // 射击前与 Animator 采样后使用同一旋转中心。保留翻滚横移和武器自身后坐动画。
+        internal void ApplyWeaponHeight()
+        {
+            var pivot = Arm.localPosition;
+            float lift = Mathf.SmoothStep(0, rookWeaponLift, Mathf.InverseLerp(.5f, 1, AimDirection.y));
+            pivot.y = rookWeaponHeight + lift + rookWeaponBob * Mathf.Sin(Time.time * Mathf.PI * 2);
+            Arm.localPosition = pivot;
         }
 
         // 自动瞄准锁敌逻辑：从 Player.Update 中抽出，供 AutoAimLock 开关复用。

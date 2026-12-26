@@ -82,6 +82,9 @@ namespace ProjectBlood
             state[KeyStartPos] = origin;
             state[KeyLanding] = correctedLanding;
 
+            if (context.caster.TryGetComponent<ReclaimerPresentation>(out var rook))
+                rook.SetBladePose(0, dir);
+
             HiddenBladeSettings.RecordCast(origin, targetPosition, rawLanding, correctedLanding);
         }
 
@@ -121,6 +124,24 @@ namespace ProjectBlood
             nextPos.z = startPos.z;
             context.caster.transform.position = nextPos;
 
+            // 穿过目标后转身蓄力。命中由 TryHit 驱动，之后只沿已锁定的方向收刀。
+            if (!context.targetDiedMidDash && context.caster.TryGetComponent<ReclaimerPresentation>(out var rook))
+            {
+                if (hitDone)
+                {
+                    float recovery = Mathf.InverseLerp(hitTime, totalDuration, elapsed);
+                    rook.SetBladePose(recovery < .32f ? 5 : recovery < .65f ? 6 : 7, Vector2.zero);
+                }
+                else if (moveT < 1f)
+                    rook.SetBladePose(moveT < .45f ? 0 : 1, landing - startPos);
+                else
+                {
+                    float windup = Mathf.InverseLerp(dashDuration, hitTime, elapsed);
+                    rook.SetBladePose(windup < .4f ? 2 : windup < .8f ? 3 : 4,
+                        context.lockedTarget.GameObject.transform.position - nextPos);
+                }
+            }
+
             // 3) 命中帧（真实时间计时，不使用动画事件；VfxBridge 预留了动画事件桥接）
             //    目标已中途死亡则不刺击（设计：滑到落点立即结束）
             if (!hitDone && !context.targetDiedMidDash && elapsed >= hitTime)
@@ -152,6 +173,8 @@ namespace ProjectBlood
         public override void OnEnd(EffectContext context)
         {
             finished = true;
+            if (context.caster && context.caster.TryGetComponent<ReclaimerPresentation>(out var rook))
+                rook.SetBladePose(-1, Vector2.zero);
             // timeScale/Executing 由 TimeScaleEffect 的单一出口恢复，这里不重复处理
         }
 
@@ -178,6 +201,8 @@ namespace ProjectBlood
             if (stabDirection.sqrMagnitude < 0.0001f) stabDirection = context.dashDirection;
 
             // 刺击特效（纯演出）：处决/普通两个 trigger；目标中途死亡的分支不触发
+            if (context.caster.TryGetComponent<ReclaimerPresentation>(out var rook))
+                rook.SetBladePose(5, stabDirection);
             HiddenBladeVfxBridge bridge = context.caster.GetComponentInChildren<HiddenBladeVfxBridge>(true);
             if (bridge != null) bridge.TriggerStab(context.isExecutionTarget, stabDirection);
 
