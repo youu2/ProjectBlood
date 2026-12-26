@@ -1,5 +1,7 @@
 # ProjectBlood 开发交接
 
+ProjectBlood 是《失落星船：马拉松》（Marathon）的非官方同人游戏。沿用现有俯视角像素风与血库射击玩法。枪械、角色和其余美术统一按[美术规范](Technical%20Documentation/美术规范.md)设计与验收。
+
 收到「继续美术迭代」时先读[美术翻新计划与进度](Technical%20Documentation/美术翻新计划与进度.md)，从当前断点恢复。
 
 首次接手或换账号时读[项目记忆与接续](Technical%20Documentation/项目记忆与接续.md)。执行约定见 [AGENTS.md](AGENTS.md)，普通开发从[待办](BACKLOG.md)和[路线](ROADMAP.md)选题，测试与构建见[自动化开发](Technical%20Documentation/自动化开发.md)。
