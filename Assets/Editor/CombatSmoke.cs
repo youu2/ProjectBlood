@@ -41,6 +41,18 @@ namespace ProjectBlood
                 try
                 {
                     var foot = preview.transform.Find("WholeBody/LegLeft");
+                    var other = preview.transform.Find("WholeBody/LegRight");
+                    var move = clips.Single(c => c.name == "RookMove");
+                    clips.Single(c => c.name == "RookIdle").SampleAnimation(preview, 0);
+                    Require(foot.GetComponent<SpriteRenderer>().sprite.name == "RookStep" &&
+                        other.GetComponent<SpriteRenderer>().sprite.name == "RookStep", scene + " 待机小脚");
+                    move.SampleAnimation(preview, 0);
+                    var stride = foot.localPosition;
+                    Require(stride.x < 0 && stride.y > other.localPosition.y, scene + " 左脚抬起");
+                    move.SampleAnimation(preview, move.length / 2);
+                    Require(other.localPosition == stride && foot.localPosition.x > 0, scene + " 半周期换脚");
+                    move.SampleAnimation(preview, move.length);
+                    Require(foot.localPosition == stride, scene + " 步态首尾闭合");
                     var roll = clips.Single(c => c.name == "RookRoll");
                     roll.SampleAnimation(preview, .25f);
                     Require(Quaternion.Angle(foot.parent.localRotation, Quaternion.identity) > 145,
@@ -447,13 +459,10 @@ namespace ProjectBlood
                 player.SendMessage("UpdateWeaponAim", dir);
                 yield return null;
                 Require(sprite.sprite.name == $"Rook_body_{i}" && left.enabled && right.enabled &&
-                    left.sprite == right.sprite && left.transform.localScale == Vector3.one &&
+                    left.sprite.name == "RookStep" && left.sprite == right.sprite && left.transform.localScale == Vector3.one &&
                     Vector2.Dot(player.Arm.TransformVector(Vector3.right).normalized, dir) > .99f,
                     $"Rook 移动及独立转枪 {i}");
-                if (i == 0 || i == 2)
-                    Require(Quaternion.Angle(left.transform.localRotation, right.transform.localRotation) > 8 &&
-                        Quaternion.Angle(left.transform.localRotation, Quaternion.identity) < 16,
-                        "新脚踝支点下双脚反向摆动");
+
                 Capture(canvas, $"RookWalk{i}");
             }
             animator.SetBool("isMoving", false);
@@ -801,7 +810,11 @@ namespace ProjectBlood
             {
                 if (player.PlayerAnimator.GetCurrentAnimatorStateInfo(0).IsName("roll") &&
                     phases.Add(Mathf.FloorToInt(rolling.transform.parent.localEulerAngles.z / 45)) && phases.Count == 3)
+                {
+                    Require(rolling.transform.parent.Find("LegLeft").GetComponent<SpriteRenderer>().sprite.name == "Rook_boot",
+                        "翻滚保留原鞋");
                     Capture(canvas, "RookRoll");
+                }
                 yield return null;
             }
             yield return null;

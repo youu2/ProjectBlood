@@ -83,6 +83,8 @@
 
 ## 当前进度（2026-12-26 更新）
 
+- 12-26 Rook 只调整脚部。待机与移动使用 RookStep.png，移动每 3 帧换姿势。头身、枪位、翻滚与袖剑保留。两场景与隔离 Play 357 项通过，Logs/PB-Combat-20261226-175555.log。横移时弹匣短暂遮脚，真人节奏待验。下一项 C1a。
+
 - 12-26 Rook 改为 Unity 分层关键帧。两场景选 Player/PlayerAnimator，Ctrl+6 编辑四个共享片段。鞋口支点和摆角重做，不再套用旧曲线。详见[动画接手](Technical%20Documentation/Rook动画接手.md)。编辑态与隔离 Play 共 348 项通过，Logs/PB-Combat-20261226-163600.log。真人手感待验，下一项 C1a。
 
 - 12-26 初版（动画已由上条替代）玩家与左上头像切换为第三版 Rook。无手臂，沿用 PlayerMove 原曲线反向摆脚，重绘翻滚与袖剑，独立转枪。Player 调 Rook Bounce、Weapon Height / Lift / Bob。隔离 Play 341 项通过，见 Logs/PB-Combat-20261226-154105.log。真人手感待验，下一项 C1a。

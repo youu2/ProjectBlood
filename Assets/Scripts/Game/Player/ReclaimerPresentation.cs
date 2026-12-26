@@ -40,7 +40,7 @@ namespace ProjectBlood
             right = whole.Find("LegRight").GetComponent<SpriteRenderer>();
             shells[0] = visual.sprite;
             helmets[0] = helmet.sprite;
-            boot = left.sprite;
+            boot = frames["Rook_boot"];
             heel = frames["Rook_heel"];
             for (int d = 1; d < 4; d++)
             {
@@ -75,7 +75,9 @@ namespace ProjectBlood
             int d = rolling ? 1 : facing.y > .9f ? 3 : facing.y > .52f ? 2 : facing.y < -.72f ? 0 : 1;
             helmet.sprite = helmets[d];
             visual.sprite = shells[d];
-            left.sprite = right.sprite = d >= 2 ? heel : boot;
+            // 待机和移动由片段指定小脚，仅给翻滚、袖剑的原鞋切正背面。
+            if (left.sprite == boot || left.sprite == heel) left.sprite = d >= 2 ? heel : boot;
+            if (right.sprite == boot || right.sprite == heel) right.sprite = d >= 2 ? heel : boot;
             left.flipX = d == 1 || d == 2;
 
             // 回刺和开枪可以同时朝向相反方向，独立控制身体镜像与刀轴。
