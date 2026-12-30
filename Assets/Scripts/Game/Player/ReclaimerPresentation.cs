@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -11,6 +12,11 @@ namespace ProjectBlood
         private SpriteRenderer visual, helmet, left, right, gun;
         private readonly Sprite[] helmets = new Sprite[4], shells = new Sprite[4];
         private Sprite boot, heel, flash, originalFlash, normalGun, enhancedGun, impactSprite;
+        // RookMove 的 Sprite 轨道选列，实际移动方向选行。每格已画好一双脚。
+        private enum Stride { Side, Up, Down, Rise, Fall }
+        private const int StepCount = 6;
+        private readonly Sprite[,] strides = new Sprite[5, StepCount];
+        private readonly Dictionary<Sprite, int> stepColumns = new Dictionary<Sprite, int>();
         private bool stabbing;
         private Vector2 bladeDirection;
         private readonly SpriteRenderer[] impacts = new SpriteRenderer[4];
@@ -47,6 +53,14 @@ namespace ProjectBlood
                 shells[d] = frames[$"Rook_body_{d}"];
                 helmets[d] = frames[$"Rook_helmet_{d}"];
             }
+            var steps = Resources.LoadAll<Sprite>("Reclaimer/RookStride").ToDictionary(s => s.name);
+            foreach (Stride row in System.Enum.GetValues(typeof(Stride)))
+            for (int column = 0; column < StepCount; column++)
+            {
+                var step = steps[$"Stride_{row}_{column}"];
+                strides[(int)row, column] = step;
+                stepColumns.Add(step, column);
+            }
             normalGun = Resources.Load<Sprite>("Reclaimer/de_normal");
             enhancedGun = Resources.Load<Sprite>("Reclaimer/de_enhanced");
             impactSprite = Resources.Load<Sprite>("Reclaimer/impact");
@@ -68,6 +82,28 @@ namespace ProjectBlood
 
         public Sprite SidearmSprite => player && player.DE && player.DE.IsBulletEnhanced ? enhancedGun : normalGun;
 
+        private void UpdateFeet(int facing)
+        {
+            if (left.sprite && stepColumns.TryGetValue(left.sprite, out int column))
+            {
+                Vector2 move = player.SelfRigidbody2D.velocity;
+                float x = Mathf.Abs(move.x), y = Mathf.Abs(move.y);
+                // 八方向分界为 22.5 度，斜向与横向共用左右镜像。抵消独立瞄准产生的父级镜像。
+                const float threshold = .41421356f;
+                var row = y <= x * threshold ? Stride.Side :
+                    x <= y * threshold ? (move.y > 0 ? Stride.Up : Stride.Down) :
+                    (move.y > 0 ? Stride.Rise : Stride.Fall);
+                left.sprite = strides[(int)row, column];
+                bool mirror = row != Stride.Up && row != Stride.Down && move.x < 0;
+                left.flipX = mirror != (player.transform.localScale.x < 0);
+                return;
+            }
+
+            if (left.sprite == boot || left.sprite == heel) left.sprite = facing >= 2 ? heel : boot;
+            if (right.sprite == boot || right.sprite == heel) right.sprite = facing >= 2 ? heel : boot;
+            left.flipX = facing == 1 || facing == 2;
+        }
+
         private void LateUpdate()
         {
             var rolling = player.SelfPlayerState && player.SelfPlayerState.CurrentState == PlayerState.State.Rolling;
@@ -75,10 +111,7 @@ namespace ProjectBlood
             int d = rolling ? 1 : facing.y > .9f ? 3 : facing.y > .52f ? 2 : facing.y < -.72f ? 0 : 1;
             helmet.sprite = helmets[d];
             visual.sprite = shells[d];
-            // 待机和移动由片段指定小脚，仅给翻滚、袖剑的原鞋切正背面。
-            if (left.sprite == boot || left.sprite == heel) left.sprite = d >= 2 ? heel : boot;
-            if (right.sprite == boot || right.sprite == heel) right.sprite = d >= 2 ? heel : boot;
-            left.flipX = d == 1 || d == 2;
+            UpdateFeet(d);
 
             // 回刺和开枪可以同时朝向相反方向，独立控制身体镜像与刀轴。
             bool reverse = stabbing && (facing.x < 0) != (player.transform.localScale.x < 0);
