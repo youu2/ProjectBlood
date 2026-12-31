@@ -11,7 +11,15 @@
 | 起落和收脚 | 同一片段 Body 与 Body/Helmet 的 Position Y | 每 0.5 秒起落一次。头身每两帧换一拍，胸甲在第 4 帧到最高点，第 8 帧落地压低，头盔再下压 1 像素。1 原生像素对应 1/46 局部单位 |
 | 翻滚 | [RookRoll](../Assets/Art/Animation/Player/Rook/RookRoll.anim) 的 WholeBody、Body/Helmet 和两脚 | 0.5 秒，根节点 Z 从 0 到 −360°，用 Euler 连续角度。中段抬脚、低头，末帧还原。视觉时长需与 Assets/Skills/Roll.asset 对齐 |
 | 袖剑 | [RookStab](../Assets/Art/Animation/Player/Rook/RookStab.anim) 的 Body、BladeAim/Hilt 和 Hilt/Edge | 0.7 秒。Hilt 的 Position X 控制前送，Edge 的 Scale X 控制刀长，两个 Renderer 的 Enabled 控制显隐。默认第 24 帧出满刃，第 42 帧结束 |
-| 持枪 | 四个片段的 WeaponLift/Arm | Position 调整共用持枪高度和起伏。Weapon 子 Animator 保留枪械自身后坐、射击和换弹。Player 的 Rook Weapon Lift 控制朝上额外抬高 |
+| 持枪 | 四个片段的 WeaponLift/Arm | Position 控制握点起伏。Weapon 子 Animator 保留后坐、射击和换弹 |
+
+## 调整人物、脚影和握点
+
+在两个场景中分别修改以下 Transform，保存后重开核对。缩放人物时保留 Player 根节点的碰撞和移动参数。
+
+- Player/PlayerAnimator/WholeBody 的 X、Y 缩放为 1.36。头盔、胸甲、两脚共用，翻滚时也保留此比例。
+- Player/Footprint 的 Y 为 −0.30，X、Y 缩放为 0.68。待机鞋底在 Player 局部坐标中约为 −0.294。影子独立于跑步起伏，离地帧会有间隙。
+- Player/PlayerAnimator/WeaponLift 的 X、Y 缩放为 0.85。初始位置 X 为 0.125，表示沿枪管前伸的距离，Y 为 0.045，表示胸前握点的基础高度。Player 在 Awake 读取，退出 Play 后再改。Player 的 Rook Weapon Lift 为 0.21，向上瞄准时会逐渐抬高并前送武器。枪口和枪身随同一父节点移动。
 
 ## 调整侧身像素
 

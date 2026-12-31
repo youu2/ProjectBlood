@@ -40,6 +40,16 @@ namespace ProjectBlood
                 Require(clips.Length == 4 && clips.All(c => AnimationUtility.GetCurveBindings(c)
                     .All(b => AnimationUtility.GetAnimatedObject(root.gameObject, b) != null)),
                     scene + " 四个片段全部绑定可编辑节点");
+                var wholeBody = root.transform.Find("WholeBody");
+                var weaponLift = root.transform.Find("WeaponLift");
+                Require(wholeBody && weaponLift &&
+                    Mathf.Abs(wholeBody.localScale.x - 1.36f) <= .08f &&
+                    Mathf.Abs(wholeBody.localScale.y - 1.36f) <= .08f &&
+                    Mathf.Abs(weaponLift.localScale.x - .85f) <= .08f &&
+                    Mathf.Abs(weaponLift.localScale.y - .85f) <= .08f &&
+                    Mathf.Abs(weaponLift.localPosition.x - .12f) <= .08f &&
+                    Mathf.Abs(weaponLift.localPosition.y - .045f) <= .06f,
+                    scene + " Rook 比例与枪械握点参数保存");
                 var preview = Instantiate(root.gameObject);
                 try
                 {
@@ -525,7 +535,47 @@ namespace ProjectBlood
                 left.sortingOrder == 2 && right.sortingOrder == 2 &&
                 Mathf.Abs(left.transform.localPosition.x * 46 + 7) < .05f &&
                 Mathf.Abs(right.transform.localPosition.x * 46 - 7) < .05f, "停步恢复侧身双脚");
+            var footprint = player.transform.Find("Footprint");
+            Vector3 footBaseLeft = player.transform.InverseTransformPoint(
+                left.transform.TransformPoint(Vector3.down * (3f / 46f)));
+            Vector3 footBaseRight = player.transform.InverseTransformPoint(
+                right.transform.TransformPoint(Vector3.down * (3f / 46f)));
+            Require(footprint && Mathf.Abs(footprint.localScale.x - .68f) <= .08f &&
+                Mathf.Abs(footBaseLeft.y - footprint.localPosition.y) <= .05f &&
+                Mathf.Abs(footBaseRight.y - footprint.localPosition.y) <= .05f,
+                "静止双脚脚底贴合 0.68 宽软影");
             Capture(canvas, "RookSideIdle");
+            var gripDirections = new[]
+            {
+                Vector2.right, new Vector2(1, 1).normalized, Vector2.up, new Vector2(-1, 1).normalized,
+                Vector2.left, new Vector2(-1, -1).normalized, Vector2.down, new Vector2(1, -1).normalized,
+                new Vector2(1, 1.73f).normalized, new Vector2(-1, 1.73f).normalized
+            };
+            for (int grip = 0; grip < gripDirections.Length; grip++)
+            {
+                if (grip == 8)
+                {
+                    // 跑步最高帧检验短枪能否越过头盔斜上角。
+                    animator.SetBool("isMoving", true);
+                    animator.Play("Base Layer.PlayerMove", 0, 4.5f / 12f);
+                    animator.Update(0);
+                }
+                var direction = gripDirections[grip];
+                player.SendMessage("UpdateWeaponAim", direction);
+                skin.SendMessage("LateUpdate");
+                var muzzle = player.DE.BulletSpawnPoint;
+                Require(muzzle, $"DE 握点枪口引用 {grip}");
+                Vector3 localMuzzle = player.transform.InverseTransformPoint(muzzle.position);
+                Vector3 localAim = player.transform.InverseTransformVector(direction).normalized;
+                float extension = Vector3.Dot(localMuzzle, localAim);
+                Require(Vector2.Dot(muzzle.TransformVector(Vector3.right).normalized, direction) > .96f &&
+                    extension > (direction.y > .8f ? .86f : .48f),
+                    $"DE 握点与枪口伸出 {grip}");
+                Capture(canvas, $"RookGrip{grip}");
+            }
+            animator.SetBool("isMoving", false);
+            animator.Play("Base Layer.PlayerIdle", 0, 0);
+            animator.Update(0);
             player.enabled = true;
             player.transform.position = position;
             player.SelfRigidbody2D.velocity = velocity;
@@ -1065,6 +1115,22 @@ namespace ProjectBlood
             player.SwitchToNextWeapon();
             Require(player.currentWeapon.WeaponType == WeaponType.MP5 && aborted == 1 && !clip.isReloading &&
                 finished == 0 && bank.CurrentBloodAmount == 8, "切枪中断一次，未扣血");
+            var gripCamera = Camera.main.transform;
+            var cameraPosition = gripCamera.position;
+            var savedAim = ((Vector2)player.Arm.TransformVector(Vector3.right)).normalized;
+            try
+            {
+                gripCamera.position = new Vector3(player.transform.position.x, player.transform.position.y, cameraPosition.z);
+                player.SendMessage("UpdateWeaponAim", Vector2.right);
+                player.GetComponent<ReclaimerPresentation>().SendMessage("LateUpdate");
+                Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "RookGripMP5");
+            }
+            finally
+            {
+                gripCamera.position = cameraPosition;
+                player.SendMessage("UpdateWeaponAim", savedAim);
+                player.GetComponent<ReclaimerPresentation>().SendMessage("LateUpdate");
+            }
             player.SwitchToNextWeapon();
             Require(player.currentWeapon == gun && clip.currentAmmo == clip.maxAmmo - 1, "切回保留余弹");
             gun.Reload();

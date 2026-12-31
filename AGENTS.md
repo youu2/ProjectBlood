@@ -83,6 +83,8 @@
 
 ## 当前进度（2026-12-31 更新）
 
+- 12-31 Rook 头身和双脚放大 36%，枪械缩至 85%，脚底贴影，胸前握点随瞄准转动，斜上举枪避开头盔。保留十二帧动作和碰撞体。两场景与隔离 Play 437 项通过，见 Logs/PB-Combat-20261231-174551.log、Logs/RookScaleCompare.png（左旧右新）、Logs/RookScalePlay.gif、Logs/RookGripAll.png 和 Logs/RookGripLong.png。斜下遮脚、贴墙转枪手感待验。下一项 C1a。
+
 - 12-31 Rook 后脚第 4–9 帧改为蹬出、提踵、贴身收回，最远外伸从 4 像素缩至 2 像素。头身、前脚、半秒周期不变。两场景和隔离 Play 417 项通过，见 Logs/PB-Combat-20261231-172337.log、Logs/RookHookCompare.gif（左旧右新）及 Logs/RookHookPlay.gif。真人手感待验。下一项 C1a。
 
 - 12-31 Rook 后脚最大外摆帧 RookFoot_L_6 上外角删 2 像素。已对比图集与双向 12 帧合成，见 Logs/FeetTrimComparison.png。只改静态像素，无需单独试玩，未重跑 Play 或打包。下一项 C1a。

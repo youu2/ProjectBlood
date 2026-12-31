@@ -22,10 +22,11 @@ namespace ProjectBlood
         internal Vector2 AimDirection { get; private set; }
 
         [Header("Rook 表现")]
-        [Tooltip("向上瞄准时额外抬高武器。基础位置和起伏在 Rook 动画中编辑。")]
+        [Tooltip("向上瞄准时额外抬高武器。基础握点在 WeaponLift，起伏在 Rook 动画中编辑。")]
         [Min(0)] public float rookWeaponLift = .15f;
         [Min(.01f)] public float reclaimerImpactDuration = .16f;
 
+        private Vector3 weaponRestPosition;
         private ShieldState shieldState = new ShieldState(); // 护盾状态
         private Vector2 smoothAimDir; // 平滑过渡后的瞄准方向(单位向量)
         private float firstReloadTime; // 首次按下R键的时间
@@ -131,9 +132,14 @@ namespace ProjectBlood
                 SetFlipX(false);
             }
             Arm.eulerAngles = new Vector3(0, 0, angle);
-            // 动画只编辑 Arm 的位置，额外抬枪由上层独立承担。
-            float lift = Mathf.SmoothStep(0, rookWeaponLift, Mathf.InverseLerp(.5f, 1, aimDir.y));
-            Arm.parent.localPosition = Vector3.up * lift;
+            // WeaponLift 的初始 X 为沿枪管方向的前伸量，Y 为胸前握点高度。Arm 保留动画起伏。
+            float lift = Mathf.SmoothStep(0, rookWeaponLift, Mathf.InverseLerp(.35f, .9f, aimDir.y));
+            // 斜上举枪时沿枪管再送出一段，让短枪越过头盔外沿。
+            float reach = weaponRestPosition.x + lift * (1.4f - aimDir.y);
+            Arm.parent.localPosition = new Vector3(
+                aimDir.x * Mathf.Sign(transform.localScale.x) * reach,
+                weaponRestPosition.y + aimDir.y * reach + lift,
+                weaponRestPosition.z);
         }
 
         // 自动瞄准锁敌逻辑：从 Player.Update 中抽出，供 AutoAimLock 开关复用。
@@ -209,6 +215,7 @@ namespace ProjectBlood
             Application.targetFrameRate = 300;
             // 依次添加武器到武器列表,后续可能会改成根据游戏进度逐步获取,比如从宝箱中获取
             player1 = this;
+            weaponRestPosition = Arm.parent.localPosition;
             // 在施加任何移速加成之前记录该 Player 实例的原始移速，
             // 供 PlayerUpgradeState.OnPlayerSpawned 以"基线+台账"赋值（读档补应用时也不会叠加）
             PlayerUpgradeState.CapturePlayerSpawnBaseline(moveSpeed);
@@ -332,11 +339,7 @@ namespace ProjectBlood
 
         void Start()
         {
-            if (!IsMainMenuScene)
-            {
-                gameObject.AddComponent<DungeonDepth>();
-                ArmorImpact.AddFootprint(transform);
-            }
+            if (!IsMainMenuScene) gameObject.AddComponent<DungeonDepth>();
             Global.currentHP.RegisterWithInitValue(currentHP =>
             {
                 // 主菜单不触发死亡：从游戏失败返回主菜单时 currentHP 残留为 0，
