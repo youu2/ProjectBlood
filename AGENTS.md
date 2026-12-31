@@ -83,6 +83,8 @@
 
 ## 当前进度（2026-12-31 更新）
 
+- 12-31 Rook 后脚最大外摆帧 RookFoot_L_6 上外角删 2 像素。已对比图集与双向 12 帧合成，见 Logs/FeetTrimComparison.png。只改静态像素，无需单独试玩，未重跑 Play 或打包。下一项 C1a。
+
 - 12-31 Rook 待机脚改为深色倒三角，跑步双脚各 12 个轮廓，后脚上勾、前脚承重。两场景与隔离 Play 413 项通过，见 Logs/PB-Combat-20261231-170842.log、Logs/RookFeetBoth.gif 和 Logs/RookFeetPlay.gif。斜下持枪遮脚与真人节奏待验。[动画接手](Technical%20Documentation/Rook动画接手.md)。下一项 C1a。
 
 - 12-31 按用户待机稿与《元气骑士》录像重画 Rook 为大头、短身、小脚轻侧身。左右镜像随瞄准，所有移动共用半秒六拍。两场景与隔离 Play 378 项通过，Logs/PB-Combat-20261231-164557.log、Logs/RookSide.gif。斜下持枪和真人节奏待验。[改像素与动画](Technical%20Documentation/Rook动画接手.md)。下一项 C1a。
