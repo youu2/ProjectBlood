@@ -486,15 +486,16 @@ function cheeseCan(x,y,body,cap,print) {
     const bar=(a,b,w,h,c)=>rect(x+a,y+b,w,h,c)
     for(let side=0;side<2;side++) {
         const nozzle=(a,b,w,h,c)=>bar(side?24-a-w:a,b,w,h,c)
-        nozzle(1,0,4,3,cap)
-        nozzle(2,2,4,2,cap)
-        nozzle(0,4,8,2,cap)
-        nozzle(3,6,5,2,body)
-        nozzle(4,8,5,2,body)
+        // 管根外沿对齐罐壁（左 1、右 22），管颈与盖沿向外伸出。
+        nozzle(-2,0,4,3,cap)
+        nozzle(-1,2,4,2,cap)
+        nozzle(-3,4,8,2,cap)
+        nozzle(0,6,5,2,body)
+        nozzle(1,8,5,2,body)
     }
     bar(4,9,16,13,body)
     bar(2,10,20,11,body)
-    bar(1,12,22,7,body)
+    bar(1,10,22,9,body)
     bar(2,12,20,7,cap)
     bar(5,14,8,4,print)
     bar(9,13,4,1,print)
