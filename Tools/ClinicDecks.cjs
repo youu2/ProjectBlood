@@ -428,6 +428,88 @@ rect(17,12,4,58,rose)
 hatch(27,49,2,14,'979ca7')
 save('LinkV')
 
+
+const sprayInk='797e8e'
+// 自由喷印保留透明底，不铺衬色，不截断原砖缝。低对比双墨色，底板实际大小 144×48。
+function sprayText(x,y,word,ink,size=4,height=7*size,italic=false) {
+    text(x,y,word,ink,size,italic,height,false)
+}
+function bars(x,y,count,ink) {
+    for(let k=0;k<count;k++) rect(x+k*5,y,1+(k%3),8,ink)
+}
+function stencil(id,draw) {
+    init(144,48)
+    draw()
+    save('Spray'+id)
+}
+stencil(0,()=>{
+    sprayText(5,5,'STERILE',milk)
+    bars(7,36,18,sprayInk)
+})
+stencil(1,()=>{
+    hatch(4,9,2,26,sprayInk)
+    sprayText(48,8,'SEAL',rose,4,30,true)
+})
+stencil(2,()=>{
+    sprayText(8,5,'BATCH',rose)
+    sprayText(112,6,'B1',sprayInk,3)
+    rect(9,37,118,3,sprayInk)
+})
+stencil(3,()=>{
+    sprayText(10,5,'CHILL',chalk,4,28,true)
+    for(let k=0;k<3;k++) rect(12+k*38,37,28,5,rose)
+})
+stencil(4,()=>{
+    cross(21,23,5,rose)
+    sprayText(49,9,'CARE',sprayInk)
+})
+stencil(5,()=>{
+    sprayText(12,4,'REPACK',milk,4,28,true)
+    code(17,34,13,sprayInk)
+})
+stencil(6,()=>{
+    sprayText(4,11,'RECYCLE',rose,4,28)
+    rect(5,4,43,3,sprayInk)
+})
+stencil(7,()=>{
+    nu(34,23,4,milk)
+    rect(75,8,3,30,sprayInk)
+    hatch(89,12,3,22,rose)
+})
+stencil(8,()=>{
+    sprayText(7,8,'SORT',sprayInk,4,29,true)
+    for(let j=0;j<3;j++) rect(99,10+j*10,36-j*8,5,rose)
+})
+
+// 参考图鉴的矮宽包装，两只红盖向外张开。自绘折肩罐、封带与两孔奶酪标记。
+function cheeseCan(x,y,body,cap,print) {
+    const bar=(a,b,w,h,c)=>rect(x+a,y+b,w,h,c)
+    for(let side=0;side<2;side++) {
+        const nozzle=(a,b,w,h,c)=>bar(side?24-a-w:a,b,w,h,c)
+        nozzle(1,0,4,3,cap)
+        nozzle(2,2,4,2,cap)
+        nozzle(0,4,8,2,cap)
+        nozzle(3,6,5,2,body)
+        nozzle(4,8,5,2,body)
+    }
+    bar(4,9,16,13,body)
+    bar(2,10,20,11,body)
+    bar(1,12,22,7,body)
+    bar(2,12,20,7,cap)
+    bar(5,14,8,4,print)
+    bar(9,13,4,1,print)
+    bar(7,15,1,1,cap)
+    bar(10,16,2,1,cap)
+    bar(15,14,5,1,print)
+    bar(15,16,4,1,print)
+}
+init(144,48)
+sprayText(9,3,'DRINK',sprayInk,3,17,true)
+hatch(84,6,2,12,sprayInk)
+cheeseCan(116,0,sprayInk,rose,chalk)
+sprayText(7,24,'CHEESE BURGER',milk,2,21)
+save('Product1')
+
 // Wiki 的产品名和业务线见 https://www.marathonwiki.com/Lore:NuCaloric_Agricultural
 // 原创 12×11 商品像素图。大屏和地面共用剪影，次色表示包装、开口和液位。
 const catalogue = [
@@ -443,18 +525,7 @@ const catalogue = [
         '..XXXXXXXX..',
         '...XXXXXX...',
         '..++++++++..']},
-    {title:'BURGER', tag:['DRINK','BURGER'], art:[
-        '.......XXXX.',
-        '.......X....',
-        '...XXXXXX...',
-        '..XX+XX+XX..',
-        '.XXXXXXXXXX.',
-        '.++++++++++.',
-        '..XXX++XXX..',
-        '..++++++++..',
-        '..XXXXXXXX..',
-        '...X++++X...',
-        '...XXXXXX...']},
+    {title:'DRINKABLE CHEESE BURGER'},
     {title:'BIOSTOCK', tag:['BIO','STOCK'], art:[
         '.XXXX..XXXX.',
         '..++....++..',
@@ -510,6 +581,7 @@ function productIcon(x,y,product,ink,spot) {
     }))
 }
 for(const [i,p] of catalogue.entries()) {
+    if(i===1) continue // Product1 已改为跨砖喷漆。
     init(64,32)
     inlay(0,0,1)
     productIcon(4,5,p,steel,milk)
@@ -537,12 +609,19 @@ for(const [i,p] of catalogue.entries()) {
         rect(182-Math.floor(j/3),y+3+j,3,1,ink)
     }
     nu(25,y+15,2,bg)
-    productIcon(189,y+5,p,ink,accent)
+    if(i===1) cheeseCan(188,y+4,ruby,pink,cream)
+    else productIcon(189,y+5,p,ink,accent)
     const label=(x,top,s,size,height,italic=true)=>text(x,y+top,s,ink,size,italic,height,false)
-    if(i===1 || i===5) {
-        label(49,7,i===1?'DRINKABLE':'BIOSYNTHETIC',1,8,false)
+    if(i===1) {
+        const [drink,cheese,burger]=p.title.split(' ')
+        label(50,4,drink,2,10,false)
+        hatch(144,y+5,2,8,ink)
+        label(48,16,cheese,2,11,false)
+        label(112,16,burger,2,11,false)
+    } else if(i===5) {
+        label(49,7,'BIOSYNTHETIC',1,8,false)
         hatch(49,y+18,3,6,ink)
-        label(i===1?102:115,5,p.title, i===1?2:3,21)
+        label(115,5,p.title,3,21)
     } else {
         const size=i===2?3:2
         label(i===0?58:49,5,p.title,size,21)

@@ -398,10 +398,11 @@ namespace ProjectBlood
             var names = new System.Collections.Generic.HashSet<string>();
             var layout = new System.Text.StringBuilder();
             int links = 0, ads = 0, oldAds = 0, productAds = 0;
+            var billboardStarts = new System.Collections.Generic.HashSet<int>();
             var billboardProducts = new System.Collections.Generic.HashSet<int>();
             var inlayProducts = new System.Collections.Generic.HashSet<int>();
             var productCells = new System.Collections.Generic.HashSet<Vector3Int>();
-            var productRooms = new System.Collections.Generic.HashSet<Room>();
+            var sprayNames = new System.Collections.Generic.HashSet<string>();
             foreach (var room in rooms)
             {
                 int w = room.roomConfig.Width, h = room.roomConfig.Height;
@@ -439,6 +440,7 @@ namespace ProjectBlood
                         {
                             if (remaining > 0) throw new Exception("灯箱相互重叠");
                             count++;
+                            Require(billboardStarts.Add(tile), $"E2 本关灯箱不重复 {tile}");
                             if (oldBillboard) oldCount++;
                             if (productBillboard)
                             {
@@ -485,7 +487,7 @@ namespace ProjectBlood
                         inlay.sortingOrder == -94 && inlay.transform.localScale == Vector3.one,
                         $"E2 {art.name} 原生零卡产品地贴");
                     Require(inlayProducts.Add(id), $"零卡产品地贴独立款式 {id}");
-                    productRooms.Add(room);
+                    Require(id != 1, "汉堡没有残留在双格嵌砖池");
                     var bounds = inlay.bounds;
                     var epsilon = new Vector3(.001f, .001f, 0);
                     var firstCell = walls.WorldToCell(bounds.min + epsilon);
@@ -511,6 +513,23 @@ namespace ProjectBlood
                     Debug.Log($"[PB] Clinic product inlay level={Global.currentDifficulty + 1} room={room.roomGenerateConfig.roomPosX},{room.roomGenerateConfig.roomPosY} id={id} cells={firstCell},{lastCell}");
                     if (capture) GateShot(inlay.transform.position, $"ProductInlay{id}-{art.name}");
                 }
+                var paint = room.transform.Find("FloorSpray")?.GetComponent<SpriteRenderer>();
+                Require(paint && paint.sprite && sprayNames.Add(paint.sprite.name) &&
+                    paint.sprite.rect.size == new Vector2(144, 48) && paint.sprite.pixelsPerUnit == 32 &&
+                    paint.sprite.texture.filterMode == FilterMode.Point && paint.sortingOrder == -94,
+                    $"E2 {art.name} 有独立跨缝喷漆");
+                var stencil = paint.sprite.name;
+                if (stencil == "Product1") Require(inlayProducts.Add(1) && roomInlays.Length == 0,
+                    "DRINK CHEESE BURGER 只出现为无框喷漆");
+                layout.Append('|').Append(stencil).Append(paint.transform.position);
+                var ink = paint.bounds;
+                var low = walls.WorldToCell(ink.min + new Vector3(.001f, -.499f));
+                var high = walls.WorldToCell(ink.max - new Vector3(.001f, .001f));
+                for (int x = low.x; x <= high.x; x++)
+                for (int y = low.y; y <= high.y; y++)
+                    if (walls.HasTile(new Vector3Int(x, y, 0)) || productCells.Contains(new Vector3Int(x, y, 0)))
+                        throw new Exception($"喷漆与墙体或嵌砖重叠 {art.name} {stencil}");
+                if (capture) GateShot(ink.center, "Paint-" + stencil);
                 foreach (Transform child in room.transform)
                     if (child.name == "LinkH" || child.name == "LinkV")
                     {
@@ -529,10 +548,11 @@ namespace ProjectBlood
                 links == rooms.Length - 1 && ads <= rooms.Length &&
                 map.GetComponentsInChildren<DeckParallax>().Length == 1,
                 $"E2 1-{Global.currentDifficulty + 1} 房间 {rooms.Length} 过道 {links} 长屏 {ads}");
-            Require(ads == 4 && oldAds == 2 && productAds == 2 && billboardProducts.Count == 2,
+            Require(ads == 4 && billboardStarts.Count == ads && oldAds + productAds == ads,
                 $"E2 1-{Global.currentDifficulty + 1} 零卡灯箱旧款 {oldAds} 新款 {productAds}");
-            Require(inlayProducts.Count == 3 && productRooms.Count == 3 && billboardProducts.IsSubsetOf(inlayProducts),
-                $"E2 1-{Global.currentDifficulty + 1} 三枚不同零卡嵌砖含两款当关广告");
+            Require(inlayProducts.Count == 3 && (!billboardProducts.Contains(1) || sprayNames.Contains("Product1")) &&
+                billboardProducts.Intersect(inlayProducts).Count() == Math.Min(productAds, 3),
+                $"E2 1-{Global.currentDifficulty + 1} 三款不同地面标识优先配对本关产品");
             return layout.ToString();
         }
 

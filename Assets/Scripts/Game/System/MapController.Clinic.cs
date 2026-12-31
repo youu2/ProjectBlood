@@ -46,7 +46,7 @@ namespace ProjectBlood
             "Triage", "Dialysis", "Return"
         };
 
-        // 旧图集的 6 行保持原索引，产品图集从 42 起。每个品种共用一行七格和一枚双格嵌砖。
+        // 旧图集的 6 行保持原索引，产品图集从 42 起。每款一行七格，配套地面标识包含嵌砖与无框喷漆。
         const int FirstProduct = 42;
         const int ProductCount = 6;
 
@@ -70,7 +70,7 @@ namespace ProjectBlood
         }
 
         // 只用绘图源留空的角落。A、B、C、D 从左上顺时针，整砖替换，无中心缝。
-        static void DressProductInlay(Room room, string deck, int[] products, System.Random random, Material material)
+        static bool DressProductInlay(Room room, string deck, int[] products, System.Random random, Material material)
         {
             var (corners, pick) = deck switch
             {
@@ -85,7 +85,8 @@ namespace ProjectBlood
                 "Supply3" => ("CD", 2),
                 _ => ("", -1)
             };
-            if (pick < 0) return;
+            if (pick < 0) return false;
+            if (products[pick] == 1) return true; // 芝士汉堡只用喷漆。
             char corner = corners[random.Next(corners.Length)];
             float dx = room.roomConfig.Width * .5f - 5;
             float dy = room.roomConfig.Height * .5f - 2.5f;
@@ -93,6 +94,54 @@ namespace ProjectBlood
                 corner == 'A' || corner == 'B' ? dy : -dy);
             var panel = ClinicPlate("Product" + products[pick], room.transform.position + offset, -94, room.transform, material);
             panel.name = "ProductInlay";
+            return false;
+        }
+
+        // 喷漆只保留笔画，按像素放置，可横跨多块地砖。静态房型避开既有印刷与货架。
+        static readonly Vector2Int[] WardSprayOffsets =
+        {
+            new(-147, 159), new(147, 159), new(-151, -145), new(142, -145),
+            new(0, 117), new(0, -112), new(0, 159), new(0, -145)
+        };
+
+        void DressFloorSpray(Room room, string deck, string key, System.Random random, Material material)
+        {
+            var offset = deck switch
+            {
+                "Intake" => new Vector2Int(138, 104),
+                "Wash" => new Vector2Int(-131, -103),
+                "Lock" => new Vector2Int(130, -96),
+                "Supply1" => new Vector2Int(-133, 105),
+                "Supply2" => new Vector2Int(136, -96),
+                "Supply3" => new Vector2Int(-124, 94),
+                "Market2" => new Vector2Int(-137, 108),
+                "Market3" => new Vector2Int(128, -106),
+                "Lift" => new Vector2Int(145, 147),
+                "Transit" => new Vector2Int(-142, -122),
+                "Isolation" => new Vector2Int(170, 128),
+                _ => Vector2Int.zero
+            };
+            var center = room.transform.position;
+            Vector3 Position(Vector2Int p) => center + new Vector3(p.x, p.y) / 32f;
+            if (offset == Vector2Int.zero)
+            {
+                // 144×48 的透明喷漆，检查掩体向上伸出的半格。没有完整空位就跳过。
+                bool Clear(Vector2Int p)
+                {
+                    var pos = Position(p);
+                    var from = wallTilemap.WorldToCell(pos - new Vector3(2.249f, 1.249f));
+                    var to = wallTilemap.WorldToCell(pos + new Vector3(2.249f, .749f));
+                    for (int y = from.y; y <= to.y; y++)
+                    for (int x = from.x; x <= to.x; x++)
+                        if (wallTilemap.HasTile(new Vector3Int(x, y, 0))) return false;
+                    return true;
+                }
+                offset = WardSprayOffsets.OrderBy(_ => random.Next()).FirstOrDefault(Clear);
+                if (offset == Vector2Int.zero) return;
+            }
+            var stencil = ClinicPlate(key, Position(offset), -94, room.transform, material);
+            stencil.name = "FloorSpray";
+            stencil.color = new Color(1, 1, 1, .84f);
         }
 
         void DressClinic()
@@ -119,13 +168,17 @@ namespace ProjectBlood
             var atlas = Resources.Load<Texture2D>("Clinic01/Bulkheads");
             var productAtlas = Resources.Load<Texture2D>("Clinic01/ClinicProducts");
             var random = ClinicPrintRandom(rooms, level);
-            var products = Enumerable.Range(0, ProductCount).OrderBy(_ => random.Next()).ToArray();
-            int feature = FirstProduct + 7 * products[0];
-            int ward = FirstProduct + 7 * products[1];
-            // 1-1 在出生房与首战下屏之间轮换新品位，后两关在两间普通房之间轮换。
-            bool featureAtStart = random.Next(2) == 0;
-            int featuredWard = level == 0 ? 1 : random.Next(2) * 2;
-            bool shopRight = random.Next(2) == 0;
+            // 一张七格灯箱只抽一次。两张图集共用同一条随机序列，不按新旧款分配名额。
+            var lineup = new[] { 0, 7, 35 }
+                .Concat(Enumerable.Range(0, ProductCount).Select(id => FirstProduct + 7 * id))
+                .OrderBy(_ => random.Next()).ToArray();
+            var posters = new Queue<int>(lineup);
+            // 嵌砖优先配对当关抽中的商品，数量不足时继续沿同一排列取不同款。
+            var products = lineup.Where(index => index >= FirstProduct)
+                .Select(index => (index - FirstProduct) / 7).Take(3).ToArray();
+            // 四屏均为产品且汉堡排第四时，给它保留一个地面名额。
+            if (lineup[3] == FirstProduct + 7 && !products.Contains(1)) products[2] = 1;
+            var sprays = new Queue<int>(Enumerable.Range(0, 9).OrderBy(_ => random.Next()));
             var origin = ClinicRoom ? ClinicRoom.transform.position : RoomGrid[0, 0].transform.position;
             var lower = ClinicPlate("LowerDeck", origin, -140, transform, material);
             // 以原图为中央块向两侧平铺，整层只用一套视差，避免房间背景交叠。
@@ -152,17 +205,9 @@ namespace ProjectBlood
                 };
                 var floor = ClinicPlate(deck, room.transform.position, -95, room.transform, material);
                 floor.name = "SterileDeck";
-                DressProductInlay(room, deck, products, random, material);
-                // 两张新品、两张旧款，沿用原先四个屏位。商店或出生房与同款地砖呼应。
-                int poster = room.roomConfig.roomType switch
-                {
-                    RoomType.InitRoom => featureAtStart ? feature : 35,
-                    RoomType.ShopRoom => feature,
-                    _ when room == ClinicRoom => featureAtStart ? 7 : feature,
-                    _ when slot == featuredWard => ward,
-                    _ => 7 * ((level + slot) % 2)
-                };
-                DressClinicWalls(room, slot, atlas, productAtlas, poster, shopRight, material);
+                bool cheese = DressProductInlay(room, deck, products, random, material);
+                DressFloorSpray(room, deck, cheese ? "Product1" : "Spray" + sprays.Dequeue(), random, material);
+                DressClinicWalls(room, slot, atlas, productAtlas, posters, material);
                 var cfg = room.roomGenerateConfig;
                 foreach (var dir in cfg.doorDirections)
                 {
@@ -190,7 +235,7 @@ namespace ProjectBlood
         }
 
         void DressClinicWalls(Room room, int slot, Texture2D atlas, Texture2D productAtlas,
-            int poster, bool shopRight, Material material)
+            Queue<int> posters, Material material)
         {
             int w = room.roomConfig.Width, h = room.roomConfig.Height;
             var origin = wallTilemap.WorldToCell(room.transform.position) - new Vector3Int(w / 2, h / 2, 0);
@@ -214,20 +259,20 @@ namespace ProjectBlood
                     // 首战最多两块，其他普通房最多一块。优先利用掩体上的连续七格。
                     if (slot == 0 || slot == (level == 0 ? 1 : 2))
                     {
-                        int primary = room == ClinicRoom ? 0 : poster;
+                        int primary = posters.Dequeue();
                         if (!Panel(w / 2 - 3, h - 5, primary) && !Panel(w / 2 - 3, h - 7, primary))
                             Panel(1, h - 1, primary);
                     }
-                    if (room == ClinicRoom) Panel(w - 8, 0, poster);
+                    if (room == ClinicRoom) Panel(w - 8, 0, posters.Dequeue());
                     if (!Panel(w / 2 - 2, 4, 28, 5)) Panel(w - 7, h - 1, 28, 5);
                     break;
                 case RoomType.InitRoom:
-                    if (level == 0) Panel(1, h - 1, poster);
+                    if (level == 0) Panel(1, h - 1, posters.Dequeue());
                     Panel(w - 7, h - 1, 28, 5);
                     break;
                 case RoomType.ShopRoom:
-                    Panel(1, h - 1, shopRight ? 0 : poster);
-                    Panel(w - 8, h - 1, shopRight ? poster : 7);
+                    Panel(1, h - 1, posters.Dequeue());
+                    Panel(w - 8, h - 1, posters.Dequeue());
                     Panel(2, 0, 28, 5);
                     break;
                 case RoomType.ChestRoom:

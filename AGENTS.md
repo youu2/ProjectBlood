@@ -83,6 +83,8 @@
 
 ## 当前进度（2026-12-31 更新）
 
+- 12-31 E2 九款灯箱混抽，每关四款不重复，取消新旧配额。新增十种跨砖喷漆，每房一处。芝士汉堡广告和喷漆改为矮罐双嘴，移除旧双格汉堡砖。常规 Play 599 项、固定入口 339 项通过，见 Logs/ClinicPaintPlay.png。下一项 C1a。
+
 - 12-31 1-X 新增六款零卡产品大屏和双格嵌砖，保留原款。每关两张新广告、两张旧广告、三枚不同产品嵌砖，按存档布局复现。常规 Play 549 项、固定入口 297 项通过，见 Logs/NuCalPlay.png。下一项 C1a。
 
 - 12-31 Rook 头身和双脚放大 36%，枪械缩至 85%，脚底贴影，胸前握点随瞄准转动，斜上举枪避开头盔。保留十二帧动作和碰撞体。两场景与隔离 Play 437 项通过，见 Logs/PB-Combat-20261231-174551.log、Logs/RookScaleCompare.png（左旧右新）、Logs/RookScalePlay.gif、Logs/RookGripAll.png 和 Logs/RookGripLong.png。斜下遮脚、贴墙转枪手感待验。下一项 C1a。
