@@ -81,7 +81,9 @@
 - 性能数字有历史包袱：README 里「GC 峰值 240KB→10KB」等是早期单机 Profiler 快照，**未做噪声底与重复试验**；「对象池只差 2KB」的对照已撤回。不要拿它当结论，重测要做受控 A/B（同场景固定输入、只切池化开关、交替多轮）。
 - 已知历史文档：`Technical Documentation/项目概览文档.md`、`核心系统设计文档.md` 已标为历史记录，**以 `Assets/Scripts` 代码为准**；最新设计决策见 `游戏设计理念.md`。
 
-## 当前进度（2026-12-30 更新）
+## 当前进度（2026-12-31 更新）
+
+- 12-31 按用户待机稿与《元气骑士》录像重画 Rook 为大头、短身、小脚轻侧身。左右镜像随瞄准，所有移动共用半秒六拍。两场景与隔离 Play 378 项通过，Logs/PB-Combat-20261231-164557.log、Logs/RookSide.gif。斜下持枪和真人节奏待验。[改像素与动画](Technical%20Documentation/Rook动画接手.md)。下一项 C1a。
 
 - 12-30 参考用户八方向录像调整 Rook 移动。RookStride.png 五排六拍，按移动方向镜像，保留头身、持枪、待机、翻滚、袖剑。两场景和隔离 Play 413 项通过，Logs/PB-Combat-20261230-203206.log，Logs/RookEight.gif。手感与枪身挡脚待验。[改像素和关键帧](Technical%20Documentation/Rook动画接手.md)。下一项 C1a。
 

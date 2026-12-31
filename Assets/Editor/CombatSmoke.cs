@@ -43,15 +43,26 @@ namespace ProjectBlood
                     var foot = preview.transform.Find("WholeBody/LegLeft");
                     var other = preview.transform.Find("WholeBody/LegRight");
                     var move = clips.Single(c => c.name == "RookMove");
+                    var body = preview.transform.Find("WholeBody/Body").GetComponent<SpriteRenderer>();
+                    var helmet = preview.transform.Find("WholeBody/Body/Helmet").GetComponent<SpriteRenderer>();
                     clips.Single(c => c.name == "RookIdle").SampleAnimation(preview, 0);
-                    Require(foot.GetComponent<SpriteRenderer>().sprite.name == "RookStep" &&
-                        other.GetComponent<SpriteRenderer>().sprite.name == "RookStep", scene + " 待机小脚");
-                    Require(Mathf.Approximately(move.length, .6f) && move.isLooping, scene + " 移动保持 36 帧循环");
+                    Require(body.sprite.name == "RookSide_body" && helmet.sprite.name == "RookSide_helmet" &&
+                        foot.GetComponent<SpriteRenderer>().sprite.name == "RookSide_boot" &&
+                        other.GetComponent<SpriteRenderer>().sprite.name == "RookSide_boot", scene + " 新侧身待机分层图");
+                    Require(Mathf.Approximately(move.length, .5f) && move.isLooping, scene + " 移动保持 30 帧循环");
+                    var leftX = new[] { -4, -8, -10, -11, -7, -2 };
+                    var rightX = new[] { 3, 5, 6, 6, 5, 3 };
+                    var bodyY = new[] { -5, -3, -2, -5, -7, -6 };
                     for (int key = 0; key < 6; key++)
                     {
-                        move.SampleAnimation(preview, (key + .5f) * move.length / 6);
-                        Require(foot.GetComponent<SpriteRenderer>().sprite.name == $"Stride_Side_{key}" &&
-                            !other.GetComponent<SpriteRenderer>().enabled, scene + " 移动脚帧 " + key);
+                        move.SampleAnimation(preview, (key * 5 + 2.5f) / 60f);
+                        Require(foot.GetComponent<SpriteRenderer>().sprite.name == "RookSide_boot" &&
+                            other.GetComponent<SpriteRenderer>().sprite.name == "RookSide_boot" &&
+                            foot.GetComponent<SpriteRenderer>().enabled && other.GetComponent<SpriteRenderer>().enabled &&
+                            Mathf.Abs(foot.localPosition.x * 46 - leftX[key]) < .01f &&
+                            Mathf.Abs(other.localPosition.x * 46 - rightX[key]) < .01f &&
+                            Mathf.Abs(body.transform.localPosition.y * 46 - bodyY[key]) < .01f,
+                            scene + " 双脚侧移帧 " + key);
                     }
                     var roll = clips.Single(c => c.name == "RookRoll");
                     roll.SampleAnimation(preview, .25f);
@@ -445,8 +456,12 @@ namespace ProjectBlood
             var position = player.transform.position;
             player.enabled = false; // 一帧内不让鼠标输入覆盖检查方向
             Require(left.sprite.pivot == new Vector2(24, 13) && left.transform.localPosition.y < 0 &&
-                right.transform.localPosition.y < 0 && animator.runtimeAnimatorController.name == "Rook",
-                "Rook 控制器和鞋口支点在场景重开后保留");
+                right.transform.localPosition.y < 0 && animator.runtimeAnimatorController.name == "Rook" &&
+                sprite.sprite.name == "RookSide_body" &&
+                player.PlayerAnimator.transform.Find("WholeBody/Body/Helmet").GetComponent<SpriteRenderer>().sprite.name == "RookSide_helmet",
+                "Rook 控制器、侧身头身和脚底支点在场景重开后保留");
+            var localX = new[] { -4, -8, -10, -11, -7, -2 };
+            var otherX = new[] { 3, 5, 6, 6, 5, 3 };
             animator.SetBool("isMoving", true);
             var canvas = GameUI.GUIInstance.GetComponent<Canvas>();
             var directions = new[] { Vector2.down, Vector2.right, new Vector2(-1, 1).normalized, Vector2.up };
@@ -458,36 +473,44 @@ namespace ProjectBlood
                 player.SelfRigidbody2D.velocity = dir * player.moveSpeed;
                 player.SendMessage("UpdateWeaponAim", dir);
                 yield return null;
-                Require(sprite.sprite.name == $"Rook_body_{i}" && left.enabled && !right.enabled &&
-                    left.sprite.name.StartsWith("Stride_") && left.transform.localScale == Vector3.one &&
+                Require(sprite.sprite.name == "RookSide_body" && left.enabled && right.enabled &&
+                    left.sprite.name == "RookSide_boot" && right.sprite.name == "RookSide_boot" &&
                     Vector2.Dot(player.Arm.TransformVector(Vector3.right).normalized, dir) > .99f,
-                    $"Rook 移动及独立转枪 {i}");
-
+                    $"Rook 双脚移动及独立转枪 {i}");
                 Capture(canvas, $"RookWalk{i}");
             }
-            var rows = new[] { "Side", "Rise", "Up", "Rise", "Side", "Fall", "Down", "Fall" };
-            for (int i = 0; i < rows.Length; i++)
+            for (int key = 0; key < 6; key++)
             {
-                Vector2 move = Quaternion.Euler(0, 0, i * 45) * Vector3.right;
-                player.SelfRigidbody2D.velocity = move * player.moveSpeed;
-                for (int key = 0; key < 6; key++)
-                {
-                    animator.Play("Base Layer.PlayerMove", 0, (key + .5f) / 6);
-                    animator.Update(0);
-                    player.SendMessage("UpdateWeaponAim", Vector2.right);
-                    skin.SendMessage("LateUpdate");
-                    var frame = left.sprite;
-                    var flip = left.flipX;
-                    player.SendMessage("UpdateWeaponAim", Vector2.left);
-                    skin.SendMessage("LateUpdate");
-                    Require(frame.name == $"Stride_{rows[i]}_{key}" && flip == (i >= 3 && i <= 5) &&
-                        left.sprite == frame && left.flipX != flip && !right.enabled, $"脚步 {i * 45}° 第 {key} 拍与转枪独立");
-                }
+                player.SelfRigidbody2D.velocity = (Vector2)(Quaternion.Euler(0, 0, key * 45) * Vector3.right) * player.moveSpeed;
+                animator.Play("Base Layer.PlayerMove", 0, (key + .5f) / 6f);
+                animator.Update(0);
+                player.SendMessage("UpdateWeaponAim", Vector2.right);
+                skin.SendMessage("LateUpdate");
+                Require(left.enabled && right.enabled && sprite.transform.TransformVector(Vector3.right).x > 0 &&
+                    left.transform.position.x < right.transform.position.x &&
+                    Mathf.Abs(left.transform.localPosition.x * 46 - localX[key]) < .05f &&
+                    Mathf.Abs(right.transform.localPosition.x * 46 - otherX[key]) < .05f,
+                    $"左右小脚第 {key} 帧幅度");
+                Capture(canvas, $"RookSide{key}");
+                player.SendMessage("UpdateWeaponAim", Vector2.left);
+                skin.SendMessage("LateUpdate");
+                Require(left.enabled && right.enabled && sprite.transform.TransformVector(Vector3.right).x < 0 &&
+                    left.transform.position.x > right.transform.position.x &&
+                    left.sprite.name == "RookSide_boot" && right.sprite.name == "RookSide_boot",
+                    $"两脚随瞄准方向镜像，左右独立于移动方向 {key}");
             }
+            player.SendMessage("UpdateWeaponAim", Vector2.up);
+            skin.SendMessage("LateUpdate");
+            Require(sprite.transform.TransformVector(Vector3.right).x < 0 &&
+                left.transform.position.x > right.transform.position.x && sprite.sprite.name == "RookSide_body",
+                "垂直瞄准时保留最近的水平朝向");
             animator.SetBool("isMoving", false);
             animator.Play("Base Layer.PlayerIdle", 0, 0);
             animator.Update(0);
-            Require(right.enabled && left.sprite.name == "RookStep" && right.sprite == left.sprite, "停步恢复双脚");
+            Require(right.enabled && left.sprite.name == "RookSide_boot" && right.sprite.name == "RookSide_boot" &&
+                Mathf.Abs(left.transform.localPosition.x * 46 + 7) < .05f &&
+                Mathf.Abs(right.transform.localPosition.x * 46 - 7) < .05f, "停步恢复侧身双脚");
+            Capture(canvas, "RookSideIdle");
             player.enabled = true;
             player.transform.position = position;
             player.SelfRigidbody2D.velocity = velocity;
@@ -536,8 +559,8 @@ namespace ProjectBlood
                 Require(player.GetComponent<ReclaimerPresentation>() &&
                     player.PlayerAnimator.transform.Find("WholeBody/Body").GetComponent<SpriteRenderer>().sprite.rect.size == new Vector2(48, 48) &&
                     !player.Arm.Find("Weapon/Rook grip") &&
-                    Resources.LoadAll<Sprite>("Reclaimer/Rook").Length == 12,
-                    "Rook 无手臂独立持枪与 12 个分层切片");
+                    player.PlayerAnimator.transform.Find("BladeAim/Hilt").GetComponent<SpriteRenderer>().sprite.name == "Rook_hilt",
+                    "Rook 无手臂独立持枪与袖剑绑定");
                 foreach (var step in CheckRook(player)) yield return step;
             }
             else if (chapter != "Clinic")
@@ -833,9 +856,9 @@ namespace ProjectBlood
                 if (player.PlayerAnimator.GetCurrentAnimatorStateInfo(0).IsName("roll") &&
                     phases.Add(Mathf.FloorToInt(rolling.transform.parent.localEulerAngles.z / 45)) && phases.Count == 3)
                 {
-                    Require(rolling.transform.parent.Find("LegLeft").GetComponent<SpriteRenderer>().sprite.name == "Rook_boot" &&
+                    Require(rolling.transform.parent.Find("LegLeft").GetComponent<SpriteRenderer>().sprite.name == "RookSide_boot" &&
                         rolling.transform.parent.Find("LegRight").GetComponent<SpriteRenderer>().enabled,
-                        "翻滚保留原鞋");
+                        "翻滚沿用侧身小脚");
                     Capture(canvas, "RookRoll");
                 }
                 yield return null;
@@ -1080,7 +1103,7 @@ namespace ProjectBlood
             while (blade.IsRunning)
             {
                 if (!thrust && !room.GetEnemies().Contains(target) && edge.enabled &&
-                    edge.transform.localScale.x > .99f && rook.sprite.name == "Rook_body_0")
+                    edge.transform.localScale.x > .99f && rook.sprite.name == "RookSide_body")
                 {
                     Require(edge.sprite.name == "Rook_edge" &&
                         Vector3.Dot(edge.transform.TransformVector(Vector3.right).normalized, Vector3.down) > .8f,

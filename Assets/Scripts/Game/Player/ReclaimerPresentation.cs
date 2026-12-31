@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace ProjectBlood
@@ -10,13 +8,8 @@ namespace ProjectBlood
         private Player player;
         private Transform whole, bladeAim;
         private SpriteRenderer visual, helmet, left, right, gun;
-        private readonly Sprite[] helmets = new Sprite[4], shells = new Sprite[4];
-        private Sprite boot, heel, flash, originalFlash, normalGun, enhancedGun, impactSprite;
-        // RookMove 的 Sprite 轨道选列，实际移动方向选行。每格已画好一双脚。
-        private enum Stride { Side, Up, Down, Rise, Fall }
-        private const int StepCount = 6;
-        private readonly Sprite[,] strides = new Sprite[5, StepCount];
-        private readonly Dictionary<Sprite, int> stepColumns = new Dictionary<Sprite, int>();
+        private Sprite flash, originalFlash, normalGun, enhancedGun, impactSprite;
+        private bool facingLeft;
         private bool stabbing;
         private Vector2 bladeDirection;
         private readonly SpriteRenderer[] impacts = new SpriteRenderer[4];
@@ -36,7 +29,6 @@ namespace ProjectBlood
             player = owner;
             flash = Resources.Load<Sprite>("Reclaimer/pressure_flash");
             if (player.FireFlash) originalFlash = player.FireFlash.sprite;
-            var frames = Resources.LoadAll<Sprite>("Reclaimer/Rook").ToDictionary(sprite => sprite.name);
             var rig = player.PlayerAnimator.transform;
             whole = rig.Find("WholeBody");
             bladeAim = rig.Find("BladeAim");
@@ -44,23 +36,6 @@ namespace ProjectBlood
             helmet = whole.Find("Body/Helmet").GetComponent<SpriteRenderer>();
             left = whole.Find("LegLeft").GetComponent<SpriteRenderer>();
             right = whole.Find("LegRight").GetComponent<SpriteRenderer>();
-            shells[0] = visual.sprite;
-            helmets[0] = helmet.sprite;
-            boot = frames["Rook_boot"];
-            heel = frames["Rook_heel"];
-            for (int d = 1; d < 4; d++)
-            {
-                shells[d] = frames[$"Rook_body_{d}"];
-                helmets[d] = frames[$"Rook_helmet_{d}"];
-            }
-            var steps = Resources.LoadAll<Sprite>("Reclaimer/RookStride").ToDictionary(s => s.name);
-            foreach (Stride row in System.Enum.GetValues(typeof(Stride)))
-            for (int column = 0; column < StepCount; column++)
-            {
-                var step = steps[$"Stride_{row}_{column}"];
-                strides[(int)row, column] = step;
-                stepColumns.Add(step, column);
-            }
             normalGun = Resources.Load<Sprite>("Reclaimer/de_normal");
             enhancedGun = Resources.Load<Sprite>("Reclaimer/de_enhanced");
             impactSprite = Resources.Load<Sprite>("Reclaimer/impact");
@@ -82,39 +57,16 @@ namespace ProjectBlood
 
         public Sprite SidearmSprite => player && player.DE && player.DE.IsBulletEnhanced ? enhancedGun : normalGun;
 
-        private void UpdateFeet(int facing)
-        {
-            if (left.sprite && stepColumns.TryGetValue(left.sprite, out int column))
-            {
-                Vector2 move = player.SelfRigidbody2D.velocity;
-                float x = Mathf.Abs(move.x), y = Mathf.Abs(move.y);
-                // 八方向分界为 22.5 度，斜向与横向共用左右镜像。抵消独立瞄准产生的父级镜像。
-                const float threshold = .41421356f;
-                var row = y <= x * threshold ? Stride.Side :
-                    x <= y * threshold ? (move.y > 0 ? Stride.Up : Stride.Down) :
-                    (move.y > 0 ? Stride.Rise : Stride.Fall);
-                left.sprite = strides[(int)row, column];
-                bool mirror = row != Stride.Up && row != Stride.Down && move.x < 0;
-                left.flipX = mirror != (player.transform.localScale.x < 0);
-                return;
-            }
-
-            if (left.sprite == boot || left.sprite == heel) left.sprite = facing >= 2 ? heel : boot;
-            if (right.sprite == boot || right.sprite == heel) right.sprite = facing >= 2 ? heel : boot;
-            left.flipX = facing == 1 || facing == 2;
-        }
-
         private void LateUpdate()
         {
             var rolling = player.SelfPlayerState && player.SelfPlayerState.CurrentState == PlayerState.State.Rolling;
+            // 头身和两脚共用侧面。正上、正下瞄准时沿用上次朝向，防止准星过中线时闪动。
+            bool parentLeft = player.transform.localScale.x < 0;
             Vector2 facing = stabbing ? bladeDirection : player.AimDirection;
-            int d = rolling ? 1 : facing.y > .9f ? 3 : facing.y > .52f ? 2 : facing.y < -.72f ? 0 : 1;
-            helmet.sprite = helmets[d];
-            visual.sprite = shells[d];
-            UpdateFeet(d);
+            if (rolling) facingLeft = parentLeft;
+            else if (Mathf.Abs(facing.x) > .02f) facingLeft = facing.x < 0;
 
-            // 回刺和开枪可以同时朝向相反方向，独立控制身体镜像与刀轴。
-            bool reverse = stabbing && (facing.x < 0) != (player.transform.localScale.x < 0);
+            bool reverse = facingLeft != parentLeft;
             var scale = whole.localScale;
             if (reverse != (scale.x < 0))
             {
