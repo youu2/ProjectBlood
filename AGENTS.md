@@ -83,6 +83,8 @@
 
 ## 当前进度（2026-12-31 更新）
 
+- 12-31 Rook 待机脚改为深色倒三角，跑步双脚各 12 个轮廓，后脚上勾、前脚承重。两场景与隔离 Play 413 项通过，见 Logs/PB-Combat-20261231-170842.log、Logs/RookFeetBoth.gif 和 Logs/RookFeetPlay.gif。斜下持枪遮脚与真人节奏待验。[动画接手](Technical%20Documentation/Rook动画接手.md)。下一项 C1a。
+
 - 12-31 按用户待机稿与《元气骑士》录像重画 Rook 为大头、短身、小脚轻侧身。左右镜像随瞄准，所有移动共用半秒六拍。两场景与隔离 Play 378 项通过，Logs/PB-Combat-20261231-164557.log、Logs/RookSide.gif。斜下持枪和真人节奏待验。[改像素与动画](Technical%20Documentation/Rook动画接手.md)。下一项 C1a。
 
 - 12-30 参考用户八方向录像调整 Rook 移动。RookStride.png 五排六拍，按移动方向镜像，保留头身、持枪、待机、翻滚、袖剑。两场景和隔离 Play 413 项通过，Logs/PB-Combat-20261230-203206.log，Logs/RookEight.gif。手感与枪身挡脚待验。[改像素和关键帧](Technical%20Documentation/Rook动画接手.md)。下一项 C1a。

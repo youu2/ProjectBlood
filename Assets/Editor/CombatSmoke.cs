@@ -19,6 +19,9 @@ namespace ProjectBlood
         private static IEnumerator steps;
         private static int frame = -1;
         private static string phase = "进入 Play";
+        private static readonly int[] RookSideLeftX = { -4, -6, -8, -9, -10, -11, -11, -10, -7, -5, -2, -3 };
+        private static readonly int[] RookSideRightX = { 3, 4, 5, 6, 7, 9, 8, 7, 5, 4, 3, 2 };
+        private static readonly int[] RookSideBodyY = { -5, -3, -2, -5, -7, -6 };
 
         static CombatSmoke()
         {
@@ -49,20 +52,29 @@ namespace ProjectBlood
                     Require(body.sprite.name == "RookSide_body" && helmet.sprite.name == "RookSide_helmet" &&
                         foot.GetComponent<SpriteRenderer>().sprite.name == "RookSide_boot" &&
                         other.GetComponent<SpriteRenderer>().sprite.name == "RookSide_boot", scene + " 新侧身待机分层图");
-                    Require(Mathf.Approximately(move.length, .5f) && move.isLooping, scene + " 移动保持 30 帧循环");
-                    var leftX = new[] { -4, -8, -10, -11, -7, -2 };
-                    var rightX = new[] { 3, 5, 6, 6, 5, 3 };
-                    var bodyY = new[] { -5, -3, -2, -5, -7, -6 };
-                    for (int key = 0; key < 6; key++)
+                    Require(Mathf.Approximately(move.length, .5f) && Mathf.Approximately(move.frameRate, 24f) &&
+                        move.isLooping, scene + " 移动保持 24fps、12 帧循环");
+                    var leftRenderer = foot.GetComponent<SpriteRenderer>();
+                    var rightRenderer = other.GetComponent<SpriteRenderer>();
+                    for (int sideFrame = 0; sideFrame < 12; sideFrame++)
                     {
-                        move.SampleAnimation(preview, (key * 5 + 2.5f) / 60f);
-                        Require(foot.GetComponent<SpriteRenderer>().sprite.name == "RookSide_boot" &&
-                            other.GetComponent<SpriteRenderer>().sprite.name == "RookSide_boot" &&
-                            foot.GetComponent<SpriteRenderer>().enabled && other.GetComponent<SpriteRenderer>().enabled &&
-                            Mathf.Abs(foot.localPosition.x * 46 - leftX[key]) < .01f &&
-                            Mathf.Abs(other.localPosition.x * 46 - rightX[key]) < .01f &&
-                            Mathf.Abs(body.transform.localPosition.y * 46 - bodyY[key]) < .01f,
-                            scene + " 双脚侧移帧 " + key);
+                        move.SampleAnimation(preview, (sideFrame + .5f) / 24f);
+                        Require(leftRenderer.sprite.name == $"RookFoot_L_{sideFrame}" &&
+                            rightRenderer.sprite.name == $"RookFoot_R_{sideFrame}" &&
+                            leftRenderer.sprite.pivot == new Vector2(24, 13) &&
+                            rightRenderer.sprite.pivot == new Vector2(24, 13) &&
+                            leftRenderer.enabled && rightRenderer.enabled &&
+                            leftRenderer.sortingOrder == (sideFrame >= 6 && sideFrame <= 9 ? 4 : 2) &&
+                            rightRenderer.sortingOrder == 2 &&
+                            Mathf.Abs(foot.localPosition.x * 46 - RookSideLeftX[sideFrame]) < .01f &&
+                            Mathf.Abs(other.localPosition.x * 46 - RookSideRightX[sideFrame]) < .01f,
+                            scene + " 左右脚动画帧 " + sideFrame);
+                    }
+                    for (int bodyFrame = 0; bodyFrame < 6; bodyFrame++)
+                    {
+                        move.SampleAnimation(preview, (bodyFrame * 2 + .5f) / 24f);
+                        Require(Mathf.Abs(body.transform.localPosition.y * 46 - RookSideBodyY[bodyFrame]) < .01f,
+                            scene + " 头身节拍 " + bodyFrame);
                     }
                     var roll = clips.Single(c => c.name == "RookRoll");
                     roll.SampleAnimation(preview, .25f);
@@ -460,8 +472,6 @@ namespace ProjectBlood
                 sprite.sprite.name == "RookSide_body" &&
                 player.PlayerAnimator.transform.Find("WholeBody/Body/Helmet").GetComponent<SpriteRenderer>().sprite.name == "RookSide_helmet",
                 "Rook 控制器、侧身头身和脚底支点在场景重开后保留");
-            var localX = new[] { -4, -8, -10, -11, -7, -2 };
-            var otherX = new[] { 3, 5, 6, 6, 5, 3 };
             animator.SetBool("isMoving", true);
             var canvas = GameUI.GUIInstance.GetComponent<Canvas>();
             var directions = new[] { Vector2.down, Vector2.right, new Vector2(-1, 1).normalized, Vector2.up };
@@ -474,30 +484,34 @@ namespace ProjectBlood
                 player.SendMessage("UpdateWeaponAim", dir);
                 yield return null;
                 Require(sprite.sprite.name == "RookSide_body" && left.enabled && right.enabled &&
-                    left.sprite.name == "RookSide_boot" && right.sprite.name == "RookSide_boot" &&
+                    left.sprite.name.StartsWith("RookFoot_L_") && right.sprite.name.StartsWith("RookFoot_R_") &&
                     Vector2.Dot(player.Arm.TransformVector(Vector3.right).normalized, dir) > .99f,
                     $"Rook 双脚移动及独立转枪 {i}");
                 Capture(canvas, $"RookWalk{i}");
             }
-            for (int key = 0; key < 6; key++)
+            for (int sideFrame = 0; sideFrame < 12; sideFrame++)
             {
-                player.SelfRigidbody2D.velocity = (Vector2)(Quaternion.Euler(0, 0, key * 45) * Vector3.right) * player.moveSpeed;
-                animator.Play("Base Layer.PlayerMove", 0, (key + .5f) / 6f);
+                player.SelfRigidbody2D.velocity = (Vector2)(Quaternion.Euler(0, 0, sideFrame * 30) * Vector3.right) * player.moveSpeed;
+                animator.Play("Base Layer.PlayerMove", 0, (sideFrame + .5f) / 12f);
                 animator.Update(0);
                 player.SendMessage("UpdateWeaponAim", Vector2.right);
                 skin.SendMessage("LateUpdate");
                 Require(left.enabled && right.enabled && sprite.transform.TransformVector(Vector3.right).x > 0 &&
+                    left.sprite.name == $"RookFoot_L_{sideFrame}" && right.sprite.name == $"RookFoot_R_{sideFrame}" &&
+                    left.sprite.pivot == new Vector2(24, 13) && right.sprite.pivot == new Vector2(24, 13) &&
+                    left.sortingOrder == (sideFrame >= 6 && sideFrame <= 9 ? 4 : 2) && right.sortingOrder == 2 &&
                     left.transform.position.x < right.transform.position.x &&
-                    Mathf.Abs(left.transform.localPosition.x * 46 - localX[key]) < .05f &&
-                    Mathf.Abs(right.transform.localPosition.x * 46 - otherX[key]) < .05f,
-                    $"左右小脚第 {key} 帧幅度");
-                Capture(canvas, $"RookSide{key}");
+                    Mathf.Abs(left.transform.localPosition.x * 46 - RookSideLeftX[sideFrame]) < .05f &&
+                    Mathf.Abs(right.transform.localPosition.x * 46 - RookSideRightX[sideFrame]) < .05f,
+                    $"左右脚第 {sideFrame} 帧幅度");
+                Capture(canvas, $"RookSide{sideFrame}");
                 player.SendMessage("UpdateWeaponAim", Vector2.left);
                 skin.SendMessage("LateUpdate");
                 Require(left.enabled && right.enabled && sprite.transform.TransformVector(Vector3.right).x < 0 &&
                     left.transform.position.x > right.transform.position.x &&
-                    left.sprite.name == "RookSide_boot" && right.sprite.name == "RookSide_boot",
-                    $"两脚随瞄准方向镜像，左右独立于移动方向 {key}");
+                    left.sortingOrder == (sideFrame >= 6 && sideFrame <= 9 ? 4 : 2) && right.sortingOrder == 2 &&
+                    left.sprite.name == $"RookFoot_L_{sideFrame}" && right.sprite.name == $"RookFoot_R_{sideFrame}",
+                    $"两脚随瞄准方向镜像，左右独立于移动方向 {sideFrame}");
             }
             player.SendMessage("UpdateWeaponAim", Vector2.up);
             skin.SendMessage("LateUpdate");
@@ -508,6 +522,7 @@ namespace ProjectBlood
             animator.Play("Base Layer.PlayerIdle", 0, 0);
             animator.Update(0);
             Require(right.enabled && left.sprite.name == "RookSide_boot" && right.sprite.name == "RookSide_boot" &&
+                left.sortingOrder == 2 && right.sortingOrder == 2 &&
                 Mathf.Abs(left.transform.localPosition.x * 46 + 7) < .05f &&
                 Mathf.Abs(right.transform.localPosition.x * 46 - 7) < .05f, "停步恢复侧身双脚");
             Capture(canvas, "RookSideIdle");
