@@ -397,7 +397,11 @@ namespace ProjectBlood
                 .OrderBy(r => r.roomGenerateConfig.roomPosY).ThenBy(r => r.roomGenerateConfig.roomPosX).ToArray();
             var names = new System.Collections.Generic.HashSet<string>();
             var layout = new System.Text.StringBuilder();
-            int links = 0, ads = 0;
+            int links = 0, ads = 0, oldAds = 0, productAds = 0;
+            var billboardProducts = new System.Collections.Generic.HashSet<int>();
+            var inlayProducts = new System.Collections.Generic.HashSet<int>();
+            var productCells = new System.Collections.Generic.HashSet<Vector3Int>();
+            var productRooms = new System.Collections.Generic.HashSet<Room>();
             foreach (var room in rooms)
             {
                 int w = room.roomConfig.Width, h = room.roomConfig.Height;
@@ -411,7 +415,8 @@ namespace ProjectBlood
                     floor.transform.position == center && room.transform.Find("LightPools"),
                     $"E2 {room.roomConfig.roomType} {art.name} 原生地面与灯光");
                 layout.Append(origin).Append(art.name);
-                int count = 0;
+                int count = 0, oldCount = 0, productCount = 0;
+                var productBillboardCenters = new System.Collections.Generic.List<Vector3>();
                 for (int y = 0; y < h; y++)
                 {
                     int next = -1, remaining = 0;
@@ -428,10 +433,26 @@ namespace ProjectBlood
                             throw new Exception("医疗舱墙片缺失 " + cell);
                         int tile = int.Parse(sprite.name.Substring("ClinicPanel".Length));
                         layout.Append(',').Append(tile);
-                        if (tile == 0 || tile == 7 || tile == 35)
+                        bool oldBillboard = tile == 0 || tile == 7 || tile == 35;
+                        bool productBillboard = tile >= 42 && tile <= 77 && (tile - 42) % 7 == 0;
+                        if (oldBillboard || productBillboard)
                         {
                             if (remaining > 0) throw new Exception("灯箱相互重叠");
                             count++;
+                            if (oldBillboard) oldCount++;
+                            if (productBillboard)
+                            {
+                                int id = (tile - 42) / 7;
+                                productCount++;
+                                Require(billboardProducts.Add(id), $"零卡产品广告独立款式 {id}");
+                                var image = sprite.texture;
+                                var expectedRect = new Rect((tile % 7) * 32,
+                                    image.height - (id + 1) * 48, 32, 48);
+                                Require(image.name == "ClinicProducts" && image.width == 224 && image.height == 288 &&
+                                    image.filterMode == FilterMode.Point && sprite.rect == expectedRect,
+                                    $"零卡产品广告款式 {id} 使用对应原生画格");
+                                productBillboardCenters.Add(walls.GetCellCenterWorld(cell + Vector3Int.right * 3));
+                            }
                             next = tile;
                             remaining = 7;
                         }
@@ -445,7 +466,51 @@ namespace ProjectBlood
                     if (remaining != 0) throw new Exception("灯箱跨墙角");
                 }
                 ads += count;
+                oldAds += oldCount;
+                productAds += productCount;
                 Require(count <= 2, $"E2 {art.name} 长屏 {count}");
+
+                var roomInlays = room.GetComponentsInChildren<SpriteRenderer>(true)
+                    .Where(s => s.name == "ProductInlay" && s.transform.parent == room.transform).ToArray();
+                Require(roomInlays.Length <= 1, $"E2 {art.name} 每房至多一枚产品地贴");
+                if (roomInlays.Length == 1)
+                {
+                    var inlay = roomInlays[0];
+                    var mark = inlay.sprite;
+                    int id = -1;
+                    var isProduct = mark && mark.name.StartsWith("Product") &&
+                        int.TryParse(mark.name.Substring(7), out id) && id >= 0 && id < 6;
+                    Require(isProduct && mark.rect.size == new Vector2(64, 32) && mark.pixelsPerUnit == 32 &&
+                        mark.texture.filterMode == FilterMode.Point && inlay.enabled && inlay.gameObject.activeInHierarchy &&
+                        inlay.sortingOrder == -94 && inlay.transform.localScale == Vector3.one,
+                        $"E2 {art.name} 原生零卡产品地贴");
+                    Require(inlayProducts.Add(id), $"零卡产品地贴独立款式 {id}");
+                    productRooms.Add(room);
+                    var bounds = inlay.bounds;
+                    var epsilon = new Vector3(.001f, .001f, 0);
+                    var firstCell = walls.WorldToCell(bounds.min + epsilon);
+                    var lastCell = walls.WorldToCell(bounds.max - epsilon);
+                    // 只看铺砖平面。精灵的渲染包围盒可能带有 Z 厚度。
+                    var tileCenter = walls.GetCellCenterWorld(firstCell) + Vector3.right * .5f;
+                    Require(Vector2.Distance(bounds.size, new Vector2(2, 1)) < .001f &&
+                        Vector2.Distance(bounds.center, tileCenter) < .001f &&
+                        lastCell.x - firstCell.x == 1 &&
+                        lastCell.y == firstCell.y &&
+                        firstCell.x >= origin.x && lastCell.x < origin.x + w &&
+                        firstCell.y >= origin.y && firstCell.y < origin.y + h,
+                        $"E2 {art.name} 地贴完整覆盖两块相邻地砖 {bounds} {firstCell} {lastCell}");
+                    for (int x = firstCell.x; x <= lastCell.x; x++)
+                    {
+                        var cell = new Vector3Int(x, firstCell.y, 0);
+                        Require(!walls.HasTile(cell) && !walls.HasTile(cell + Vector3Int.down) && productCells.Add(cell),
+                            $"E2 {art.name} 地贴不压墙或其他标识");
+                        layout.Append('|').Append(cell);
+                    }
+
+                    layout.Append(" Product").Append(id).Append('@').Append(inlay.transform.position);
+                    Debug.Log($"[PB] Clinic product inlay level={Global.currentDifficulty + 1} room={room.roomGenerateConfig.roomPosX},{room.roomGenerateConfig.roomPosY} id={id} cells={firstCell},{lastCell}");
+                    if (capture) GateShot(inlay.transform.position, $"ProductInlay{id}-{art.name}");
+                }
                 foreach (Transform child in room.transform)
                     if (child.name == "LinkH" || child.name == "LinkV")
                     {
@@ -453,6 +518,9 @@ namespace ProjectBlood
                         if (capture) GateShot(child.position, "Link" + child.name.Last());
                     }
                 if (capture) GateShot(center, "Deck" + art.name);
+                if (capture)
+                    foreach (var posterCenter in productBillboardCenters)
+                        GateShot(posterCenter, $"ProductBillboard-{art.name}");
                 if (room == map.ClinicRoom) Require(count == 2 && art.name == "SterileDeck", "E2 首战保留两块整屏");
                 if (room.roomConfig.roomType == RoomType.BossRoom || room.roomConfig.roomType == RoomType.ChestRoom)
                     Require(count == 0, "E2 宝箱和出口不挂长屏");
@@ -461,6 +529,10 @@ namespace ProjectBlood
                 links == rooms.Length - 1 && ads <= rooms.Length &&
                 map.GetComponentsInChildren<DeckParallax>().Length == 1,
                 $"E2 1-{Global.currentDifficulty + 1} 房间 {rooms.Length} 过道 {links} 长屏 {ads}");
+            Require(ads == 4 && oldAds == 2 && productAds == 2 && billboardProducts.Count == 2,
+                $"E2 1-{Global.currentDifficulty + 1} 零卡灯箱旧款 {oldAds} 新款 {productAds}");
+            Require(inlayProducts.Count == 3 && productRooms.Count == 3 && billboardProducts.IsSubsetOf(inlayProducts),
+                $"E2 1-{Global.currentDifficulty + 1} 三枚不同零卡嵌砖含两款当关广告");
             return layout.ToString();
         }
 

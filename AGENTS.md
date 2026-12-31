@@ -83,6 +83,8 @@
 
 ## 当前进度（2026-12-31 更新）
 
+- 12-31 1-X 新增六款零卡产品大屏和双格嵌砖，保留原款。每关两张新广告、两张旧广告、三枚不同产品嵌砖，按存档布局复现。常规 Play 549 项、固定入口 297 项通过，见 Logs/NuCalPlay.png。下一项 C1a。
+
 - 12-31 Rook 头身和双脚放大 36%，枪械缩至 85%，脚底贴影，胸前握点随瞄准转动，斜上举枪避开头盔。保留十二帧动作和碰撞体。两场景与隔离 Play 437 项通过，见 Logs/PB-Combat-20261231-174551.log、Logs/RookScaleCompare.png（左旧右新）、Logs/RookScalePlay.gif、Logs/RookGripAll.png 和 Logs/RookGripLong.png。斜下遮脚、贴墙转枪手感待验。下一项 C1a。
 
 - 12-31 Rook 后脚第 4–9 帧改为蹬出、提踵、贴身收回，最远外伸从 4 像素缩至 2 像素。头身、前脚、半秒周期不变。两场景和隔离 Play 417 项通过，见 Logs/PB-Combat-20261231-172337.log、Logs/RookHookCompare.gif（左旧右新）及 Logs/RookHookPlay.gif。真人手感待验。下一项 C1a。

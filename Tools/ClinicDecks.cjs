@@ -1,5 +1,5 @@
 // 仓库根目录执行 node Tools/ClinicDecks.cjs。Node 22.2+，无外部依赖。
-// 在原生 32 PPU 网格绘制 1-X 地面。只重绘地板与过道，保留现有导入参数。
+// 在原生 32 PPU 网格绘制 1-X 地面。重绘地板、过道和新增产品标识，保留现有导入参数。
 const fs = require('node:fs')
 const z = require('node:zlib')
 const { execFileSync } = require('node:child_process')
@@ -48,9 +48,9 @@ const font = {
     0:'6999996', 1:'2622227', 2:'691248f', 3:'e11611e', 4:'1359f11', 5:'f88e11e', 6:'688e996',
     7:'f112244', 8:'6996996', 9:'6997116'
 }
-function text(x, y, word, color, size=2, italic=false, height=7*size) {
+function text(x, y, word, color, size=2, italic=false, height=7*size, backing=true) {
     // 小号喷字下压平拼缝，防止横笔和砖缝连成一条。
-    if (size<=3) rect(x-1,y-2,word.length*5*size-size+2,height+4,'b6b7bc')
+    if (backing && size<=3) rect(x-1,y-2,word.length*5*size-size+2,height+4,'b6b7bc')
     for (const letter of word) {
         for (let j=0; j<height; j++) {
             const row = parseInt(font[letter][Math.floor((j+0.5)*7/height)], 16)
@@ -427,3 +427,140 @@ init(96,96)
 rect(17,12,4,58,rose)
 hatch(27,49,2,14,'979ca7')
 save('LinkV')
+
+// Wiki 的产品名和业务线见 https://www.marathonwiki.com/Lore:NuCaloric_Agricultural
+// 原创 12×11 商品像素图。大屏和地面共用剪影，次色表示包装、开口和液位。
+const catalogue = [
+    {title:'SUPER BOWL', tag:['SUPER','BOWL'], art:[
+        '...X..X...X.',
+        '..X..X...X..',
+        '...X..X.X...',
+        '........X...',
+        '.XXXXXXXXXX.',
+        'X++++++++++X',
+        'XXXXXXXXXXXX',
+        '.XX++++++XX.',
+        '..XXXXXXXX..',
+        '...XXXXXX...',
+        '..++++++++..']},
+    {title:'BURGER', tag:['DRINK','BURGER'], art:[
+        '.......XXXX.',
+        '.......X....',
+        '...XXXXXX...',
+        '..XX+XX+XX..',
+        '.XXXXXXXXXX.',
+        '.++++++++++.',
+        '..XXX++XXX..',
+        '..++++++++..',
+        '..XXXXXXXX..',
+        '...X++++X...',
+        '...XXXXXX...']},
+    {title:'BIOSTOCK', tag:['BIO','STOCK'], art:[
+        '.XXXX..XXXX.',
+        '..++....++..',
+        '..XX....XX..',
+        '.XXXX..XXXX.',
+        '.X++X..X++X.',
+        '.X++X..X++X.',
+        '.XXXX..X++X.',
+        '.XXXX..XXXX.',
+        '.XXXX..XXXX.',
+        '.X++X..X++X.',
+        '.XXXX..XXXX.']},
+    {title:'AGRICULTURE', tag:['AGRI','NU'], art:[
+        '.......XXXX.',
+        '......XXXXX.',
+        '..++..XXXX..',
+        '.++++.XXX...',
+        '.++++.X.....',
+        '..+++.X.XXX.',
+        '....+.XXXXX.',
+        '......XXXX..',
+        '......XX....',
+        '......X.....',
+        '..XXXXXXXX..']},
+    {title:'PHARMA', tag:['PHARMA','NU'], art:[
+        '.......XXX..',
+        '......X+++X.',
+        '.....X+++++X',
+        '....X++++++X',
+        '...X.X++++X.',
+        '..XXX.X++X..',
+        '.XXXXX.XX...',
+        'XXXXXXX.....',
+        'XXXXXX......',
+        '.XXXX.......',
+        '..XX........']},
+    {title:'PETS', tag:['BIO','PETS'], art:[
+        '.XX......XX.',
+        '.XXX....XXX.',
+        '.XXXXXXXXXX.',
+        'XXXXXXXXXXXX',
+        'XX++++++++XX',
+        'XX+XX++XX+XX',
+        'XX++++++++XX',
+        '.XXXX++XXXX.',
+        '..XXXXXXXX..',
+        '....++++....',
+        '.....XX.....']}
+]
+function productIcon(x,y,product,ink,spot) {
+    product.art.forEach((line,j)=>[...line].forEach((v,i)=>{
+        if(v!=='.') rect(x+2*i,y+2*j,2,2,v==='X'?ink:spot)
+    }))
+}
+for(const [i,p] of catalogue.entries()) {
+    init(64,32)
+    inlay(0,0,1)
+    productIcon(4,5,p,steel,milk)
+    rect(30,6,1,20,chalk)
+    for(let line=0;line<2;line++) {
+        const name=p.tag[line]
+        text(47-Math.floor((name.length*5-1)/2),7+line*11,name,line?'818695':'817686',1,false,7,false)
+    }
+    save('Product'+i)
+}
+
+// 每行 224×48，一整块广告下方保留七格墙面。深色镶边只包外框。
+const cream='fff1e3', pink='f32a79', ruby='ad245c', blush='ffaccb', black='292536'
+init(224,48*catalogue.length)
+for(const [i,p] of catalogue.entries()) {
+    const y=i*48, bg=i%2?cream:pink, ink=i%2?pink:cream, accent=i%2?ruby:'ffc1d7'
+    rect(0,y,224,48,black)
+    rect(2,y+1,220,30,'cebac0')
+    rect(1,y+2,222,28,'cebac0')
+    rect(2,y+2,220,27,black)
+    rect(3,y+3,218,25,bg)
+    for(let j=0;j<25;j++) {
+        const end=47-Math.floor(j/3)
+        rect(3,y+3+j,end-3,1,ink)
+        rect(182-Math.floor(j/3),y+3+j,3,1,ink)
+    }
+    nu(25,y+15,2,bg)
+    productIcon(189,y+5,p,ink,accent)
+    const label=(x,top,s,size,height,italic=true)=>text(x,y+top,s,ink,size,italic,height,false)
+    if(i===1 || i===5) {
+        label(49,7,i===1?'DRINKABLE':'BIOSYNTHETIC',1,8,false)
+        hatch(49,y+18,3,6,ink)
+        label(i===1?102:115,5,p.title, i===1?2:3,21)
+    } else {
+        const size=i===2?3:2
+        label(i===0?58:49,5,p.title,size,21)
+        if(i===4) {
+            rect(124,y+7,2,17,ink)
+            label(132,7,'NUCAL',1,7,false)
+            label(132,17,'RX',1,7,false)
+        }
+    }
+    for(let x=0;x<224;x+=32) {
+        rect(x+1,y+33,30,12,'524b60')
+        rect(x+1,y+33,30,2,'998896')
+        rect(x+3,y+36,26,8,black)
+        if(x===96) {
+            rect(x+5,y+38,22,3,ruby)
+            rect(x+6,y+38,20,2,blush)
+        } else for(let j=5;j<28;j+=4) rect(x+j,y+37,2,6,'524b60')
+        rect(x+1,y+45,30,1,'413948')
+    }
+}
+save('ClinicProducts')
