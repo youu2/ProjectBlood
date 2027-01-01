@@ -711,7 +711,9 @@ namespace ProjectBlood
             var sprays = new System.Collections.Generic.HashSet<string>();
             var inlays = new System.Collections.Generic.HashSet<string>();
             var productCells = new System.Collections.Generic.HashSet<Vector3Int>();
+            var wallVariants = new System.Collections.Generic.HashSet<int>();
             int ads = 0, links = 0;
+            int badges = 0, presses = 0;
             foreach (var room in rooms)
             {
                 int w = room.roomConfig.Width, h = room.roomConfig.Height;
@@ -752,6 +754,30 @@ namespace ProjectBlood
                             sprite.pixelsPerUnit == 32 && sprite.pivot == new Vector2(16, 0), "特莱克斯墙片为 32×48 并贴齐墙脚");
                         int tile = int.Parse(sprite.name.Substring("FoundryPanel".Length));
                         layout.Append(',').Append(tile);
+                        bool horizontal = y == 0 || y == h - 1;
+                        bool vertical = x == 0 || x == w - 1;
+                        bool pipe = !horizontal && walls.HasTile(cell + Vector3Int.down);
+                        if (tile == 28) presses++;
+                        if (tile == 17 || tile == 25)
+                        {
+                            badges++;
+                            var side = tile == 17 ? (y == 0 ? MapController.Direction.Down : MapController.Direction.Up)
+                                : (x == 0 ? MapController.Direction.Left : MapController.Direction.Right);
+                            bool opening = room.roomGenerateConfig.doorDirections.Contains(side);
+                            int distance = tile == 17 ? Mathf.Abs(x - w / 2) : Mathf.Abs(y - h / 2);
+                            CheckCell((tile == 17 ? horizontal : vertical) && distance == (opening ? 2 : 0),
+                                "特莱克斯标识限真实门洞两侧或实墙中央");
+                        }
+                        if (tile == 33 || tile == 34)
+                        {
+                            CheckCell(!pipe, "特莱克斯斜撑和轮毂只用于横墙或外露端");
+                            wallVariants.Add(tile);
+                        }
+                        if (tile == 26 || tile == 27)
+                        {
+                            CheckCell(pipe, "特莱克斯套筒和散热罩只用于纵墙");
+                            wallVariants.Add(tile);
+                        }
                         bool billboard = tile == 0 || tile == 7 || tile == 35 ||
                             (tile >= 42 && tile <= 77 && (tile - 42) % 7 == 0);
                         if (billboard)
@@ -878,6 +904,9 @@ namespace ProjectBlood
                     CheckCorridor(current, map.RoomGrid[x, y + 1], false);
             });
             Require(ads == 4 && billboards.Count == 4, $"2-{level + 1} 四块不同长屏");
+            Debug.Log($"[PB] 2-{level + 1} 墙面标识共 {badges + presses + ads} 处，墙牌 {badges}，压力机 {presses}，长屏 {ads}");
+            Require(wallVariants.SetEquals(new[] { 26, 27, 33, 34 }),
+                $"2-{level + 1} 普通墙面包含四种横纵墙片 26、27、33、34");
             Require(inlays.Count == 3 && rooms.Count(r => r.transform.Find("ProductInlay")) == 3,
                 $"2-{level + 1} 出生房、宝箱房、商店各一枚双格铭牌");
             Require(inlays.IsSubsetOf(billboards.Select(first => "Product" + (first switch
@@ -1404,6 +1433,13 @@ namespace ProjectBlood
                     while (GameUI.IsLoadingPageActive || !Player.player1 || player == Player.player1 ||
                            !Global.currentRoom || Global.IsGamePaused) yield return null;
                     player = Player.player1;
+                    if (start == 0)
+                    {
+                        // 隔离检查点可能恢复为暗房。拍全景前恢复照明并等关卡标题淡出。
+                        DarkLevelController.RestoreFromSave(false);
+                        ready = Time.unscaledTime + 3.6f;
+                        while (Time.unscaledTime < ready) yield return null;
+                    }
                     CheckTraxusDecks(start == 0);
                 }
                 DarkLevelController.RestoreFromSave(false);

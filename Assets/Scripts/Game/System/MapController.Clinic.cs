@@ -272,6 +272,10 @@ namespace ProjectBlood
             return sr;
         }
 
+        // Bulkheads 的横墙与纵向管线分开排布。17、25 为门牌，不参与普通墙的循环。
+        static readonly int[] FoundryBeams = { 16, 33, 19, 14, 18, 20, 34, 15 };
+        static readonly int[] FoundryPipes = { 22, 21, 24, 27, 22, 26, 23, 24 };
+
         void DressChapterWalls(Room room, int slot, Texture2D atlas, Texture2D productAtlas,
             Queue<int> posters, Material material)
         {
@@ -318,6 +322,25 @@ namespace ProjectBlood
                     break;
             }
 
+            // 同一布局重载后仍从同一款起排，错开对面墙的管夹和支撑，不影响设备抽签。
+            int offset = level + room.roomGenerateConfig.roomPosX * 3 + room.roomGenerateConfig.roomPosY * 5;
+            int FoundryWall(int x, int y, bool below)
+            {
+                if (y == 0 || y == h - 1)
+                {
+                    bool doorway = !wallTilemap.HasTile(Cell(w / 2, y));
+                    if (doorway ? Mathf.Abs(x - w / 2) == 2 : x == w / 2) return 17;
+                }
+                if (x == 0 || x == w - 1)
+                {
+                    bool doorway = !wallTilemap.HasTile(Cell(x, h / 2));
+                    if (doorway ? Mathf.Abs(y - h / 2) == 2 : y == h / 2) return 25;
+                }
+                if (y > 0 && y < h - 1 && below)
+                    return FoundryPipes[(offset + y + x * 3) & 7];
+                return FoundryBeams[(offset + x + y * 3) & 7];
+            }
+
             var pools = new GameObject("LightPools").transform;
             pools.SetParent(room.transform, false);
             for (int y = 0; y < h; y++)
@@ -328,10 +351,14 @@ namespace ProjectBlood
                 bool below = wallTilemap.HasTile(cell + Vector3Int.down);
                 if (!panels.TryGetValue(cell, out int index))
                 {
-                    index = 14 + (x * 3 + y + level) % 7;
-                    if (y > 0 && y < h - 1 && below) index = 21 + y % 4;
-                    if ((x == 0 || x == w - 1) && Mathf.Abs(y - h / 2) == 2) index = 25;
-                    if ((y == 0 || y == h - 1) && Mathf.Abs(x - w / 2) == 2) index = 17;
+                    if (foundry) index = FoundryWall(x, y, below);
+                    else
+                    {
+                        index = 14 + (x * 3 + y + level) % 7;
+                        if (y > 0 && y < h - 1 && below) index = 21 + y % 4;
+                        if ((x == 0 || x == w - 1) && Mathf.Abs(y - h / 2) == 2) index = 25;
+                        if ((y == 0 || y == h - 1) && Mathf.Abs(x - w / 2) == 2) index = 17;
+                    }
                 }
                 if (!panelTiles.TryGetValue(index, out var tile))
                 {

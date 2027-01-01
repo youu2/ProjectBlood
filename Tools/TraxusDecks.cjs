@@ -94,43 +94,119 @@ function face(x,y,i) {
     }else grille(x+3,y+3,6,rim,edge)
     r(x,y+1,1,11,black)
 }
-// 顶面压铸件与运输管道。连续纵墙不画横向封口。
+// 纵墙的两根外管和双芯总线贯穿每格，抱箍、接头和散热罩只占中段。
+function riser(x,y,i) {
+    for(const p of [2,23]) {
+        r(x+p,y,7,32,rim);r(x+p+1,y,2,32,edge)
+    }
+    for(const p of [11,17]){
+        r(x+p,y,4,32,deep);r(x+p+1,y,2,32,edge)
+    }
+    if(i===7||i===9){
+        cut(x+1,y+7,30,18,4,black)
+        cut(x+2,y+8,28,15,3,i===7?orange:alu)
+        cut(x+9,y+12,14,7,2,deep)
+        r(x+5,y+14,2,2,deep);r(x+25,y+14,2,2,deep)
+    }else if(i===10){
+        for(const p of [11,17]){
+            r(x+p,y+6,4,20,rim);r(x+p+1,y+6,1,20,alu)
+            for(const q of [5,24])r(x+p-1,y+q,6,3,deep)
+        }
+    }else if(i===11){
+        cut(x+1,y+6,30,21,3,black);cut(x+2,y+7,28,18,2,copper)
+        cut(x+2,y+7,28,16,2,orange);r(x+5,y+7,22,1,hot)
+        traxus(x+7,y+12,1,black)
+    }else if(i===12){
+        // 独立套筒包住两侧回流管，中间的线束仍然可见。
+        for(const p of [0,21]){
+            cut(x+p,y+3,11,26,2,black)
+            r(x+p+2,y+5,7,21,edge);r(x+p+3,y+5,2,21,alu)
+            r(x+p+2,y+12,7,8,copper);r(x+p+3,y+12,2,8,orange)
+            for(const q of [7,21]){
+                r(x+p+1,y+q,9,4,deep);r(x+p+1,y+q,9,1,alu)
+            }
+        }
+    }else if(i===13){
+        cut(x+1,y+2,30,28,5,black);cut(x+2,y+3,28,25,4,edge)
+        cut(x+3,y+5,26,23,3,rim);r(x+7,y+7,18,18,black)
+        for(let j=0;j<4;j++){
+            r(x+8,y+8+4*j,16,3,deep);r(x+8,y+8+4*j,16,1,edge)
+        }
+        for(const p of [3,26])r(x+p,y+11,3,10,alu)
+    }
+}
+// 横墙的上、下两道母管在各结构的边缘等高对接。i=14/15 用压力机右侧的两格。
 function housing(x,y,i) {
     r(x,y,32,32,black)
-    if(i>=7&&i<11){
-        for(const p of [2,23]) {
-            r(x+p,y,7,32,rim);r(x+p+1,y,2,32,edge)
-        }
-        for(const p of [11,17]){
-            r(x+p,y,4,32,deep); r(x+p+1,y,2,32,i===10?rim:edge)
-        }
-        if(i===7||i===9){
-            cut(x+1,y+7,30,18,4,black)
-            cut(x+2,y+8,28,15,3,i===7?orange:alu)
-            cut(x+9,y+12,14,7,2,deep)
-            r(x+5,y+14,2,2,deep);r(x+25,y+14,2,2,deep)
-        }
+    if(i>=7&&i<=13){
+        riser(x,y,i)
     }else{
         r(x,y+1,32,28,deep);r(x,y+2,32,1,edge)
         r(x,y+9,32,12,black)
         for(let j=0;j<2;j++){r(x,y+10+j*6,32,4,rim);r(x,y+10+j*6,32,1,edge)}
-        if(i===3||i===11){
+        if(i===3){
             cut(x+1,y+1,30,29,4,copper);cut(x+1,y+1,30,26,4,orange)
             r(x+6,y+2,20,2,hot);traxus(x+7,y+10,1,black)
-        }else if(i===1||i===5){
+        }else if(i===1){
             cut(x+2,y+1,28,29,4,black);cut(x+3,y+2,26,25,3,rim)
             grille(x+5,y+6,5,deep,edge)
-            r(x+6,y+18,20,5,black);r(x+8,y+19,16,2,i===1?orange:alu)
+            r(x+6,y+18,20,5,black);r(x+8,y+19,16,2,orange)
+        }else if(i===2){
+            // 大块留白的检修门，左侧双铰链，右侧为凹入式拉手。
+            cut(x+2,y+1,28,30,3,black);cut(x+3,y+2,26,26,2,alu)
+            cut(x+3,y+4,26,24,2,edge);cut(x+6,y+6,20,19,2,rim)
+            cut(x+7,y+7,18,18,2,edge);r(x+19,y+11,7,10,deep)
+            r(x+21,y+13,2,6,alu)
+            for(const j of [6,19]){
+                r(x+1,y+j,6,7,deep);r(x+2,y+j,3,5,alu)
+            }
+            r(x+10,y+21,5,1,alu)
+        }else if(i===4){
+            // 横置双缸，缸头以深色卡环固定。
+            for(const j of [4,17]){
+                cut(x+2,y+j-1,28,13,3,black)
+                r(x+5,y+j+1,22,9,rim);r(x+5,y+j+1,22,6,edge)
+                r(x+5,y+j+2,22,2,alu)
+                for(const p of [5,21]){
+                    r(x+p,y+j,6,11,deep);r(x+p+1,y+j+1,3,7,rim)
+                    r(x+p+1,y+j+1,3,2,j===4?orange:edge)
+                }
+            }
+        }else if(i===5){
+            cut(x+1,y+2,30,28,3,black)
+            for(let j=0;j<5;j++){
+                r(x+4+j*5,y+6,4,20,rim);r(x+4+j*5,y+6,1,17,edge)
+                r(x+4+j*5,y+6,3,3,alu)
+            }
+            for(const j of [3,25]){
+                r(x+4,y+j,24,3,edge);r(x+4,y+j,24,1,alu)
+            }
+        }else if(i===14){
+            // 斜撑在两端承座内收口。
+            for(let j=0;j<20;j++){
+                r(x+20-j,y+6+j,12,1,black);r(x+21-j,y+5+j,9,1,rim)
+                r(x+21-j,y+5+j,6,1,edge);r(x+21-j,y+5+j,2,1,alu)
+            }
+            for(const [a,b] of [[18,2],[1,20]]){
+                cut(x+a,y+b,13,10,2,black);cut(x+a+1,y+b+1,11,7,1,edge)
+                r(x+a+3,y+b+2,7,2,orange);r(x+a+5,y+b+5,3,2,deep)
+            }
+        }else if(i===15){
+            // 锁止轮毂，四角螺栓和暗橙密封环。
+            cut(x+2,y+1,28,30,2,black);cut(x+3,y+2,26,26,1,rim)
+            for(const a of [5,25])for(const b of [4,24])r(x+a,y+b,2,2,alu)
+            cut(x+5,y+4,22,22,7,black);cut(x+6,y+5,20,20,6,copper)
+            cut(x+8,y+7,16,16,5,deep);cut(x+10,y+9,12,12,3,alu)
+            cut(x+10,y+11,12,10,3,edge);r(x+13,y+14,6,3,deep)
         }else{
-            const c=i%2===0?alu:edge
-            cut(x+3,y+1,26,29,5,black);cut(x+4,y+1,24,27,4,c)
-            cut(x+5,y+4,22,23,3,i===4?edge:rim)
+            cut(x+3,y+1,26,29,5,black);cut(x+4,y+1,24,27,4,alu)
+            cut(x+5,y+4,22,23,3,rim)
             cut(x+8,y+7,16,16,3,deep);r(x+10,y+9,12,12,black)
             for(let j=0;j<3;j++)r(x+11,y+10+j*4,10,2,i===0?orange:edge)
             r(x+13,y+24,6,2,black)
         }
     }
-    face(x,y+32,i)
+    face(x,y+32,i===4?2:i)
 }
 // 可换零件，36×18。海报、双格牌和无底色印刷调用同一结构。
 const parts=['PRESS CORE','MAG CLAMP','ORE DRILL','FLOW CELL','ARC COIL','LIFT JACK','BIO PUMP','DEIMOSITE RODS','HEAT SINK']
@@ -210,7 +286,12 @@ function press(y){
     }
     for(const x of [4,125]){
         cut(x,y,31,32,4,black);cut(x+2,y+2,27,27,3,alu)
-        r(x+4,y+6,23,18,deep);traxus(x+7,y+11,1,'ff4b00')
+        r(x+4,y+6,23,18,deep)
+        if(x===125)traxus(x+7,y+11,1,'ff4b00')
+        else for(let j=0;j<5;j++){
+            r(x+6+j*4,y+9,3,12,black)
+            r(x+6+j*4,y+19-j*2,3,2+j*2,j===4?orange:alu)
+        }
     }
     cut(46,y,68,32,6,black);cut(53,y+3,54,26,5,edge)
     cut(56,y+4,48,22,4,deep);part(62,y+6,0)
@@ -225,12 +306,13 @@ init(224,288)
 screen(0,0);screen(48,1);screen(240,2)
 for(let i=0;i<14;i++)housing(i%7*32,96+48*Math.floor(i/7),i)
 press(192)
+housing(160,192,14);housing(192,192,15)
 save('Bulkheads')
 init(224,288)
 for(let i=3;i<9;i++)screen((i-3)*48,i)
 save('Products')
 for(let i=0;i<6;i++){
-    init(32,48);housing(0,0,[0,1,2,4,6,8][i]);save('FoundryWall'+i,true)
+    init(32,48);housing(0,0,[0,1,2,4,14,15][i]);save('FoundryWall'+i,true)
 }
 
 // 地面留在相邻明度，分区印刷只比板材亮一级。每块左、上边有一道暗缝。
