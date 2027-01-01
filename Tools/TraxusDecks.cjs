@@ -58,11 +58,20 @@ function type(x,y,s,c,k=1,lean=false) {
 }
 const black='101420',deep='202838',rim='384356',edge='647287',alu='adbac2',ivory='ffe4b6',
       orange='f56a1c',copper='ae421c',hot='ffac55',ice='c1d9d7'
-// 横梁、斜撑和中柱组成吊架，梁顶卡口与底端挂钩在小尺寸仍能分辨。
-function gantry(x,y,k,c) {
-    const rows=['1111100011111','1111111111111','0001111111000','0011001001100',
-        '0110001000110','1100001000011','1000001100001','0000011100000']
-    rows.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]==='1')r(x+i*k,y+j*k,k,k,c)})
+// 用户原图的橙色区域为 (172,464) 起的 442×172。按像素中心分别采样两档，
+// 记录横梁以下每行左斜臂的 [起点, 终点)，另一侧镜像。大标单独采样以保留斜线阶梯。
+const traxusArm={
+    1:[[7,8],[5,8],[4,8],[0,6],[0,4]],
+    3:[[23,24],[22,24],[20,24],[18,24],[16,24],[15,24],[13,24],[11,23],
+        [10,21],[0,20],[0,18],[0,16],[0,15],[0,13],[0,11]]
+}
+function traxus(x,y,k,c) {
+    r(x,y,18*k,2*k,c)
+    r(x+8*k,y+2*k,2*k,5*k,c)
+    traxusArm[k].forEach(([start,end],j)=>{
+        r(x+start,y+2*k+j,end-start,1,c)
+        r(x+18*k-end,y+2*k+j,end-start,1,c)
+    })
 }
 function grille(x,y,n,c,d){
     r(x,y,4*n+1,8,black)
@@ -107,7 +116,7 @@ function housing(x,y,i) {
         for(let j=0;j<2;j++){r(x,y+10+j*6,32,4,rim);r(x,y+10+j*6,32,1,edge)}
         if(i===3||i===11){
             cut(x+1,y+1,30,29,4,copper);cut(x+1,y+1,30,26,4,orange)
-            r(x+6,y+2,20,2,hot);gantry(x+9,y+10,1,black);r(x+8,y+22,16,2,black)
+            r(x+6,y+2,20,2,hot);traxus(x+7,y+10,1,black)
         }else if(i===1||i===5){
             cut(x+2,y+1,28,29,4,black);cut(x+3,y+2,26,25,3,rim)
             grille(x+5,y+6,5,deep,edge)
@@ -180,7 +189,7 @@ function screen(y,i){
     const a=flip?172:4, b=flip?4:172
     for(let j=0;j<25;j++)r(a+(flip?Math.floor((24-j)/4):0),y+3+j,41+Math.floor(j/4),1,bg===orange?black:orange)
     type(a+(flip?8:5),y+6,'TRAXUS',bg===orange?ivory:black)
-    gantry(a+(flip?15:13),y+17,1,bg===orange?orange:black)
+    traxus(a+(flip?14:11),y+17,1,bg===orange?'ff4b00':black)
     const k=parts[i].length>8?2:3
     if(i===7) {
         type(51,y+8,'DEIMOSITE',fg,2,true)
@@ -201,7 +210,7 @@ function press(y){
     }
     for(const x of [4,125]){
         cut(x,y,31,32,4,black);cut(x+2,y+2,27,27,3,alu)
-        r(x+4,y+6,23,18,deep);gantry(x+9,y+11,1,ivory)
+        r(x+4,y+6,23,18,deep);traxus(x+7,y+11,1,'ff4b00')
     }
     cut(46,y,68,32,6,black);cut(53,y+3,54,26,5,edge)
     cut(56,y+4,48,22,4,deep);part(62,y+6,0)
@@ -248,7 +257,7 @@ function plaque(x,y,h=32) {
     cut(x+2,y+2,60,h-4,4,matt);r(x+8,y+2,48,1,lip)
 }
 for(const [i,name] of parts.entries()){
-    init(64,32);plaque(0,0);part(5,7,i,true);gantry(44,8,1,'abb3b8')
+    init(64,32);plaque(0,0);part(4,7,i,true);traxus(41,7,1,'abb3b8')
     type(45,17,'0'+(i+1),'9ca6b1');save('Product'+i)
     init(144,48)
     const [a,b]=name.split(' ')
@@ -256,39 +265,64 @@ for(const [i,name] of parts.entries()){
     for(let j=0;j<3;j++)for(let k=0;k<(i===7?12:26);k++)r(112+j*9-Math.floor(k/3),(i===7?25:10)+k,5,1,steel)
     save('Spray'+i)
 }
-// 四个角各自选斜梁、齿轨、管槽或短斜纹。P 与 Q 表示轨道沿水平、竖直布置。
+// 泄水孔开在每块板上，32 px 一节。窄暗口和一条受光边，板缝处断开。
+function drain(x,y,vertical) {
+    for(let j=3;j<30;j+=6){
+        if(vertical){
+            r(x+12,y+j,9,3,'364354')
+            r(x+12,y+j+3,9,1,lip)
+        }else{
+            r(x+j,y+12,3,9,'364354')
+            r(x+j+3,y+12,1,9,lip)
+        }
+    }
+}
+
+// 油漆只落在板面。保持砖缝、压边和铆钉，不另画厚度、投影或封头。
 function corner(id,style) {
     const end=W/2-58
+    const right=id===1||id===2,bottom=id>=2
     function mark(x,y,w,h,c) {
-        r(id===1||id===2?W-x-w:x,id>=2?H-y-h:y,w,h,c)
+        const left=right?W-x-w:x,top=bottom?H-y-h:y
+        for(let j=top;j<top+h;j++)for(let i=left;i<left+w;i++){
+            const u=i%32,v=j%32
+            if(u<2||v<2||((v===4||v===5)&&(u===3||u===4))||
+                ((v===28||v===29)&&(u===27||u===28)))continue
+            r(i,j,1,1,c)
+        }
+    }
+    // 斜段投影宽度按 √2 折算，首尾与两条直段共边。
+    function stripe(inset,n,length,t,c){
+        const start=inset+n, diag=Math.round(t*Math.SQRT2)
+        for(let j=0;j<n+t;j++){
+            const x=Math.max(inset,start-j)
+            const stop=j<t?length:Math.max(inset+t,start-j+diag)
+            mark(x,inset+j,stop-x,1,c)
+        }
+        mark(inset,start+t,t,length-start-t,c)
     }
     if(style==='-')return
     if(style==='B'||style==='C'){
-        const n=style==='B'?62:35, l=style==='B'?end:174
-        for(const [d,t,c] of [[0,16,matt],[2,6,style==='B'?steel:paint],[13,2,seam]]){
-            mark(48+n,48+d,l-48-n,t,c);mark(48+d,48+n,t,l-48-n,c)
-            for(let j=0;j<n;j++)mark(48+n-j,48+d+j,t,t,c)
-        }
-        for(let j=0;j<4;j++)mark(l-26+j*7,64,3,10,lip)
-        mark(64,l-30,4,30,paint)
+        const long=style==='B', l=long?end:174
+        stripe(55,long?56:30,l,4,long?'8995a0':'b58766')
+        mark(l-4,43,4,12,long?'8995a0':'b58766')
     }
     if(style==='P'||style==='Q'){
-        function belt(x,y,w,h,c){style==='P'?mark(x,y,w,h,c):mark(y,x,h,w,c)}
-        belt(45,40,end-45,21,seam)
-        for(let j=49;j<end-6;j+=9){belt(j,43,6,15,lip);belt(j,43,2,15,steel)}
-        for(const x of [45,end-16]){belt(x,39,15,23,matt);belt(x+3,40,8,20,paint)}
-        mark(76,76,3,85,steel);mark(76,76,47,3,steel)
+        const vertical=style==='Q'
+        for(let d=32;d+32<=W/2-48;d+=32){
+            const x=vertical?32:d,y=vertical?d:32
+            drain(right?W-x-32:x,bottom?H-y-32:y,vertical)
+        }
+        mark(55,55,4,vertical?end-55:64,paint)
+        mark(59,55,vertical?60:end-59,4,paint)
     }
     if(style==='T'){
-        for(let j=0;j<3;j++){
-            mark(47+6*j,64,4,end-70,matt);mark(64,47+6*j,end-70,4,matt)
-            for(let k=0;k<18;k++)mark(47+6*j+k,64-k+6*j,4,4,matt)
-        }
-        for(let j=0;j<3;j++){mark(45,87+58*j,21,8,lip);mark(87+58*j,45,8,21,lip)}
+        stripe(45,23,end,3,steel)
+        stripe(54,18,end-42,3,steel)
     }
     if(style==='R'){
-        for(let j=0;j<8;j++)for(let k=0;k<19;k++)mark(60+21*j-k,47+k,11,1,j<3?paint:lip)
-        mark(45,77,7,end-77,matt);mark(55,77,2,end-77,steel)
+        for(let j=0;j<8;j++)for(let k=0;k<14;k++)mark(60+21*j-k,46+k,10,1,j<3?paint:steel)
+        mark(55,77,4,end-77,steel)
     }
 }
 // 入口、装运、贸易、升降井和各条生产线。最后两列指定主印刷的位置和地面铭牌形式。
@@ -309,7 +343,10 @@ for(const [i,[key,layout,label,slot,badge]] of rooms.entries()){
     let seed=501+i
     for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){
         seed=(Math.imul(seed,1664525)+1013904223)>>>0
-        tile(x,y,[0,1,0,2,0,4,2,3,0,1,0,5,3,0,4,0][seed>>>28])
+        // 边缘两圈留作分区漆和排水孔，避免随机检修口与槽孔套叠。
+        const inset=Math.min(x,y,W-x-32,H-y-32)
+        const variant=[0,1,0,2,0,4,2,3,0,1,0,5,3,0,4,0][seed>>>28]
+        tile(x,y,inset===32||inset===64?0:variant)
     }
     ;[...layout].forEach((shape,j)=>corner(j,shape))
     const right=slot===1||slot===2, bottom=slot>=2
@@ -320,21 +357,21 @@ for(const [i,[key,layout,label,slot,badge]] of rooms.entries()){
     // 两个底角的留空区。横牌跨在两行正中，方牌完整替换四格。
     const px=right?128:W-192,py=H-96
     if(badge==='mark'){
-        plaque(px,py);gantry(px+12,py+4,3,'95a0a7')
+        plaque(px,py);traxus(px+5,py+5,3,'95a0a7')
     }else if(badge==='box'){
-        plaque(px,py-32,64);gantry(px+12,py-23,3,'95a0a7')
+        plaque(px,py-32,64);traxus(px+5,py-22,3,'95a0a7')
         type(px+10,py+11,'TRAXUS','a4aab1',1);r(px+45,py+11,9,7,paint)
     }else{
         plaque(px,py-16)
         for(let j=0;j<4;j++)for(let k=0;k<18;k++)r(px+13+j*12-Math.floor(k/2),py-9+k,8,1,j===0?paint:steel)
     }
-    // 作业区边线留出三格门洞。商店货架在中轴，井口多一圈配重。
+    // 作业区边线留出三格门洞。商店货架在中轴，井口两侧另开泄水孔。
     if(!key.startsWith('Line')){
         for(const d of [-1,1]){
             const a=W/2+d*(shaft?139:82), b=H/2+d*(shaft?94:41)
             r(a-24,b,48,4,paint);r(a+(d<0?-24:20),b-(d>0?18:0),4,18,paint)
         }
-        if(shaft)for(const a of [82,W-108])for(let j=0;j<7;j++)r(a,H/2-68+j*21,26,12,matt)
+        if(shaft)for(const a of [64,W-96])for(let j=-2;j<=2;j++)drain(a,H/2-16+j*32,true)
     }
     save(key)
 }
