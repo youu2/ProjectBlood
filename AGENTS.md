@@ -82,7 +82,9 @@
 - 性能数字有历史包袱：README 里「GC 峰值 240KB→10KB」等是早期单机 Profiler 快照，**未做噪声底与重复试验**；「对象池只差 2KB」的对照已撤回。不要拿它当结论，重测要做受控 A/B（同场景固定输入、只切池化开关、交替多轮）。
 - 已知历史文档：`Technical Documentation/项目概览文档.md`、`核心系统设计文档.md` 已标为历史记录，**以 `Assets/Scripts` 代码为准**；最新设计决策见 `游戏设计理念.md`。
 
-## 当前进度（2027-01-01 更新）
+## 当前进度（2027-01-02 更新）
+
+- 01-02 第二章物资箱新增 16 帧机械开盖、指示灯和箱内闪光，地台区分上架和售空。恢复时保留空箱与空台。调 Assets/Resources/Traxus02/CargoCase.prefab。常规 Play 1244 项、专项 428 项通过。Logs/TraxusCase.gif、TraxusStands.png。真人贴近开箱与拾取待验。下一项 C1a。
 
 - 01-01 第二章墙外四爪锁轮慢转，八组机灯低亮错峰，调 Assets/Resources/Traxus02/DeckMotion.mat。常规 Play 1242 项、专项 409 项，暂停和暗房截图通过。见 Logs/TraxusMotion.mp4、TraxusRig.mp4。真人交火注意力待验。下一项 C1a。
 

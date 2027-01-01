@@ -163,6 +163,8 @@ namespace ProjectBlood
         }
 
         bool foundry;
+        // 读档会在 DressChapter 之前创建宝箱、恢复货架，不能依赖尚未赋值的 foundry。
+        internal static bool IsTraxusChapter => Global.currentDifficulty >= 3 && Global.currentDifficulty < 6;
         string DeckPath => foundry ? "Traxus02/" : "Clinic01/";
 
         // 2-1 有一种五战布局，其余各四战。出生房相连的普通房始终用本关首战图。
@@ -179,7 +181,7 @@ namespace ProjectBlood
         {
             int level = Global.currentDifficulty;
             if (level < 0 || level > 5) return;
-            foundry = level >= 3;
+            foundry = IsTraxusChapter;
             var rooms = new List<Room>();
             RoomGrid.ForEach((x, y, room) => { if (room) rooms.Add(room); });
             // 固定抽签顺序，读档重建网格时不依赖房间插入顺序。

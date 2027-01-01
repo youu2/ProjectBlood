@@ -928,6 +928,118 @@ namespace ProjectBlood
             return layout.ToString();
         }
 
+        private static IEnumerable CheckTraxusShopAndChest(RunSaveData save, bool restored)
+        {
+            phase = "特莱克斯商店与宝箱";
+            var rooms = FindObjectsOfType<Room>().Where(r => r.roomConfig != null).ToArray();
+            var chestRoom = rooms.Single(r => r.roomConfig.roomType == RoomType.ChestRoom);
+            var shopRoom = rooms.Single(r => r.roomConfig.roomType == RoomType.ShopRoom);
+            var chest = chestRoom.GetComponentInChildren<Chest>();
+            var shops = shopRoom.GetComponentsInChildren<ShopItem>();
+            var shop = shops.First();
+            var shopSave = save.rooms.Single(r => r.roomType == (int)RoomType.ShopRoom);
+            var chestSave = save.rooms.Single(r => r.roomType == (int)RoomType.ChestRoom);
+            Require(chest && shop, "2-1 五战布局有宝箱和货架");
+            var view = chest.GetComponentInChildren<TraxusCaseView>();
+            Require(view && view.GetComponent<SpriteRenderer>(), "CargoCase(Clone) 有 TraxusCaseView 与 SpriteRenderer");
+            var caseRenderer = view.GetComponent<SpriteRenderer>();
+            var lamp = view.GetComponentInChildren<UnityEngine.Rendering.Universal.Light2D>();
+            var stand = shop.transform.Find("Base").GetComponent<SpriteRenderer>();
+            if (restored)
+            {
+                Require(!chest.CanInteract && caseRenderer.sprite.name == "Case15" && !lamp.enabled,
+                    "跨场景读档保留空箱且不重播光效");
+                Require(shops.Length == 3 && !shop.CanInteract && !shop.Icon.gameObject.activeSelf &&
+                    !shop.PriceText.gameObject.activeSelf && stand.sprite.name == "StandEmpty" &&
+                    shops.Skip(1).All(s => s.CanInteract), "跨场景读档保留售罄空台和其余商品");
+                shopRoom.CollectSaveState(shopSave);
+                chestRoom.CollectSaveState(chestSave);
+                Require(chestSave.chestCollected && shopSave.collectedShopItems.SequenceEqual(new[] { 0 }) &&
+                    shopSave.shopGoodsIndices.SequenceEqual(new[] { 2, 0, 1 }), "连续保存不丢空箱、不挪货架索引");
+                GateShot(shopRoom.transform.position, "TraxusShopRestored");
+                yield break;
+            }
+            Require(caseRenderer.sprite && caseRenderer.sprite.name == "Case00" && lamp && lamp.enabled,
+                "关闭宝箱显示 Case00 并含 Light2D 子级");
+            GateShot(chestRoom.transform.position, "TraxusCaseClosed");
+
+            // 未刷新货架保持空置，随后用索引 2 固定上架以覆盖显示和购买路径。
+            shopRoom.CollectSaveState(shopSave);
+            Require(shopSave.collectedShopItems.Count == 0 && shop.GetSelectedGoodsIndex() == -1 &&
+                !shop.CanInteract && stand.sprite.name == "StandEmpty",
+                "未刷新货架保持空台，不记为售罄");
+            shopSave.collectedShopItems.Add(0);
+            shopRoom.RestoreSaveState(shopSave); // 旧档会把未刷新的 -1 也记为售罄。
+            shop.RestoreGoods(2);
+            shops[1].RestoreGoods(0);
+            shops[2].RestoreGoods(1);
+            yield return null;
+            Require(shop.GetSelectedGoodsIndex() == 2 && shop.CanInteract && shop.Icon.gameObject.activeSelf &&
+                shop.PriceText.gameObject.activeSelf && !string.IsNullOrEmpty(shop.PriceText.text) &&
+                stand.sprite.name == "StandReady",
+                "恢复商品后货品和价格同步显示");
+            GateShot(shopRoom.transform.position, "TraxusShopReady");
+            int price = int.Parse(shop.PriceText.text);
+            int oldCoins = Global.Coin.Value;
+            Global.Coin.Value = Mathf.Max(oldCoins, price + 10);
+            if (Global.PureBloodCapacity <= 0)
+            {
+                shop.OnInteract();
+                Require(shop.CanInteract && stand.sprite.name == "StandReady", "血甲满时购买失败不熄灭展台");
+                Global.ApplyHealthLoss(2);
+            }
+            shop.OnInteract();
+            shop.OnInteract();
+            Require(!shop.CanInteract && shop.GetSelectedGoodsIndex() == 2 &&
+                !shop.Icon.gameObject.activeSelf && !shop.PriceText.gameObject.activeSelf &&
+                stand.sprite.name == "StandEmpty" && Global.Coin.Value == Mathf.Max(oldCoins, price + 10) - price,
+                "购买一件后扣款、隐藏图标价格且货架售罄");
+            float settle = Time.time + .7f;
+            while (Time.time < settle) yield return null;
+            GateShot(shopRoom.transform.position, "TraxusShopSold");
+            shopRoom.CollectSaveState(shopSave);
+            Require(shopSave.shopGoodsIndices.Contains(2) && shopSave.collectedShopItems.Contains(0),
+                "已购货架将商品索引和售罄状态写入房间存档");
+
+            // 恢复测试金币，避免影响后续战斗结算。
+            Global.Coin.Value = oldCoins;
+            var clock = Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime = 1f / 60f;
+                int rewards = FindObjectsOfType<WeaponUnlockBase>().Length;
+                chest.OnInteract();
+                chest.OnInteract();
+                Require(!chest.CanInteract, "开箱交互立即锁定，连续触发不会重复开箱");
+                bool record = Environment.GetEnvironmentVariable("PB_CAPTURE_CASE") == "1";
+                var started = Time.frameCount;
+                string previous = caseRenderer.sprite.name;
+                bool intermediate = false;
+                float peak = 0;
+                for (int i = 0; i < 96; i++)
+                {
+                    yield return null;
+                    peak = Mathf.Max(peak, lamp.intensity);
+                    if (i == 20)
+                        Require(FindObjectsOfType<WeaponUnlockBase>().Length == rewards, "强光阶段武器尚未生成");
+                    string frame = caseRenderer.sprite ? caseRenderer.sprite.name : "";
+                    if (frame != previous && frame != "Case00" && frame != "Case15") intermediate = true;
+                    previous = frame;
+                    if (record && (i + 1) % 3 == 0 && i < 90)
+                        GateShot(chestRoom.transform.position, $"TraxusCase{i + 1:000}");
+                }
+                Require(intermediate && caseRenderer.sprite && caseRenderer.sprite.name == "Case15",
+                    "开箱经过中间帧并停在 Case15");
+                Require(peak > .8f && !lamp.enabled && !chest.CanInteract, "箱内点光增亮后熄灭，交互保持锁定");
+                Require(FindObjectsOfType<WeaponUnlockBase>().Length == rewards + 1, "重复交互只生成一把武器");
+                GateShot(chestRoom.transform.position, "TraxusCaseOpen");
+                chestRoom.CollectSaveState(chestSave);
+                Require(chestSave.chestCollected, "已开宝箱状态写入房间存档");
+                Debug.Log($"[PB] TraxusCase animationFrames=96 startFrame={started}");
+            }
+            finally { Time.captureDeltaTime = clock; }
+        }
+
         private static IEnumerable CheckDungeon(Player player, string chapter)
         {
             phase = chapter + " 地牢";
@@ -1451,6 +1563,7 @@ namespace ProjectBlood
                         while (Time.unscaledTime < ready) yield return null;
                     }
                     CheckTraxusDecks(start == 0);
+                    foreach (var step in CheckTraxusShopAndChest(traxusSave, start != 0)) yield return step;
                 }
                 DarkLevelController.RestoreFromSave(false);
                 ready = Time.unscaledTime + 3.6f;

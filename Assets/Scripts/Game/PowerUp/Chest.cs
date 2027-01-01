@@ -21,53 +21,59 @@ namespace ProjectBlood
             return null;
         }
 
+        TraxusCaseView cargo;
+
         void Start()
         {
-            isCollected = false;
+            if (!MapController.IsTraxusChapter) return;
+            cargo = Instantiate(Resources.Load<TraxusCaseView>("Traxus02/CargoCase"), transform, false);
+            SelfSpriteRenderer.enabled = false;
+            if (isCollected) cargo.ShowEmpty();
+        }
+
+        internal void RestoreOpened()
+        {
+            isCollected = true;
+            Tips.Hide();
+            if (cargo) cargo.ShowEmpty();
         }
 
         protected override void DoInteract()
         {
             AudioKitManager.Instance.PlayOneShot("RareLootSFX", volume: 1.0f);
-            SelfSpriteRenderer.enabled = false;  // 禁用未开启状态宝箱的渲染器
-            ChestOpenSprite.Show();
             isCollected = true;
             Tips.Hide();
-
-            var weaponToGenerate = FindNextUnownedWeapon();
-            if (weaponToGenerate != null)
-            {
-                ActionKit.DelayFrame(45, () =>
-                {
-                    weaponToGenerate.Instantiate()
-                    .Position(this.transform.position + new Vector3(0, 1.3f, 0))  // slight offset for better visibility
-                    .Show();
-                }).Start(this);
-            }
+            if (cargo) cargo.Open();
             else
             {
-                // 延迟 45 帧后生成战利品：优先掉落随机血印，池空时回落为 DirtyBlood
-                ActionKit.DelayFrame(45, () =>
-                {
-                    var spawnPos = this.transform.position + new Vector3(0, 1.3f, 0);
-                    BloodSigilSO sigil = BloodSigilManager.Instance != null
-                        ? BloodSigilManager.Instance.GetRandomSigil()
-                        : null;
+                SelfSpriteRenderer.enabled = false;
+                ChestOpenSprite.Show();
+            }
 
-                    if (sigil != null && DropManager.Instance.BloodSigilDrop != null)
-                    {
-                        var drop = DropManager.Instance.BloodSigilDrop.Instantiate()
-                            .Position(spawnPos);
-                        drop.Initialize(sigil);
-                        drop.Show();
-                    }
-                    else
-                    {
-                        DropManager.Instance.DirtyBlood.Instantiate()
-                        .Position(spawnPos)  // slight offset for better visibility
-                        .Show();
-                    }
-                }).Start(this);
+            var weaponToGenerate = FindNextUnownedWeapon();
+            // 第二章等铰链回弹、强光开始衰减后出货。原版箱子沿用 45 帧。
+            if (cargo) ActionKit.Delay(cargo.RevealDelay, DropReward).Start(this);
+            else ActionKit.DelayFrame(45, DropReward).Start(this);
+
+            void DropReward()
+            {
+                var spawnPos = transform.position + Vector3.up * (cargo ? cargo.RewardHeight : 1.3f);
+                if (weaponToGenerate != null)
+                {
+                    weaponToGenerate.Instantiate().Position(spawnPos).Show();
+                    return;
+                }
+
+                var sigil = BloodSigilManager.Instance != null
+                    ? BloodSigilManager.Instance.GetRandomSigil()
+                    : null;
+                if (sigil != null && DropManager.Instance.BloodSigilDrop != null)
+                {
+                    var drop = DropManager.Instance.BloodSigilDrop.Instantiate().Position(spawnPos);
+                    drop.Initialize(sigil);
+                    drop.Show();
+                }
+                else DropManager.Instance.DirtyBlood.Instantiate().Position(spawnPos).Show();
             }
         }
 

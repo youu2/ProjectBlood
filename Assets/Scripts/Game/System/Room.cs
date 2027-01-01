@@ -360,7 +360,7 @@ namespace ProjectBlood
             for (int i = 0; i < shops.Length; i++)
             {
                 entry.shopGoodsIndices.Add(shops[i].GetSelectedGoodsIndex());
-                if (!shops[i].CanInteract)
+                if (MapController.IsTraxusChapter ? shops[i].Purchased : !shops[i].CanInteract)
                     entry.collectedShopItems.Add(i);
             }
         }
@@ -369,14 +369,20 @@ namespace ProjectBlood
         {
             var chest = GetComponentInChildren<Chest>();
             if (chest != null && entry.chestCollected)
-                chest.gameObject.SetActive(false);
+            {
+                if (MapController.IsTraxusChapter) chest.RestoreOpened();
+                else chest.gameObject.SetActive(false);
+            }
 
             var shops = GetComponentsInChildren<ShopItem>();
             for (int i = 0; i < shops.Length; i++)
             {
                 if (entry.collectedShopItems.Contains(i))
                 {
-                    shops[i].gameObject.SetActive(false);
+                    if (!MapController.IsTraxusChapter) shops[i].gameObject.SetActive(false);
+                    // 旧档会把未刷新（显式 -1）的台子也记为售罄。缺少索引的旧档仍尊重已购标记。
+                    else if (i >= entry.shopGoodsIndices.Count) shops[i].RestorePurchased(-1);
+                    else if (entry.shopGoodsIndices[i] != -1) shops[i].RestorePurchased(entry.shopGoodsIndices[i]);
                 }
                 else if (i < entry.shopGoodsIndices.Count)
                 {

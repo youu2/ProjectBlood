@@ -28,7 +28,7 @@ function chunk(tag,data) {
     return Buffer.concat([u32(data.length),body,u32(z.crc32(body))])
 }
 function save(key,dungeon=false) {
-    if(sample && !['Bulkheads','Line11','Dock1','Products','FoundryGateH','FoundryGateV','LowerDeck'].includes(key)) return
+    if(sample && !['Bulkheads','Line11','Dock1','Products','FoundryGateH','FoundryGateV','LowerDeck','CaseMotion','CaseFlare','StandReady','StandEmpty'].includes(key)) return
     const file=(sample?'Logs/Traxus-':dungeon?root+'Dungeons/':dir)+key+'.png'
     const png=Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
         chunk('IHDR',Buffer.concat([u32(W),u32(H),Buffer.from([8,6,0,0,0])])),
@@ -710,3 +710,6 @@ for(const [x,y] of [[531,582],[257,185]]){
     for(const a of [9,150])r(x+a,y+13,14,17,iron)
 }
 save('LowerDeck')
+
+// 物资箱与展台用相同的原生像素和压扣色板。
+require('./TraxusCargo.cjs')({init,r,cut,save,traxus,black,deep,rim,edge,alu,ivory,orange,copper,hot,ice})

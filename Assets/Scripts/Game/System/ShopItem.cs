@@ -41,11 +41,21 @@ namespace ProjectBlood
 
         protected ShopGoods goods;
         protected int price;
+        SpriteRenderer stand;
+        Sprite stocked, empty;
+        internal bool Purchased => isCollected;
 
         public override bool CanInteract => !isCollected && goods != null && goods.item != null;
 
         void Start()
         {
+            if (MapController.IsTraxusChapter)
+            {
+                // 使用共用场景模板已有的 Base，不改变售货图标、价格画布或碰撞体的布局。
+                stand = transform.Find("Base").GetComponent<SpriteRenderer>();
+                stocked = Resources.Load<Sprite>("Traxus02/StandReady");
+                empty = Resources.Load<Sprite>("Traxus02/StandEmpty");
+            }
             // 货架初始为空：商品生成延迟到预进场触发（ShopRoomZone）或进房兜底时机，
             // 保证基于玩家最新状态掷点，且上架过程发生在走廊中、玩家不可见。
             // 读档时 RestoreGoods 可能先于 Start 执行（房间实例化在 MapController.Start 内完成），
@@ -57,7 +67,8 @@ namespace ProjectBlood
         // Start、RefreshGoods、RestoreGoods、购买后统一调用，避免多条时序路径各写一遍导致状态撕裂
         private void SyncVisual()
         {
-            if (isCollected || goods == null || goods.item == null)
+            if (stand) stand.sprite = CanInteract ? stocked : empty;
+            if (!CanInteract)
             {
                 Icon.Hide();
                 PriceText.Hide();
@@ -72,8 +83,17 @@ namespace ProjectBlood
         // 存档：返回当前选中商品在 goodsPool 中的索引（未刷新返回 -1）
         public int GetSelectedGoodsIndex()
         {
-            if (goods == null) return -1;
+            // 无商品索引的旧档若已售出，保留独立哨兵，避免下次读档与尚未上架的 -1 混淆。
+            if (goods == null) return isCollected && MapController.IsTraxusChapter ? -2 : -1;
             return goodsPool.IndexOf(goods);
+        }
+
+        internal void RestorePurchased(int index)
+        {
+            if (index >= 0 && index < goodsPool.Count) goods = goodsPool[index];
+            isCollected = true;
+            Tips.Hide();
+            SyncVisual();
         }
 
         // 读档：按索引直接还原商品，跳过随机掷点，保证存档前后货架商品一致
