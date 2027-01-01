@@ -73,6 +73,40 @@ function traxus(x,y,k,c) {
         r(x+18*k-end,y+2*k+j,end-start,1,c)
     })
 }
+// 参考图 5 的四爪锁轮。四个斜向槽露出内盘，大机件保留压边和校准刻线。
+function lockWheel(cx,cy,R,far=false){
+    const [shadow,steel,light,base,shade,body,glint]=far
+        ? ['080e19','293546','455063','172030','45251f','703c26','90502b']
+        : [black,rim,alu,deep,'853218',orange,hot]
+    for(let y=-R;y<R;y++)for(let x=-R;x<R;x++){
+        const u=x+.5,v=y+.5,d=Math.hypot(u,v)/R
+        if(d>1)continue
+        const a=Math.max(Math.abs(u),Math.abs(v))/R,b=Math.min(Math.abs(u),Math.abs(v))/R
+        let c=shadow
+        if(d>.94)c=v<0?light:steel
+        else if(d>.89)c=steel
+        else if(d<.38)c=d<.17?shadow:base
+        // 斜槽的两侧为直线，端头止于外圈以内。
+        if(d<.82 && (a-b>.31 || d>.707)) {
+            c=v>.56*R?shade:body
+            if((d>.77 && v<0) || (a-b>.31 && a-b<.36 && v>0))c=glint
+            if(far && b<.018 && a>.57 && a<.73)c=shade
+        }
+        r(cx+x,cy+y,1,1,c)
+    }
+}
+function crossStamp(x,y,step,c){
+    for(let n=0;n<3;n++)for(let j=0;j<7;j++){
+        r(x+n*step+j,y+n*step+j,2,1,c)
+        r(x+n*step+6-j,y+n*step+j,2,1,c)
+    }
+}
+function polarity(x,y,c){
+    for(let j=0;j<5;j++){
+        r(x+j*9,y+3,7,2,c)
+        if(j>=2)r(x+j*9+3,y,2,8,c)
+    }
+}
 function grille(x,y,n,c,d){
     r(x,y,4*n+1,8,black)
     for(let i=0;i<n;i++){
@@ -192,12 +226,10 @@ function housing(x,y,i) {
                 r(x+a+3,y+b+2,7,2,orange);r(x+a+5,y+b+5,3,2,deep)
             }
         }else if(i===15){
-            // 锁止轮毂，四角螺栓和暗橙密封环。
+            // 墙上使用小号锁轮，保留四角螺栓。
             cut(x+2,y+1,28,30,2,black);cut(x+3,y+2,26,26,1,rim)
             for(const a of [5,25])for(const b of [4,24])r(x+a,y+b,2,2,alu)
-            cut(x+5,y+4,22,22,7,black);cut(x+6,y+5,20,20,6,copper)
-            cut(x+8,y+7,16,16,5,deep);cut(x+10,y+9,12,12,3,alu)
-            cut(x+10,y+11,12,10,3,edge);r(x+13,y+14,6,3,deep)
+            lockWheel(x+16,y+15,12)
         }else{
             cut(x+3,y+1,26,29,5,black);cut(x+4,y+1,24,27,4,alu)
             cut(x+5,y+4,22,23,3,rim)
@@ -271,8 +303,10 @@ function screen(y,i){
         type(51,y+8,'DEIMOSITE',fg,2,true)
         type(145,y+11,'RODS',fg)
     }else if(i===0||i===3||i===6) {
-        type(57,y+5,parts[i],fg,2,true)
-        type(56,y+20,'OPERATE BEYOND SCALE',fg)
+        type(106-parts[i].length*5,y+4,parts[i],fg,2,true)
+        const line=['OPERATE BEYOND SCALE','BUILDING OUR FUTURE','THE POWER TO CREATE'][i/3]
+        r(53,y+19,106,9,i===6?deep:'b14c18')
+        type(106-Math.floor(line.length*5/2),y+20,line,ivory)
     }else type((flip?109:112)-Math.floor((5*parts[i].length-1)*k/2)-2,y+(k===3?5:8),parts[i],fg,k,true)
     cut(b+2,y+4,44,23,4,bg===deep?rim:bg===orange?ivory:alu)
     part(b+6,y+6,i)
@@ -344,7 +378,16 @@ for(const [i,name] of parts.entries()){
     init(144,48)
     const [a,b]=name.split(' ')
     part(3,14,i,true);type(45,6,a,'8995a0',2,true);type(44,24,b,'ad866b',2,true)
-    for(let j=0;j<3;j++)for(let k=0;k<(i===7?12:26);k++)r(112+j*9-Math.floor(k/3),(i===7?25:10)+k,5,1,steel)
+    if(i===0||i===5){
+        crossStamp(106,8,11,steel)
+    }else if(i===3||i===4){
+        type(105,10,'B6',steel,2)
+        r(117,25,18,1,paint);type(121,28,'B6',paint)
+    }else if(i===6||i===8){
+        polarity(98,20,steel)
+    }else{
+        for(let j=0;j<3;j++)for(let k=0;k<(i===7?12:26);k++)r(112+j*9-Math.floor(k/3),(i===7?25:10)+k,5,1,steel)
+    }
     save('Spray'+i)
 }
 // 泄水孔开在每块板上，32 px 一节。窄暗口和一条受光边，板缝处断开。
@@ -525,9 +568,12 @@ init(144,52)
 for(let y=0;y<H;y++)for(let x=0;x<W;x++)
     r(x,y,1,1,'ffb87e',Math.round(88*Math.max(0,1-((x-72)/72)**2-(y/52)**2)**2))
 save('LightPool')
-init(512,512)
-r(0,0,W,H,'0c111d')
-for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+// 墙外一层 24×24 格。边缘只有贯通母管和底板，机组、弯头和编号全部收在单元内部。
+init(768,768)
+const pit='080d16',iron='182130',alloy='283443',brushed='394654',silver='52606b',
+      oxide='492922',rust='713922',amber='95512b'
+r(0,0,W,H,pit)
+for(let i=0;i<6;i++)for(let j=0;j<6;j++){
     const x=128*i,y=128*j
     cut(x+4,y+4,120,120,14,'141e2d');cut(x+7,y+8,114,113,12,'101827')
     for(let k=0;k<4;k++){
@@ -536,31 +582,122 @@ for(let i=0;i<4;i++)for(let j=0;j<4;j++){
         r(x+20+24*k,y+22,13,4,'111721')
     }
 }
-for(const y of [30,360]){
-    r(0,y,512,59,'090f18')
+for(const y of [90,338,612]){
+    r(0,y,W,59,'090f18')
     for(let j=0;j<3;j++){
-        r(0,y+3+18*j,512,15,'1d2837')
-        r(0,y+4+18*j,512,3,'283446')
+        r(0,y+3+18*j,W,15,'1d2837')
+        r(0,y+4+18*j,W,3,'283446')
     }
-    for(let x=16;x<512;x+=64)r(x,y,13,59,'121927')
+    for(let x=16;x<W;x+=64)r(x,y,13,59,'121927')
 }
-for(const x of [112,420]){
+for(const x of [104,354,607]){
     r(x,0,53,H,'0d131e')
     for(const a of [4,28]){
         r(x+a,0,20,H,'1e2736');r(x+a+3,0,6,H,'263343')
-        for(let j=0;j<8;j++)r(x+a,12+64*j,20,9,'101824')
+        for(let j=0;j<12;j++)r(x+a,12+64*j,20,9,'101824')
     }
 }
-for(const [x,y] of [[76,38],[226,174],[372,326]]){
-    cut(x,y,128,112,20,'090e18');cut(x+3,y+3,122,104,18,'222d3a')
-    cut(x+10,y+8,108,93,13,'101826')
-    for(let j=0;j<7;j++){
-        r(x+20,y+14+j*12,88,8,'253041')
-        r(x+24,y+15+j*12,80,2,'303c49')
+// 对同一条折线路径分层画出投影、管身和左上方反光，转折处不截断高光。
+function conduit(path,rad,warm=true){
+    for(const [size,dx,dy,c] of [[rad+2,1,4,pit],[rad,0,0,warm?'362023':iron],
+        [rad-1,-1,-1,warm?'562e24':alloy],[Math.max(1,rad>>2),2-rad,2-rad,warm?'774129':brushed]]){
+        for(let i=1;i<path.length;i++){
+            const [x,y]=path[i-1],[u,v]=path[i],n=Math.max(Math.abs(x-u),Math.abs(y-v))
+            for(let j=0;j<=n;j++){
+                const a=x+Math.round((u-x)*j/n),b=y+Math.round((v-y)*j/n)
+                r(a+dx-size,b+dy-size,2*size,2*size,c)
+            }
+        }
     }
-    for(const d of [0,108]){
-        cut(x+d,y+25,20,62,7,'49302b');r(x+d+5,y+38,10,36,'131a26')
-        r(x+d+8,y+39,4,18,'814628')
+}
+function warningBand(x,y,w){
+    r(x,y,w,10,rust)
+    for(let i=0;i<w;i++)for(let j=0;j<10;j++)if((i+(j>>1))%9<4)r(x+i,y+j,1,1,iron)
+}
+// 落在主梁下方的吊线，端点收在机组后。弧度随跨度变化。
+function cable(x,y,u,v,sag){
+    for(let a=x;a<=u;a++){
+        const t=(a-x)/(u-x), b=Math.round(y+(v-y)*t+4*sag*t*(1-t))
+        r(a,b,2,6,pit);r(a,b,2,1,alloy)
     }
+}
+function flange(x,y){
+    cut(x-86,y-79,172,171,31,pit);cut(x-82,y-77,164,158,29,alloy)
+    cut(x-72,y-70,144,144,27,iron)
+    for(const a of [-1,1])for(const b of [-1,1]){
+        cut(x+a*58-5,y+b*55-5,10,10,3,pit)
+        r(x+a*58-3,y+b*55-4,6,4,brushed)
+    }
+    lockWheel(x,y,68,true)
+    for(const d of [-72,67]){
+        cut(x+d-2,y-17,10,34,3,pit);r(x+d,y-13,6,26,brushed)
+        r(x+d,y-8,6,3,iron);r(x+d,y+6,6,3,iron)
+    }
+    for(const a of [-1,1])for(const b of [-1,1]){
+        for(let j=-2;j<=2;j++){
+            r(x+a*13+j,y+b*13+j,2,1,silver)
+            r(x+a*13-j,y+b*13+j,2,1,silver)
+        }
+    }
+}
+// B6 储能机组。压壳的暗边与反光分开，管道从底座露出。
+function pack(x,y){
+    cut(x-4,y+5,138,77,14,pit);cut(x,y+12,130,57,12,oxide)
+    r(x+2,y+53,126,6,rust);r(x+12,y+60,106,12,iron)
+    cut(x+6,y,118,64,12,iron);cut(x+6,y,118,57,12,brushed)
+    cut(x+7,y+4,116,54,10,alloy);r(x+22,y+3,56,2,silver)
+    r(x+12,y+15,3,30,brushed);r(x+113,y+12,4,35,iron)
+    for(const a of [0,17]){
+        r(x+26+a,y+15+a,16,15,iron);type(x+30+a,y+19+a,'B6',silver)
+    }
+    crossStamp(x+71,y+13,11,iron)
+    for(const d of [16,96]){
+        r(x+d,y+59,14,15,oxide);r(x+d+1,y+59,10,10,rust)
+    }
+}
+// 分段护甲塔，橙色百叶、白灰壳板和外接歧管分层。
+function tower(x,y,id){
+    cut(x-7,y+3,147,190,12,pit);cut(x,y,132,174,9,iron)
+    r(x+6,y+6,121,31,alloy);warningBand(x+7,y+7,119)
+    for(let i=0;i<3;i++){
+        const a=x+6+i*41
+        cut(a,y+23,38,82,3,i===2?pit:brushed)
+        r(a+3,y+24,32,2,silver)
+        cut(a,y+108,38,54,3,i===0?iron:alloy)
+        for(const b of [30,97,114,154])for(const d of [4,31])r(a+d,y+b,3,3,iron)
+    }
+    type(x+96,y+58,id,silver,5)
+    r(x+16,y+57,28,75,rust);r(x+16,y+57,28,3,amber)
+    for(let j=0;j<7;j++)r(x+20,y+63+4*j,20,2,iron)
+    for(const a of [23,34])r(x+a,y+102,3,23,oxide)
+    conduit([[x+31,y+152],[x+69,y+152],[x+76,y+145],[x+76,y+91]],5,false)
+    r(x+67,y+84,18,12,iron);r(x+69,y+84,14,3,alloy)
+    r(x+3,y+168,126,10,alloy);r(x+6,y+168,120,2,brushed)
+}
+cable(124,147,296,99,97);cable(146,145,316,98,109)
+cable(401,404,594,428,93);cable(414,397,605,440,104)
+cable(119,395,324,362,106);cable(158,398,334,361,80)
+cable(373,668,590,633,72)
+conduit([[129,121],[229,121],[269,81],[370,81]],9)
+conduit([[378,105],[489,105],[534,150],[620,150]],6,false)
+conduit([[130,126],[130,224],[164,258],[164,360]],8,false)
+conduit([[641,123],[641,238],[597,282],[484,282],[447,319],[402,319]],8)
+conduit([[619,216],[619,230],[582,267],[472,267],[436,303],[407,303]],4,false)
+conduit([[392,361],[492,361],[534,403],[639,403]],9,false)
+conduit([[101,381],[101,495],[149,543],[221,543],[271,593],[271,656],[352,656]],8)
+conduit([[395,371],[395,498],[362,531],[362,657]],9)
+conduit([[644,430],[644,530],[569,605],[380,605]],6)
+conduit([[630,649],[707,649],[725,631],[725,507],[662,444]],7,false)
+flange(130,119);flange(632,402)
+tower(568,36,'4');tower(308,267,'B');tower(73,543,'4')
+for(const [x,y] of [[274,46],[39,285],[105,369],[255,544],[308,628]])pack(x,y)
+// 图 4 的连接总管和极性印刷。搭接在两箱之间，保留角落的暗部。
+for(const [x,y] of [[531,582],[257,185]]){
+    cut(x,y,174,80,13,pit);cut(x+4,y+3,166,51,10,oxide)
+    cut(x+5,y+3,164,42,10,rust);r(x+18,y+4,112,2,amber)
+    cut(x+5,y+42,163,26,7,alloy);polarity(x+21,y+51,silver)
+    type(x+116,y+50,'B6',iron,2)
+    conduit([[x+13,y+20],[x+71,y+20],[x+87,y+36],[x+145,y+36],[x+156,y+25]],5,false)
+    for(const a of [9,150])r(x+a,y+13,14,17,iron)
 }
 save('LowerDeck')
