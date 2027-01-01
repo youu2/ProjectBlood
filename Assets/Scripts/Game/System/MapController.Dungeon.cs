@@ -45,7 +45,7 @@ namespace ProjectBlood
         {
             horizontalGate?.Release();
             verticalGate?.Release();
-            foreach (var tile in clinicTiles.Values)
+            foreach (var tile in panelTiles.Values)
             {
                 Destroy(tile.sprite);
                 Destroy(tile);
@@ -83,7 +83,7 @@ namespace ProjectBlood
                 row.SetTile(cell, walls[variant]);
             }
             foreach (var row in wallRows.Values) row.CompressBounds();
-            DressClinic();
+            DressChapter();
             RoomGrid.ForEach((x, y, room) =>
             {
                 if (room) room.BuildGates(horizontalGate, verticalGate, original.sharedMaterial, gateSlideSeconds, coveredWallAlpha);

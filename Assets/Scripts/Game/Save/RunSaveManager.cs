@@ -17,10 +17,12 @@ namespace ProjectBlood
         private static readonly byte[] ObfKey = new byte[] { 0x4A, 0x71, 0x2F, 0x8E, 0xB3, 0xD5, 0x19, 0x66 };
         private static readonly uint[] CrcTable = new uint[256];
 
-        // 固定医疗舱入口独立保存单局、战报及局外养成，普通启动仍沿用原路径。
+        // 两个场景试玩入口分别保存单局、战报及局外养成，普通启动仍沿用原路径。
         public static readonly bool ClinicRun = Array.IndexOf(Environment.GetCommandLineArgs(), "-pbClinic") >= 0;
-        private static string ProfileDirectory => ClinicRun
-            ? Directory.CreateDirectory(Path.Combine(Application.persistentDataPath, "Clinic01")).FullName
+        public static readonly bool TraxusRun = !ClinicRun && Array.IndexOf(Environment.GetCommandLineArgs(), "-pbTraxus") >= 0;
+        internal static string PreviewProfile => ClinicRun ? "Clinic01" : TraxusRun ? "Traxus02" : null;
+        private static string ProfileDirectory => PreviewProfile != null
+            ? Directory.CreateDirectory(Path.Combine(Application.persistentDataPath, PreviewProfile)).FullName
             : Application.persistentDataPath;
 
 #if UNITY_EDITOR

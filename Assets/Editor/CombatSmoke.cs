@@ -197,6 +197,8 @@ namespace ProjectBlood
             thread.Lock(a, b, .38f, .4f);
             if (Global.currentDifficulty == 0)
                 Capture(GameUI.GUIInstance.GetComponent<Canvas>(), dark ? "ClinicBattleDark" : "ClinicBattle");
+            else if (Global.currentDifficulty == 3)
+                Capture(GameUI.GUIInstance.GetComponent<Canvas>(), dark ? "FoundryBattleDark" : "FoundryBattle");
             else if (dark)
             {
                 var boss = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Enemy/TitanBoss1.prefab"));
@@ -675,6 +677,218 @@ namespace ProjectBlood
             skin.SendMessage("LateUpdate");
         }
 
+        // 第二章的环境图层由房间类型和普通房序共同决定。逐关检查实际拼出的地面、墙片、灯箱和地面标识。
+        private static string CheckTraxusDecks(bool capture)
+        {
+            var map = MapController.instance;
+            int level = Global.currentDifficulty - 3;
+            Require(level >= 0 && level <= 2, "特莱克斯关卡索引");
+            var walls = map.wallTilemap;
+            var rows = walls.GetComponentsInChildren<Tilemap>().Where(t => t != walls)
+                .ToDictionary(t => t.cellBounds.yMin);
+            var rooms = FindObjectsOfType<Room>().Where(r => r.roomConfig != null)
+                .OrderBy(r => r.roomGenerateConfig.roomPosY).ThenBy(r => r.roomGenerateConfig.roomPosX).ToArray();
+            var firstWard = map.DynamicDoorLayout[0, 0].doorDirections.FirstOrDefault() switch
+            {
+                MapController.Direction.Up => map.RoomGrid[0, 1],
+                MapController.Direction.Down => map.RoomGrid[0, -1],
+                MapController.Direction.Left => map.RoomGrid[-1, 0],
+                _ => map.RoomGrid[1, 0]
+            };
+            var wards = rooms.Where(r => r.roomConfig.roomType == RoomType.NormalRoom)
+                .OrderByDescending(r => r == firstWard).ToArray();
+            int normalCount = rooms.Count(r => r.roomConfig.roomType == RoomType.NormalRoom);
+            Require(normalCount == 4 || (level == 0 && normalCount == 5),
+                $"特莱克斯 2-{level + 1} 普通房模板数量");
+            // 逐格验证只在失败时报告，避免每次重载产生数千条堆栈。
+            void CheckCell(bool ok, string label)
+            {
+                if (!ok) throw new InvalidOperationException(label);
+            }
+            var layout = new System.Text.StringBuilder();
+            var floorNames = new System.Collections.Generic.HashSet<string>();
+            var billboards = new System.Collections.Generic.HashSet<int>();
+            var sprays = new System.Collections.Generic.HashSet<string>();
+            var inlays = new System.Collections.Generic.HashSet<string>();
+            var productCells = new System.Collections.Generic.HashSet<Vector3Int>();
+            int ads = 0, links = 0;
+            foreach (var room in rooms)
+            {
+                int w = room.roomConfig.Width, h = room.roomConfig.Height;
+                var center = room.transform.position;
+                var origin = walls.WorldToCell(center) - new Vector3Int(w / 2, h / 2, 0);
+                origin.z = 0;
+                var floorTransform = room.transform.Find("FoundryDeck");
+                Require(floorTransform, $"2-{level + 1} {room.roomConfig.roomType} 有特莱克斯地面");
+                var floor = floorTransform.GetComponent<SpriteRenderer>();
+                string expectedFloor = room.roomConfig.roomType switch
+                {
+                    RoomType.InitRoom => "Dock" + (level + 1),
+                    RoomType.ChestRoom => "Cargo" + (level + 1),
+                    RoomType.ShopRoom => "Trade" + (level + 1),
+                    RoomType.BossRoom => "Shaft" + (level + 1),
+                    _ => "Line" + (level + 1) + (Array.IndexOf(wards, room) + 1)
+                };
+                var art = floor.sprite;
+                Require(art && art.name == expectedFloor && floorNames.Add(art.name) && art.pixelsPerUnit == 32 &&
+                    art.rect.size == new Vector2(w * 32, h * 32) && art.texture.filterMode == FilterMode.Point &&
+                    floor.transform.position == center && room.transform.Find("LightPools"),
+                    $"2-{level + 1} {room.roomConfig.roomType} {expectedFloor} 原生地面与灯光");
+                layout.Append(origin).Append(art.name);
+                int roomAds = 0;
+                for (int y = 0; y < h; y++)
+                {
+                    int next = -1, remaining = 0;
+                    for (int x = 0; x < w; x++)
+                    {
+                        var cell = origin + new Vector3Int(x, y, 0);
+                        if (!walls.HasTile(cell))
+                        {
+                            CheckCell(remaining == 0, "特莱克斯灯箱避开门洞");
+                            continue;
+                        }
+                        var sprite = rows[cell.y].GetSprite(cell);
+                        CheckCell(sprite && sprite.name.StartsWith("FoundryPanel") && sprite.rect.size == new Vector2(32, 48) &&
+                            sprite.pixelsPerUnit == 32 && sprite.pivot == new Vector2(16, 0), "特莱克斯墙片为 32×48 并贴齐墙脚");
+                        int tile = int.Parse(sprite.name.Substring("FoundryPanel".Length));
+                        layout.Append(',').Append(tile);
+                        bool billboard = tile == 0 || tile == 7 || tile == 35 ||
+                            (tile >= 42 && tile <= 77 && (tile - 42) % 7 == 0);
+                        if (billboard)
+                        {
+                            Require(remaining == 0 && billboards.Add(tile), "特莱克斯长屏连续且本关无重复");
+                            roomAds++;
+                            next = tile;
+                            remaining = 7;
+                        }
+                        if (remaining > 0)
+                        {
+                            Require(tile == next++, "特莱克斯长屏画格连续");
+                            remaining--;
+                        }
+                        else CheckCell((tile >= 14 && tile <= 27) || (tile >= 28 && tile <= 34) ||
+                            (tile >= 36 && tile <= 41), "特莱克斯墙片索引在墙板或设备范围内");
+                    }
+                    CheckCell(remaining == 0, "特莱克斯长屏未截断");
+                }
+                Require(roomAds <= 2, $"{art.name} 每房最多两块长屏");
+                ads += roomAds;
+
+                var inlay = room.transform.Find("ProductInlay")?.GetComponent<SpriteRenderer>();
+                var spray = room.transform.Find("FloorSpray")?.GetComponent<SpriteRenderer>();
+                Require(spray && spray.sprite && spray.sprite.name.StartsWith("Spray") &&
+                    spray.sprite.rect.size == new Vector2(144, 48) && spray.sprite.pixelsPerUnit == 32 &&
+                    spray.sprite.texture.filterMode == FilterMode.Point && spray.sortingOrder == -94 &&
+                    sprays.Add(spray.sprite.name), $"{art.name} 有独立跨缝喷漆");
+                if (inlay)
+                {
+                    Require(inlay.sprite && inlay.sprite.name.StartsWith("Product") &&
+                        inlay.sprite.rect.size == new Vector2(64, 32) && inlay.sprite.pixelsPerUnit == 32 &&
+                        inlay.sprite.texture.filterMode == FilterMode.Point && inlay.sortingOrder == -94 &&
+                        inlays.Add(inlay.sprite.name), $"{art.name} 双格铭牌唯一且为原生像素尺寸");
+                    var bounds = inlay.bounds;
+                    var epsilon = new Vector3(.001f, .001f, 0);
+                    var first = walls.WorldToCell(bounds.min + epsilon);
+                    var last = walls.WorldToCell(bounds.max - epsilon);
+                    Require(Vector2.Distance(bounds.size, new Vector2(2, 1)) < .001f &&
+                        last.x - first.x == 1 && last.y == first.y && first.x >= origin.x && last.x < origin.x + w &&
+                        first.y >= origin.y && first.y < origin.y + h, $"{art.name} 双格铭牌覆盖两块同层地砖");
+                    for (int x = first.x; x <= last.x; x++)
+                    {
+                        var cell = new Vector3Int(x, first.y, 0);
+                        Require(!walls.HasTile(cell) && !walls.HasTile(cell + Vector3Int.down) && productCells.Add(cell),
+                            $"{art.name} 双格铭牌不压墙或其他标识");
+                    }
+                    layout.Append('|').Append(inlay.sprite.name).Append('@').Append(first);
+                    if (capture) GateShot(bounds.center, "Traxus" + inlay.sprite.name + "-" + art.name);
+                }
+                if (room.roomConfig.roomType == RoomType.InitRoom || room.roomConfig.roomType == RoomType.ChestRoom ||
+                    room.roomConfig.roomType == RoomType.ShopRoom)
+                    Require(inlay, $"2-{level + 1} 出生、宝箱与商店各有双格铭牌");
+                if (room.roomConfig.roomType == RoomType.BossRoom) Require(!inlay && roomAds == 0, "Boss 出口墙面保持清晰");
+                layout.Append(spray.sprite.name).Append(spray.transform.localPosition);
+                var ink = spray.bounds;
+                var low = walls.WorldToCell(ink.min + new Vector3(.001f, -.499f));
+                var high = walls.WorldToCell(ink.max - new Vector3(.001f, .001f));
+                for (int x = low.x; x <= high.x; x++)
+                for (int y = low.y; y <= high.y; y++)
+                    CheckCell(!walls.HasTile(new Vector3Int(x, y, 0)) && !productCells.Contains(new Vector3Int(x, y, 0)),
+                        $"{art.name} 喷漆避开墙和铭牌");
+                if (capture)
+                {
+                    GateShot(center, "TraxusDeck-" + art.name);
+                    if (room == firstWard || room.roomConfig.roomType == RoomType.InitRoom)
+                        GateShot(center + Vector3.up * 6, "TraxusWall-" + art.name);
+                    GateShot(ink.center, "TraxusPaint-" + art.name);
+                }
+                foreach (Transform child in room.transform)
+                    if (child.name == "LinkH" || child.name == "LinkV")
+                    {
+                        links++;
+                        if (capture) GateShot(child.position, "TraxusLink" + child.name.Last());
+                    }
+            }
+            void CheckCorridor(Room current, Room next, bool horizontal)
+            {
+                var from = walls.WorldToCell(current.transform.position);
+                var to = walls.WorldToCell(next.transform.position);
+                int start, length, across;
+                if (horizontal)
+                {
+                    start = from.x + (current.roomConfig.Width + 1) / 2;
+                    length = to.x - (next.roomConfig.Width - 1) / 2 - start;
+                    across = from.y;
+                }
+                else
+                {
+                    start = from.y + (current.roomConfig.Height - 1) / 2 + 1;
+                    length = to.y + (next.roomConfig.Height - 1) / 2 - next.roomConfig.Height - start + 1;
+                    across = from.x;
+                }
+                Require(length > 0, "特莱克斯房间通道长度为正");
+                for (int i = 0; i < length; i++)
+                {
+                    var cell = horizontal ? new Vector3Int(start + i, across, 0) : new Vector3Int(across, start + i, 0);
+                    for (int side = -1; side <= 1; side++)
+                    {
+                        var walk = horizontal ? cell + Vector3Int.up * side : cell + Vector3Int.right * side;
+                        CheckCell(map.floorTilemap.HasTile(walk), "特莱克斯整条连接通道无地板断格");
+                    }
+                    var wallA = horizontal ? cell + Vector3Int.up * 2 : cell + Vector3Int.right * 2;
+                    var wallB = horizontal ? cell + Vector3Int.down * 2 : cell + Vector3Int.left * 2;
+                    CheckCell(walls.HasTile(wallA) && walls.HasTile(wallB), "特莱克斯连接通道两侧围墙连续");
+                }
+                if (next.roomConfig.roomType == RoomType.BossRoom || current.roomConfig.roomType == RoomType.BossRoom)
+                {
+                    Debug.Log($"[PB] Traxus Boss corridor {(horizontal ? "horizontal" : "vertical")} length={length}");
+                    if (capture)
+                    {
+                        var middle = horizontal ? new Vector3(start + length * .5f, across, 0) :
+                            new Vector3(across, start + length * .5f, 0);
+                        GateShot(walls.CellToWorld(Vector3Int.RoundToInt(middle)), "TraxusBossCorridor" + length);
+                    }
+                }
+            }
+            map.DynamicDoorLayout.ForEach((x, y, config) =>
+            {
+                var current = map.RoomGrid[x, y];
+                if (config.doorDirections.Contains(MapController.Direction.Right))
+                    CheckCorridor(current, map.RoomGrid[x + 1, y], true);
+                if (config.doorDirections.Contains(MapController.Direction.Up))
+                    CheckCorridor(current, map.RoomGrid[x, y + 1], false);
+            });
+            Require(ads == 4 && billboards.Count == 4, $"2-{level + 1} 四块不同长屏");
+            Require(inlays.Count == 3 && rooms.Count(r => r.transform.Find("ProductInlay")) == 3,
+                $"2-{level + 1} 出生房、宝箱房、商店各一枚双格铭牌");
+            Require(inlays.IsSubsetOf(billboards.Select(first => "Product" + (first switch
+                { 0 => 0, 7 => 1, 35 => 2, _ => 3 + (first - 42) / 7 }))),
+                $"2-{level + 1} 铭牌与本关设备广告对应");
+            Require(sprays.Count == rooms.Length, $"2-{level + 1} 每房喷漆款式互不重复");
+            Require(links == rooms.Length - 1 && map.GetComponentsInChildren<DeckParallax>().Length == 1,
+                $"2-{level + 1} 过道完整且独立下层甲板");
+            return layout.ToString();
+        }
+
         private static IEnumerable CheckDungeon(Player player, string chapter)
         {
             phase = chapter + " 地牢";
@@ -720,6 +934,9 @@ namespace ProjectBlood
                     "Rook 无手臂独立持枪与袖剑绑定");
                 foreach (var step in CheckRook(player)) yield return step;
             }
+            else if (chapter == "Foundry")
+                Require(!map.ClinicRoom && map.GetComponentInChildren<DeckParallax>() &&
+                    !start.transform.Find("SterileDeck"), "跨章切换到特莱克斯下层甲板");
             else if (chapter != "Clinic")
                 Require(!map.ClinicRoom && !map.GetComponentInChildren<DeckParallax>(), "跨章无医疗舱背景残留");
             var floor = ground.GetSprite(center);
@@ -1137,6 +1354,91 @@ namespace ProjectBlood
             while (SceneManager.GetActiveScene().name != "InGame" || !Player.player1 || !Global.currentRoom ||
                    Global.IsGamePaused || !Player.player1.currentWeapon) yield return null;
             var player = Player.player1;
+            if (RunSaveManager.TraxusRun)
+            {
+                phase = "特莱克斯独立入口";
+                Require(RunSaveService.TryLoad(out var traxusSave) && traxusSave.difficultyIndex == 3 &&
+                    Global.currentDifficulty == 3 && LegacySaveManager.SaveKey == "Traxus02_LegacySaveData_v1",
+                    "试玩入口独立养成并从 2-1 开始");
+                DarkLevelController.RestoreFromSave(false);
+                var dock = Global.currentRoom;
+                player.transform.position = dock.transform.position + new Vector3(-3, 5);
+                Physics2D.SyncTransforms();
+                float ready = Time.unscaledTime + 3.6f;
+                while (Time.unscaledTime < ready) yield return null;
+                GateShot(dock.transform.position + Vector3.up * 5, "TraxusArrival");
+                CheckTraxusDecks(true);
+                // 已核对真实随机入口。再将内存中的隔离检查点排为 2-1 的五战分支，
+                // 确保 Line15、纵向升降井过道和八种掩体在每次回归中都能跑到。
+                var originalRooms = traxusSave.rooms.ToArray();
+                traxusSave.rooms.Clear();
+                void Place(RoomType kind, int x, int y, params MapController.Direction[] doors)
+                {
+                    var entry = kind == RoomType.NormalRoom
+                        ? new RoomSaveEntry { roomType = (int)kind }
+                        : originalRooms.Single(r => r.roomType == (int)kind);
+                    entry.gridX = x;
+                    entry.gridY = y;
+                    entry.doorDirs = doors.Select(d => (int)d).ToList();
+                    traxusSave.rooms.Add(entry);
+                }
+                const MapController.Direction up = MapController.Direction.Up, down = MapController.Direction.Down,
+                    left = MapController.Direction.Left, right = MapController.Direction.Right;
+                Place(RoomType.InitRoom, 0, 0, up);
+                Place(RoomType.NormalRoom, 0, 1, down, up, left);
+                Place(RoomType.NormalRoom, -1, 1, right, left);
+                Place(RoomType.ChestRoom, -2, 1, right, up);
+                Place(RoomType.NormalRoom, -2, 2, down);
+                Place(RoomType.NormalRoom, 0, 2, down, up);
+                Place(RoomType.ShopRoom, 0, 3, down, up);
+                Place(RoomType.NormalRoom, 0, 4, down, up);
+                Place(RoomType.BossRoom, 0, 5, down);
+                var samples = traxusSave.rooms.Where(r => r.roomType == (int)RoomType.NormalRoom).ToArray();
+                var templates = RoomConfig.normalRoomConfigList;
+                for (int start = 0; start < templates.Count; start += samples.Length - 1)
+                {
+                    for (int i = 0; i < samples.Length; i++)
+                        samples[i].tileRows = templates[Math.Min(start + i, templates.Count - 1)].roomMap.ToList();
+                    RunSaveService.PendingRestore = traxusSave;
+                    GameUI.ShowLoadingPage("InGame");
+                    while (GameUI.IsLoadingPageActive || !Player.player1 || player == Player.player1 ||
+                           !Global.currentRoom || Global.IsGamePaused) yield return null;
+                    player = Player.player1;
+                    CheckTraxusDecks(start == 0);
+                }
+                DarkLevelController.RestoreFromSave(false);
+                ready = Time.unscaledTime + 3.6f;
+                while (Time.unscaledTime < ready) yield return null;
+                var bay = FindObjectsOfType<Room>().Single(r =>
+                    r.transform.Find("FoundryDeck")?.GetComponent<SpriteRenderer>().sprite.name == "Line11");
+                var gates = bay.GetComponentsInChildren<SlidingGate>();
+                player.transform.position = TestLane(bay);
+                Physics2D.SyncTransforms();
+                while (gates.All(g => g.Closure < .25f)) yield return null;
+                Require(gates.All(g => g.Closure > 0 && g.Closure < 1), "动力舱门扇从两端滑出");
+                GateShot(gates[0].transform.position, "TraxusClosing");
+                while (bay.roomState != Room.RoomState.Battle || gates.Any(g => g.Closure < 1) ||
+                       bay.GetEnemies().Count == 0) yield return null;
+                foreach (var unit in bay.GetEnemies().Cast<EnemyBase>()) unit.enabled = false;
+                Require(gates.Length > 0 && bay.GetComponentInChildren<Door>(),
+                    "动力舱战斗封门");
+                GateShot(gates[0].transform.position, "TraxusLocked");
+                FxManager.SpawnBattleTraces(bay);
+                Global.GeneratePureBlood(player.transform.position + Vector3.up * 2, 2);
+                foreach (bool dark in new[] { false, true })
+                {
+                    DarkLevelController.RestoreFromSave(dark);
+                    float until = Time.unscaledTime + .85f;
+                    while (Time.unscaledTime < until) yield return null;
+                    var cam = Camera.main;
+                    var old = cam.transform.position;
+                    cam.transform.position = player.transform.position + new Vector3(2, 1, old.z);
+                    CheckThreatBloom(player, dark);
+                    cam.transform.position = old;
+                    yield return null;
+                }
+                yield break;
+            }
             Require(RunSaveService.TryLoad(out var checkpoint) && Global.currentDifficulty == 0 &&
                 checkpoint.rooms.Count > 0, "第一关自动存档");
             if (RunSaveManager.ClinicRun)
@@ -1484,7 +1786,7 @@ namespace ProjectBlood
             Require(Global.currentDifficulty == 1 && player.currentWeapon.GetGunClip().currentAmmo == remaining &&
                 !player.currentWeapon.IsBulletEnhanced && CombatReport.Current == report, "跨关保留余弹、强化状态和本局战报");
             CheckClinicDecks(true);
-            foreach (int index in new[] { 2, 3, 6, 8 })
+            foreach (int index in new[] { 2, 3, 4, 5, 6, 8 })
             {
                 Global.currentDifficulty = index - 1;
                 MapController.instance.LoadNextLevel();
@@ -1497,12 +1799,25 @@ namespace ProjectBlood
                     CheckClinicDecks(true);
                     continue;
                 }
+                if (index >= 3 && index <= 5)
+                {
+                    phase = $"动力舱 2-{index - 2}";
+                    DarkLevelController.RestoreFromSave(false);
+                    string layout = CheckTraxusDecks(true);
+                    Require(RunSaveService.TryLoad(out var deckSave) && deckSave.difficultyIndex == index, phase + " 检查点");
+                    RunSaveService.PendingRestore = deckSave;
+                    GameUI.ShowLoadingPage("InGame");
+                    while (GameUI.IsLoadingPageActive || !Player.player1 || player == Player.player1 ||
+                           !Global.currentRoom || Global.IsGamePaused) yield return null;
+                    player = Player.player1;
+                    Require(CheckTraxusDecks(false) == layout, phase + " 读档后地面、墙片、喷漆和铭牌一致");
+                }
                 if (index == 8) Require(DarkLevelController.IsDarkLevel, "3-3 强制暗房");
                 else DarkLevelController.RestoreFromSave(false);
                 float until = Time.unscaledTime + 1.3f;
                 while (Time.unscaledTime < until) yield return null;
-                foreach (var step in CheckDungeon(player, index == 3 ? "Foundry" : "Reactor")) yield return step;
-                if (index != 3) CheckThreatBloom(player, index == 8);
+                foreach (var step in CheckDungeon(player, index <= 5 ? "Foundry" : "Reactor")) yield return step;
+                if (index >= 6) CheckThreatBloom(player, index == 8);
                 yield return null;
                 foreach (var safe in FindObjectsOfType<Room>().Where(r =>
                     r.roomConfig?.roomType == RoomType.ShopRoom || r.roomConfig?.roomType == RoomType.ChestRoom))
@@ -1519,7 +1834,7 @@ namespace ProjectBlood
                 Physics2D.SyncTransforms();
                 while (Global.currentRoom != bossRoom) yield return null;
                 GateShot(bossGates[0].transform.position, "Chapter" + index);
-                if (index != 8)
+                if (index % 3 != 2)
                 {
                     Require(bossRoom.roomState == Room.RoomState.Idle && !bossRoom.GetComponentInChildren<Door>(),
                         "B8 空 Boss 房不封门");

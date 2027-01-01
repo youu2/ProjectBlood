@@ -27,6 +27,8 @@ if (!$packages.Count -or $output[-1] -ne (Join-Path $packages[0].FullName 'Proje
 # Optional fixed-route entry uses the same executable with a separate save profile.
 $clinic = Join-Path $packages[0].FullName 'Clinic01.cmd'
 @('@echo off', 'start "" /D "%~dp0" "%~dp0ProjectBlood.exe" -pbClinic') | Set-Content -LiteralPath $clinic -Encoding ASCII
+$traxus = Join-Path $packages[0].FullName 'Traxus02.cmd'
+@('@echo off', 'start "" /D "%~dp0" "%~dp0ProjectBlood.exe" -pbTraxus') | Set-Content -LiteralPath $traxus -Encoding ASCII
 foreach ($old in ($packages | Select-Object -Skip 5)) {
     $target = Get-Item -LiteralPath $old.FullName
     if ($target.Parent.FullName -ne $build -or ($target.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
