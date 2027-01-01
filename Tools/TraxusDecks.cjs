@@ -640,8 +640,15 @@ function flange(x,y){
         }
     }
 }
+// LowerDeck 是不透明底层。仅灯芯用 A 通道记录相位，255 表示常规像素。
+// 与 DeckMotion.shader 共用 8 个时隙，灯槽保持固定，避免像移动的弹点。
+function pilot(x,y,slot){
+    r(x,y,10,5,pit)
+    r(x+2,y+1,6,2,'4d382b',255-16*(slot+1))
+    r(x+1,y+4,8,1,brushed)
+}
 // B6 储能机组。压壳的暗边与反光分开，管道从底座露出。
-function pack(x,y){
+function pack(x,y,slot){
     cut(x-4,y+5,138,77,14,pit);cut(x,y+12,130,57,12,oxide)
     r(x+2,y+53,126,6,rust);r(x+12,y+60,106,12,iron)
     cut(x+6,y,118,64,12,iron);cut(x+6,y,118,57,12,brushed)
@@ -651,12 +658,13 @@ function pack(x,y){
         r(x+26+a,y+15+a,16,15,iron);type(x+30+a,y+19+a,'B6',silver)
     }
     crossStamp(x+71,y+13,11,iron)
+    pilot(x+87,y+45,slot)
     for(const d of [16,96]){
         r(x+d,y+59,14,15,oxide);r(x+d+1,y+59,10,10,rust)
     }
 }
 // 分段护甲塔，橙色百叶、白灰壳板和外接歧管分层。
-function tower(x,y,id){
+function tower(x,y,id,slot){
     cut(x-7,y+3,147,190,12,pit);cut(x,y,132,174,9,iron)
     r(x+6,y+6,121,31,alloy);warningBand(x+7,y+7,119)
     for(let i=0;i<3;i++){
@@ -667,6 +675,7 @@ function tower(x,y,id){
         for(const b of [30,97,114,154])for(const d of [4,31])r(a+d,y+b,3,3,iron)
     }
     type(x+96,y+58,id,silver,5)
+    pilot(x+102,y+35,slot)
     r(x+16,y+57,28,75,rust);r(x+16,y+57,28,3,amber)
     for(let j=0;j<7;j++)r(x+20,y+63+4*j,20,2,iron)
     for(const a of [23,34])r(x+a,y+102,3,23,oxide)
@@ -689,8 +698,8 @@ conduit([[395,371],[395,498],[362,531],[362,657]],9)
 conduit([[644,430],[644,530],[569,605],[380,605]],6)
 conduit([[630,649],[707,649],[725,631],[725,507],[662,444]],7,false)
 flange(130,119);flange(632,402)
-tower(568,36,'4');tower(308,267,'B');tower(73,543,'4')
-for(const [x,y] of [[274,46],[39,285],[105,369],[255,544],[308,628]])pack(x,y)
+tower(568,36,'4',4);tower(308,267,'B',1);tower(73,543,'4',6)
+for(const [x,y,slot] of [[274,46,0],[39,285,5],[105,369,2],[255,544,3],[308,628,7]])pack(x,y,slot)
 // 图 4 的连接总管和极性印刷。搭接在两箱之间，保留角落的暗部。
 for(const [x,y] of [[531,582],[257,185]]){
     cut(x,y,174,80,13,pit);cut(x+4,y+3,166,51,10,oxide)

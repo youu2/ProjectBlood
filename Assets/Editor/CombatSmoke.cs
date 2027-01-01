@@ -915,6 +915,16 @@ namespace ProjectBlood
             Require(sprays.Count == rooms.Length, $"2-{level + 1} 每房喷漆款式互不重复");
             Require(links == rooms.Length - 1 && map.GetComponentsInChildren<DeckParallax>().Length == 1,
                 $"2-{level + 1} 过道完整且独立下层甲板");
+            var deck = map.GetComponentInChildren<DeckParallax>().GetComponent<SpriteRenderer>();
+            var motion = deck.sharedMaterial;
+            Require(motion && motion == Resources.Load<Material>("Traxus02/DeckMotion") &&
+                motion.shader.isSupported && !ShaderUtil.ShaderHasError(motion.shader) &&
+                deck.drawMode == SpriteDrawMode.Tiled && deck.sprite.rect.size == new Vector2(768, 768) &&
+                deck.sprite.texture.filterMode == FilterMode.Point,
+                $"2-{level + 1} 下层甲板使用锁轮材质和原生像素平铺");
+            Require(motion.GetFloat("_PulseSeconds") * 8 < motion.GetFloat("_LampPeriod") &&
+                motion.GetFloat("_WheelA") != 0 && motion.GetFloat("_WheelB") != 0,
+                $"2-{level + 1} 两台锁轮启用，八组灯的亮起时间不重叠");
             return layout.ToString();
         }
 

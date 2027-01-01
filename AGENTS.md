@@ -84,6 +84,8 @@
 
 ## 当前进度（2027-01-01 更新）
 
+- 01-01 第二章墙外四爪锁轮慢转，八组机灯低亮错峰，调 Assets/Resources/Traxus02/DeckMotion.mat。常规 Play 1242 项、专项 409 项，暂停和暗房截图通过。见 Logs/TraxusMotion.mp4、TraxusRig.mp4。真人交火注意力待验。下一项 C1a。
+
 - 01-01 按用户七张参考补第二章编号塔、B6 机组、双尺度四爪锁轮，更新三幅长屏和六款喷漆。常规 Play 1233 项，标题留白复调后专项 398 项。Logs/TraxusPlantCompare.png 左旧右新，TraxusB6.png、TraxusPrints.png。真人贴墙交火与移动视差待验。下一项 C1a。
 
 - 01-01 第二章新增四种墙砖，另重绘检修门、双缸和散热片。普通砖不循环印标。2-1 固定五战样本含长屏与压力机共 127→61 处。常规 Play 1229 项、专项 398 项通过，见 Logs/TraxusWalls.png（上旧下新）、TraxusWallsAtlas.png（左旧右新）。真人贴墙交火待验。下一项 C1a。

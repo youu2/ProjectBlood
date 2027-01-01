@@ -218,7 +218,8 @@ namespace ProjectBlood
             if (!foundry && lineup[3] == FirstProduct + 7 && !products.Contains(1)) products[2] = 1;
             var sprays = new Queue<int>(Enumerable.Range(0, 9).OrderBy(_ => random.Next()));
             var origin = ClinicRoom ? ClinicRoom.transform.position : RoomGrid[0, 0].transform.position;
-            var lower = ChapterPlate("LowerDeck", origin, -140, transform, material);
+            var lower = ChapterPlate("LowerDeck", origin, -140, transform,
+                foundry ? Resources.Load<Material>(DeckPath + "DeckMotion") : material);
             // 以原图为中央块向两侧平铺，整层只用一套视差，避免房间背景交叠。
             var size = lower.sprite.bounds.size;
             var bounds = wallTilemap.localBounds;
