@@ -327,7 +327,7 @@ namespace ProjectBlood
         static string CheckArachneDecks()
         {
             var walls = MapController.instance.wallTilemap;
-            var rows = walls.GetComponentsInChildren<Tilemap>().Where(t => t != walls);
+            var rows = walls.GetComponentsInChildren<Tilemap>().Where(t => t != walls).ToArray();
             Require(rows.Any(row => row.GetTilesBlock(row.cellBounds)
                 .Any(tile => tile is Tile t && t.sprite && t.sprite.name.StartsWith("ReactorPanel"))),
                 "阿拉克尼墙片出现在可见行");
@@ -346,8 +346,40 @@ namespace ProjectBlood
                 motion.GetFloat("_Stroke") > 0 && motion.GetFloat("_Flow") > 0 &&
                 vents.GetFloat("_Fog") > 0 && vents.GetFloat("_Fog") < motion.GetFloat("_Fog"),
                 "48 帧排气图集，室内寒气弱于井道，冷媒与活塞启用");
+            var sheet = Resources.Load<Texture2D>("Arachne03/Products");
+            Require(sheet && sheet.width == 224 && sheet.height == 12 * 48 && sheet.filterMode == FilterMode.Point,
+                "第三章十二排扩展屏保留七格宽度和原生像素");
+            for (int id = 9; id < 15; id++)
+            {
+                var plaque = Resources.Load<Sprite>("Arachne03/Product" + id);
+                var stencil = Resources.Load<Sprite>("Arachne03/Spray" + (id + 1));
+                Require(plaque && plaque.rect.size == new Vector2(64, 32) &&
+                    stencil && stencil.rect.size == new Vector2(144, 48), "阿拉克尼新铭牌和喷漆 " + id);
+            }
             var seen = new System.Collections.Generic.HashSet<string>();
+            var sprays = new System.Collections.Generic.HashSet<string>();
+            var prints = new System.Collections.Generic.HashSet<int>();
             var layout = new System.Text.StringBuilder();
+            const string prefix = "ReactorPanel";
+            foreach (var row in rows.OrderBy(r => r.cellBounds.yMin))
+            foreach (var cell in row.cellBounds.allPositionsWithin)
+            {
+                var panel = row.GetSprite(cell);
+                if (!panel || !panel.name.StartsWith(prefix)) continue;
+                int index = int.Parse(panel.name.Substring(prefix.Length));
+                if (index % 7 != 0 || (index >= 14 && index < 35)) continue;
+                int id = index == 35 ? 2 : index >= 42 ? 3 + (index - 42) / 7 : index / 7;
+                Require(prints.Add(id) && id < 15, "长屏无放回抽样 " + id);
+                for (int part = 0; part < 7; part++)
+                {
+                    var tile = row.GetSprite(cell + Vector3Int.right * part);
+                    if (!tile || tile.name != prefix + (index + part) ||
+                        (index >= 42 && (tile.texture != sheet || tile.rect.y != sheet.height - (id - 2) * 48)))
+                        throw new InvalidOperationException("阿拉克尼七格长屏断裂或错行");
+                }
+                layout.Append(cell).Append(id);
+            }
+            Require(prints.Count == 4, "第三章四款长屏，每屏七格");
             foreach (var room in rooms.OrderBy(r => r.transform.position.x).ThenBy(r => r.transform.position.y))
             {
                 var floor = room.transform.Find("ReactorDeck")?.GetComponent<SpriteRenderer>();
@@ -357,6 +389,17 @@ namespace ProjectBlood
                 Require(room.GetComponentsInChildren<SpriteRenderer>().Where(sr => sr.name == "FloorSpray" ||
                     sr.name == "ProductInlay" || sr.name.StartsWith("Link")).All(sr => sr.sprite),
                     "反应堆喷漆、铭牌和走廊资源完整");
+                var spray = room.transform.Find("FloorSpray");
+                if (spray)
+                {
+                    Require(sprays.Add(spray.GetComponent<SpriteRenderer>().sprite.name), "第三章喷漆不重复");
+                    if (room.roomConfig.roomType == RoomType.InitRoom || room.roomConfig.roomType == RoomType.BossRoom)
+                        Require(spray.localPosition.y < 0, "喷漆避开北侧大幅印刷");
+                }
+                var plate = room.transform.Find("ProductInlay");
+                if (plate)
+                    Require(prints.Contains(int.Parse(plate.GetComponent<SpriteRenderer>().sprite.name.Substring(7))),
+                        "阿拉克尼双格铭牌对应当关长屏");
                 layout.Append(room.transform.position).Append(floor.sprite.name);
                 foreach (var sr in room.GetComponentsInChildren<SpriteRenderer>()
                              .Where(sr => sr.name == "FloorSpray" || sr.name == "ProductInlay"))
@@ -1584,6 +1627,8 @@ namespace ProjectBlood
                 float ready = Time.unscaledTime + 5f;
                 while (Time.unscaledTime < ready) yield return null;
                 CheckArachneDecks();
+                player.transform.position = dock.transform.position + new Vector3(-4, 2);
+                Physics2D.SyncTransforms();
                 GateShot(dock.transform.position + Vector3.up * 5, "ArachneArrival");
                 GateShot(dock.transform.position + Vector3.up * 9, "ArachneWell");
                 if (Environment.GetEnvironmentVariable("PB_CAPTURE_CASE") == "1")
@@ -2131,7 +2176,29 @@ namespace ProjectBlood
                 float until = Time.unscaledTime + 1.3f;
                 while (Time.unscaledTime < until) yield return null;
                 foreach (var step in CheckDungeon(player, index <= 5 ? "Foundry" : "Reactor")) yield return step;
-                if (index >= 6) CheckThreatBloom(player, index == 8);
+                if (index >= 6)
+                {
+                    CheckThreatBloom(player, index == 8);
+                    // 先验证正常暗房，再为图册临时打开工作灯，恢复后继续原有战斗检查。
+                    if (index == 8)
+                    {
+                        DarkLevelController.RestoreFromSave(false);
+                        float lit = Time.unscaledTime + .8f;
+                        while (Time.unscaledTime < lit) yield return null;
+                    }
+                    foreach (var printedRoom in FindObjectsOfType<Room>().Where(r => r.roomConfig != null))
+                    {
+                        var kind = printedRoom.roomConfig.roomType;
+                        if (kind != RoomType.InitRoom && kind != RoomType.BossRoom) continue;
+                        GateShot(printedRoom.transform.position + Vector3.up * 5, $"Print{index - 5}{kind}");
+                    }
+                    if (index == 8)
+                    {
+                        DarkLevelController.RestoreFromSave(true);
+                        float dim = Time.unscaledTime + .8f;
+                        while (Time.unscaledTime < dim) yield return null;
+                    }
+                }
                 yield return null;
                 foreach (var safe in FindObjectsOfType<Room>().Where(r =>
                     r.roomConfig?.roomType == RoomType.ShopRoom || r.roomConfig?.roomType == RoomType.ChestRoom))

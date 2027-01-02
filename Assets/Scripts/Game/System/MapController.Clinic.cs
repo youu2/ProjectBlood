@@ -49,6 +49,8 @@ namespace ProjectBlood
         // 旧图集的 6 行保持原索引，产品图集从 42 起。每款一行七格，配套地面标识包含嵌砖与无框喷漆。
         const int FirstProduct = 42;
         const int ProductCount = 6;
+        const int ReactorProductCount = 12;
+        const int ReactorSprayCount = 16;
 
         // 地图的格位、种类、掩体模板均随检查点保存。独立抽签，不推进战斗随机序列。
         static System.Random ChapterPrintRandom(IEnumerable<Room> rooms, int level)
@@ -145,6 +147,9 @@ namespace ProjectBlood
                 // 144×48 的透明喷漆，检查掩体向上伸出的半格。没有完整空位就跳过。
                 bool Clear(Vector2Int p)
                 {
+                    // 第三章出生房和首领房的北侧固定印有整幅图文，短喷漆从南半区选位。
+                    if (reactor && p.y > 0 && (room.roomConfig.roomType == RoomType.InitRoom ||
+                        room.roomConfig.roomType == RoomType.BossRoom)) return false;
                     var pos = Position(p);
                     var from = wallTilemap.WorldToCell(pos - new Vector3(2.249f, 1.249f));
                     var to = wallTilemap.WorldToCell(pos + new Vector3(2.249f, .749f));
@@ -205,13 +210,13 @@ namespace ProjectBlood
             var random = ChapterPrintRandom(rooms, level);
             // 一张七格灯箱只抽一次。两张图集共用同一条随机序列，不按新旧款分配名额。
             var lineup = new[] { 0, 7, 35 }
-                .Concat(Enumerable.Range(0, ProductCount).Select(id => FirstProduct + 7 * id))
+                .Concat(Enumerable.Range(0, reactor ? ReactorProductCount : ProductCount).Select(id => FirstProduct + 7 * id))
                 .OrderBy(_ => random.Next()).ToArray();
             var posters = new Queue<int>(lineup);
             // 嵌砖优先配对当关抽中的商品，数量不足时继续沿同一排列取不同款。
             var products = lineup.Where(index => index >= FirstProduct)
                 .Select(index => (index - FirstProduct) / 7).Take(3).ToArray();
-            // 后两章前 3 张在主图集的第 0、1、5 排，其余 6 张在第二张图集。
+            // 后两章前 3 张在主图集的第 0、1、5 排，余款在第二张图集。
             if (industrial)
                 products = lineup.Take(3).Select(index => index switch
                 {
@@ -219,7 +224,7 @@ namespace ProjectBlood
                 }).ToArray();
             // 四屏均为产品且汉堡排第四时，给它保留一个地面名额。
             if (!industrial && lineup[3] == FirstProduct + 7 && !products.Contains(1)) products[2] = 1;
-            var sprays = new Queue<int>(Enumerable.Range(0, reactor ? 10 : 9).OrderBy(_ => random.Next()));
+            var sprays = new Queue<int>(Enumerable.Range(0, reactor ? ReactorSprayCount : 9).OrderBy(_ => random.Next()));
             var floorMaterial = reactor ? Resources.Load<Material>(DeckPath + "VentMist") : material;
             var origin = ClinicRoom ? ClinicRoom.transform.position : RoomGrid[0, 0].transform.position;
             var lower = ChapterPlate("LowerDeck", origin, -140, transform,

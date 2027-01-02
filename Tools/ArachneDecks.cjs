@@ -191,6 +191,7 @@ function chamber(y){
         frostRim(x+23,y+4,16,j);r(x+25,y+25,12,2,white)
     }
 }
+const prints=require('./ArachnePrints.cjs')({r,cut,type,face,halo,knife,ink,red,rose,mid})
 const words=['ARACHNE','SILENCE','MORS','LEAVE BLUE','CRYOSLEEP','SEE RED','SUM QUOD ERIS','ARACHNE','MORS VINCIT OMNIA']
 function screen(y,i){
     const bg=[ink,wine,red][i%3],fg=i%3===2?ink:white,accent=i%3===0?red:frost
@@ -221,8 +222,9 @@ screen(0,0);screen(48,1);screen(240,2)
 for(let i=0;i<14;i++)wall(i%7*32,96+48*Math.floor(i/7),i)
 chamber(192);wall(160,192,14);wall(192,192,15)
 save('Bulkheads')
-init(224,288)
+init(224,576)
 for(let i=3;i<9;i++)screen((i-3)*48,i)
+for(let i=0;i<6;i++)prints.screen((i+6)*48,i)
 save('Products')
 for(let i=0;i<6;i++){init(32,48);wall(0,0,[0,1,2,4,14,15][i]);save('ReactorWall'+i,true)}
 
@@ -241,6 +243,10 @@ function tile(x,y,i){
     if(i===5)for(let a=0;a<6;a++)r(x+6+a*3,y+6,2,4,lip)
 }
 for(let i=0;i<6;i++){init(32,32);tile(0,0,i);save('ReactorFloor'+i,true)}
+for(let i=0;i<6;i++){
+    init(64,32);prints.badge(i);save('Product'+(9+i))
+    init(144,48);prints.spray(i);save('Spray'+(10+i))
+}
 for(let i=0;i<9;i++){
     init(64,32);r(0,0,64,32,seam);cut(1,1,62,30,3,mid);cut(2,2,60,28,3,lapis)
     icon(25,16,i,haze)
@@ -311,6 +317,15 @@ for(let stage=1;stage<=3;stage++){
             for(const a of [128,W-192]){
                 cut(a,H-160,64,64,5,seam);cut(a+2,H-158,60,60,4,lapis)
                 halo(a+32,H-128,25,edge)
+            }
+        }
+        if(slot===0||slot===3){
+            const cx=W/2,cy=H/2-135,base=Buffer.from(buf)
+            prints.mural((slot===0?0:3)+stage-1,cx,cy)
+            for(let v=cy-56;v<cy+56;v++)for(let u=cx-121;u<cx+121;u++){
+                const k=v*(W*4+1)+u*4+1
+                const opacity=base[k]===25 ? .42 : .84
+                for(let n=0;n<3;n++)buf[k+n]=Math.round(base[k+n]*(1-opacity)+buf[k+n]*opacity)
             }
         }
         save(key)
