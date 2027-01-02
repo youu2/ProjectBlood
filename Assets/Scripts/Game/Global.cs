@@ -185,7 +185,7 @@ namespace ProjectBlood
             currentNum.Value = 0;
             MAX_EXP.Value = 5;
             Coin.Value = 0;
-            currentDifficulty = RunSaveManager.TraxusRun ? 3 : 0;
+            currentDifficulty = RunSaveManager.ArachneRun ? 6 : RunSaveManager.TraxusRun ? 3 : 0;
             RunElapsedSeconds = 0f;
             BloodBank.Instance.StartRun(PlayerUpgradeState.GlobalBloodBankCapacityBonus);
             CombatReport.Begin();

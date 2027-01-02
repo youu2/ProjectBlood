@@ -29,6 +29,8 @@ $clinic = Join-Path $packages[0].FullName 'Clinic01.cmd'
 @('@echo off', 'start "" /D "%~dp0" "%~dp0ProjectBlood.exe" -pbClinic') | Set-Content -LiteralPath $clinic -Encoding ASCII
 $traxus = Join-Path $packages[0].FullName 'Traxus02.cmd'
 @('@echo off', 'start "" /D "%~dp0" "%~dp0ProjectBlood.exe" -pbTraxus') | Set-Content -LiteralPath $traxus -Encoding ASCII
+$arachne = Join-Path $packages[0].FullName 'Arachne03.cmd'
+@('@echo off', 'start "" /D "%~dp0" "%~dp0ProjectBlood.exe" -pbArachne') | Set-Content -LiteralPath $arachne -Encoding ASCII
 foreach ($old in ($packages | Select-Object -Skip 5)) {
     $target = Get-Item -LiteralPath $old.FullName
     if ($target.Parent.FullName -ne $build -or ($target.Attributes -band [IO.FileAttributes]::ReparsePoint) -or

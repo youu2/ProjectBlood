@@ -84,6 +84,8 @@
 
 ## 当前进度（2027-01-02 更新）
 
+- 01-02 第三章阿拉克尼（Arachne）首轮覆盖 3-1 至 3-3。[图册与取材站点](Technical%20Documentation/Arachne03/参考图.md)含 11 张原图和 5 张实拍。Tools/ArachneDecks.cjs 生成贴图。Arachne03.cmd 独立新局。常规 Play 1404 项、专项 125 项通过。继续第三章先做 E4b 低温井动效，宝箱、地台与真人密集弹幕待验。全局计划仍为 C1a。
+
 - 01-02 已将第二章的标识校准、墙面变化、低干扰动效和交互物状态补入章节标准。特莱克斯图册收录 11 张用户原图与 8 份项目对照。仅更新文档与图册，未跑 Play 或打包。下一项 C1a。
 
 - 01-02 第二章物资箱新增 16 帧机械开盖、指示灯和箱内闪光，地台区分上架和售空。恢复时保留空箱与空台。调 Assets/Resources/Traxus02/CargoCase.prefab。常规 Play 1244 项、专项 428 项通过。Logs/TraxusCase.gif、TraxusStands.png。真人贴近开箱与拾取待验。下一项 C1a。

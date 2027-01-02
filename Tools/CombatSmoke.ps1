@@ -1,4 +1,4 @@
-param([string]$Editor, [switch]$Clinic, [switch]$Traxus)
+param([string]$Editor, [switch]$Clinic, [switch]$Traxus, [switch]$Arachne)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $version = ((Get-Content ProjectSettings/ProjectVersion.txt -First 1) -split ' ')[1]
@@ -16,7 +16,7 @@ if (Test-Path Temp/UnityLockfile) {
 New-Item -ItemType Directory -Force Logs | Out-Null
 $log="$PWD\Logs\PB-Combat-$(Get-Date -Format yyyyMMdd-HHmmss).log"
 Write-Output $log
-$route = if ($Clinic) { '-pbClinic' } elseif ($Traxus) { '-pbTraxus' } else { '' }
+$route = if ($Clinic) { '-pbClinic' } elseif ($Traxus) { '-pbTraxus' } elseif ($Arachne) { '-pbArachne' } else { '' }
 $process=Start-Process -FilePath $editor -ArgumentList "-batchmode -projectPath `"$PWD`" -buildTarget Win64 -pbCombatSmoke $route -executeMethod ProjectBlood.CombatSmoke.Run -logFile `"$log`"" -WindowStyle Hidden -PassThru
 if (!$process.WaitForExit(360000)) {
     $process.Kill()

@@ -7,7 +7,7 @@ namespace ProjectBlood
 {
     public partial class MapController
     {
-        [Header("医疗舱与动力舱")]
+        [Header("舱内美术")]
         [SerializeField, Range(0, .25f)] float deckParallax = .095f;
         [SerializeField, Range(0, 1)] float panelLight = .82f;
         public Room ClinicRoom { get; private set; }
@@ -85,9 +85,9 @@ namespace ProjectBlood
                 "Supply3" => ("CD", 2),
                 _ => ("", -1)
             };
-            if (foundry)
+            if (industrial)
             {
-                // 动力舱三块双格检修牌分别对应当关前三张屏。固定留空的第三排左右两侧。
+                // 动力舱和反应堆的双格检修牌分别对应当关前三张屏。固定留空的第三排左右两侧。
                 pick = room.roomConfig.roomType switch
                 {
                     RoomType.InitRoom => 0, RoomType.ChestRoom => 1, RoomType.ShopRoom => 2, _ => -1
@@ -95,7 +95,7 @@ namespace ProjectBlood
                 corners = "AB";
             }
             if (pick < 0) return false;
-            if (!foundry && products[pick] == 1) return true; // 芝士汉堡只用喷漆。
+            if (!industrial && products[pick] == 1) return true; // 芝士汉堡只用喷漆。
             char corner = corners[random.Next(corners.Length)];
             float dx = room.roomConfig.Width * .5f - 5;
             float dy = room.roomConfig.Height * .5f - 2.5f;
@@ -114,7 +114,7 @@ namespace ProjectBlood
         };
 
         // 在输送带内侧预留印刷区，避开第 3 排铭牌和两端的机架。掩体伸出半格也算占用。
-        static readonly Vector2Int[] FoundrySprayOffsets =
+        static readonly Vector2Int[] IndustrialSprayOffsets =
         {
             new(-126, 137), new(126, 137), new(-126, -137), new(126, -137),
             new(0, 137), new(0, -137), new(0, 94), new(0, -94),
@@ -153,7 +153,7 @@ namespace ProjectBlood
                         if (wallTilemap.HasTile(new Vector3Int(x, y, 0))) return false;
                     return true;
                 }
-                var offsets = foundry ? FoundrySprayOffsets : WardSprayOffsets;
+                var offsets = industrial ? IndustrialSprayOffsets : WardSprayOffsets;
                 offset = offsets.OrderBy(_ => random.Next()).FirstOrDefault(Clear);
                 if (offset == Vector2Int.zero) return;
             }
@@ -162,13 +162,13 @@ namespace ProjectBlood
             stencil.color = new Color(1, 1, 1, .84f);
         }
 
-        bool foundry;
-        // 读档会在 DressChapter 之前创建宝箱、恢复货架，不能依赖尚未赋值的 foundry。
+        bool industrial, reactor;
+        // 读档会在 DressChapter 之前创建宝箱、恢复货架，不能依赖尚未赋值的 industrial。
         internal static bool IsTraxusChapter => Global.currentDifficulty >= 3 && Global.currentDifficulty < 6;
-        string DeckPath => foundry ? "Traxus02/" : "Clinic01/";
+        string DeckPath => reactor ? "Arachne03/" : industrial ? "Traxus02/" : "Clinic01/";
 
-        // 2-1 有一种五战布局，其余各四战。出生房相连的普通房始终用本关首战图。
-        static string FoundryDeck(RoomType type, int stage, int slot) => type switch
+        // 第二章有四至五战，第三章有五至六战。出生房相连的普通房始终用本关首战图。
+        static string IndustrialDeck(RoomType type, int stage, int slot) => type switch
         {
             RoomType.InitRoom => "Dock" + stage,
             RoomType.ChestRoom => "Cargo" + stage,
@@ -180,8 +180,9 @@ namespace ProjectBlood
         void DressChapter()
         {
             int level = Global.currentDifficulty;
-            if (level < 0 || level > 5) return;
-            foundry = IsTraxusChapter;
+            if (level < 0 || level > 8) return;
+            reactor = level >= 6;
+            industrial = level >= 3;
             var rooms = new List<Room>();
             RoomGrid.ForEach((x, y, room) => { if (room) rooms.Add(room); });
             // 固定抽签顺序，读档重建网格时不依赖房间插入顺序。
@@ -200,7 +201,7 @@ namespace ProjectBlood
 
             var material = floorTilemap.GetComponent<TilemapRenderer>().sharedMaterial;
             var atlas = Resources.Load<Texture2D>(DeckPath + "Bulkheads");
-            var productAtlas = Resources.Load<Texture2D>(DeckPath + (foundry ? "Products" : "ClinicProducts"));
+            var productAtlas = Resources.Load<Texture2D>(DeckPath + (industrial ? "Products" : "ClinicProducts"));
             var random = ChapterPrintRandom(rooms, level);
             // 一张七格灯箱只抽一次。两张图集共用同一条随机序列，不按新旧款分配名额。
             var lineup = new[] { 0, 7, 35 }
@@ -210,18 +211,18 @@ namespace ProjectBlood
             // 嵌砖优先配对当关抽中的商品，数量不足时继续沿同一排列取不同款。
             var products = lineup.Where(index => index >= FirstProduct)
                 .Select(index => (index - FirstProduct) / 7).Take(3).ToArray();
-            // 动力舱前 3 张在主图集的第 0、1、5 排，其余 6 张在第二张图集。
-            if (foundry)
+            // 后两章前 3 张在主图集的第 0、1、5 排，其余 6 张在第二张图集。
+            if (industrial)
                 products = lineup.Take(3).Select(index => index switch
                 {
                     0 => 0, 7 => 1, 35 => 2, _ => 3 + (index - FirstProduct) / 7
                 }).ToArray();
             // 四屏均为产品且汉堡排第四时，给它保留一个地面名额。
-            if (!foundry && lineup[3] == FirstProduct + 7 && !products.Contains(1)) products[2] = 1;
-            var sprays = new Queue<int>(Enumerable.Range(0, 9).OrderBy(_ => random.Next()));
+            if (!industrial && lineup[3] == FirstProduct + 7 && !products.Contains(1)) products[2] = 1;
+            var sprays = new Queue<int>(Enumerable.Range(0, reactor ? 10 : 9).OrderBy(_ => random.Next()));
             var origin = ClinicRoom ? ClinicRoom.transform.position : RoomGrid[0, 0].transform.position;
             var lower = ChapterPlate("LowerDeck", origin, -140, transform,
-                foundry ? Resources.Load<Material>(DeckPath + "DeckMotion") : material);
+                IsTraxusChapter ? Resources.Load<Material>(DeckPath + "DeckMotion") : material);
             // 以原图为中央块向两侧平铺，整层只用一套视差，避免房间背景交叠。
             var size = lower.sprite.bounds.size;
             var bounds = wallTilemap.localBounds;
@@ -236,7 +237,7 @@ namespace ProjectBlood
             foreach (var room in rooms)
             {
                 int slot = wards.IndexOf(room);
-                string deck = foundry ? FoundryDeck(room.roomConfig.roomType, level - 2, slot) : room.roomConfig.roomType switch
+                string deck = industrial ? IndustrialDeck(room.roomConfig.roomType, level % 3 + 1, slot) : room.roomConfig.roomType switch
                 {
                     RoomType.InitRoom => level == 0 ? "Intake" : level == 1 ? "Wash" : "Lock",
                     RoomType.ChestRoom => "Supply" + (level + 1),
@@ -245,7 +246,7 @@ namespace ProjectBlood
                     _ => WardDecks[level * 3 + slot % 3]
                 };
                 var floor = ChapterPlate(deck, room.transform.position, -95, room.transform, material);
-                floor.name = foundry ? "FoundryDeck" : "SterileDeck";
+                floor.name = reactor ? "ReactorDeck" : industrial ? "FoundryDeck" : "SterileDeck";
                 bool cheese = DressProductInlay(room, deck, products, random, material);
                 DressFloorSpray(room, deck, cheese ? "Product1" : "Spray" + sprays.Dequeue(), random, material);
                 DressChapterWalls(room, slot, atlas, productAtlas, posters, material);
@@ -312,12 +313,12 @@ namespace ProjectBlood
                     if (!Panel(w / 2 - 2, 4, 28, 5)) Panel(w - 7, h - 1, 28, 5);
                     break;
                 case RoomType.InitRoom:
-                    if (level == 0 || foundry) Panel(1, h - 1, posters.Dequeue());
+                    if (level == 0 || industrial) Panel(1, h - 1, posters.Dequeue());
                     Panel(w - 7, h - 1, 28, 5);
                     break;
                 case RoomType.ShopRoom:
                     Panel(1, h - 1, posters.Dequeue());
-                    if (!foundry) Panel(w - 8, h - 1, posters.Dequeue());
+                    if (!industrial) Panel(w - 8, h - 1, posters.Dequeue());
                     Panel(2, 0, 28, 5);
                     break;
                 case RoomType.ChestRoom:
@@ -327,16 +328,18 @@ namespace ProjectBlood
 
             // 同一布局重载后仍从同一款起排，错开对面墙的管夹和支撑，不影响设备抽签。
             int offset = level + room.roomGenerateConfig.roomPosX * 3 + room.roomGenerateConfig.roomPosY * 5;
-            int FoundryWall(int x, int y, bool below)
+            int IndustrialWall(int x, int y, bool below)
             {
                 if (y == 0 || y == h - 1)
                 {
                     bool doorway = !wallTilemap.HasTile(Cell(w / 2, y));
+                    if (reactor && !doorway && x == w / 2) return 16;
                     if (doorway ? Mathf.Abs(x - w / 2) == 2 : x == w / 2) return 17;
                 }
                 if (x == 0 || x == w - 1)
                 {
                     bool doorway = !wallTilemap.HasTile(Cell(x, h / 2));
+                    if (reactor && !doorway && y == h / 2) return 23;
                     if (doorway ? Mathf.Abs(y - h / 2) == 2 : y == h / 2) return 25;
                 }
                 if (y > 0 && y < h - 1 && below)
@@ -354,7 +357,7 @@ namespace ProjectBlood
                 bool below = wallTilemap.HasTile(cell + Vector3Int.down);
                 if (!panels.TryGetValue(cell, out int index))
                 {
-                    if (foundry) index = FoundryWall(x, y, below);
+                    if (industrial) index = IndustrialWall(x, y, below);
                     else
                     {
                         index = 14 + (x * 3 + y + level) % 7;
@@ -372,7 +375,7 @@ namespace ProjectBlood
                     int local = index >= FirstProduct ? index - FirstProduct : index;
                     tile.sprite = Sprite.Create(sheet, new Rect(local % 7 * 32, sheet.height - (1 + local / 7) * 48, 32, 48),
                         new Vector2(.5f, 0), 32, 0, SpriteMeshType.FullRect);
-                    tile.sprite.name = (foundry ? "FoundryPanel" : "ClinicPanel") + index;
+                    tile.sprite.name = (reactor ? "ReactorPanel" : industrial ? "FoundryPanel" : "ClinicPanel") + index;
                     panelTiles.Add(index, tile);
                 }
                 wallRows[cell.y].SetTile(cell, tile);
@@ -383,7 +386,8 @@ namespace ProjectBlood
                     (index >= FirstProduct && index % 7 == 3))
                 {
                     var pool = ChapterPlate("LightPool", point + Vector3.down * .8f, -91, pools, material);
-                    pool.color = foundry ? new Color(1, .58f, .27f, panelLight * .52f)
+                    pool.color = reactor ? new Color(.54f, .8f, 1, panelLight * .48f)
+                        : industrial ? new Color(1, .58f, .27f, panelLight * .52f)
                         : new Color(1, .84f, .9f, panelLight * .55f);
                 }
             }

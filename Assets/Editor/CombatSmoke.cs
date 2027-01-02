@@ -197,6 +197,8 @@ namespace ProjectBlood
             thread.Lock(a, b, .38f, .4f);
             if (Global.currentDifficulty == 0)
                 Capture(GameUI.GUIInstance.GetComponent<Canvas>(), dark ? "ClinicBattleDark" : "ClinicBattle");
+            else if (RunSaveManager.ArachneRun)
+                Capture(GameUI.GUIInstance.GetComponent<Canvas>(), dark ? "ArachneBattleDark" : "ArachneBattle");
             else if (Global.currentDifficulty == 3)
                 Capture(GameUI.GUIInstance.GetComponent<Canvas>(), dark ? "FoundryBattleDark" : "FoundryBattle");
             else if (dark)
@@ -308,6 +310,35 @@ namespace ProjectBlood
             camera.transform.position = new Vector3(position.x, position.y, saved.z);
             Capture(GameUI.GUIInstance.GetComponent<Canvas>(), "Gate" + name);
             camera.transform.position = saved;
+        }
+
+        static string CheckArachneDecks()
+        {
+            var walls = MapController.instance.wallTilemap;
+            var rows = walls.GetComponentsInChildren<Tilemap>().Where(t => t != walls);
+            Require(rows.Any(row => row.GetTilesBlock(row.cellBounds)
+                .Any(tile => tile is Tile t && t.sprite && t.sprite.name.StartsWith("ReactorPanel"))),
+                "阿拉克尼墙片出现在可见行");
+            var rooms = FindObjectsOfType<Room>().Where(r => r.roomConfig != null).ToArray();
+            var seen = new System.Collections.Generic.HashSet<string>();
+            var layout = new System.Text.StringBuilder();
+            foreach (var room in rooms.OrderBy(r => r.transform.position.x).ThenBy(r => r.transform.position.y))
+            {
+                var floor = room.transform.Find("ReactorDeck")?.GetComponent<SpriteRenderer>();
+                Require(floor && floor.sprite && seen.Add(floor.sprite.name) &&
+                    floor.sprite == Resources.Load<Sprite>("Arachne03/" + floor.sprite.name) &&
+                    floor.sprite.rect.size == new Vector2(room.roomConfig.Width, room.roomConfig.Height) * 32, "独立反应堆甲板与房间尺寸");
+                Require(room.GetComponentsInChildren<SpriteRenderer>().Where(sr => sr.name == "FloorSpray" ||
+                    sr.name == "ProductInlay" || sr.name.StartsWith("Link")).All(sr => sr.sprite),
+                    "反应堆喷漆、铭牌和走廊资源完整");
+                layout.Append(room.transform.position).Append(floor.sprite.name);
+                foreach (var sr in room.GetComponentsInChildren<SpriteRenderer>()
+                             .Where(sr => sr.name == "FloorSpray" || sr.name == "ProductInlay"))
+                    layout.Append(sr.sprite.name).Append(sr.transform.localPosition);
+            }
+            Require(seen.Count >= 9 && seen.Contains("Line" + (Global.currentDifficulty - 5) + "1"),
+                "第三章五至六战与四间特殊房");
+            return layout.ToString();
         }
 
         // -pbCombatSmoke -pbClinic 用固定入口的隔离检查点，四次真实触发同一间房。
@@ -1089,7 +1120,7 @@ namespace ProjectBlood
                 Require(!map.ClinicRoom && map.GetComponentInChildren<DeckParallax>() &&
                     !start.transform.Find("SterileDeck"), "跨章切换到特莱克斯下层甲板");
             else if (chapter != "Clinic")
-                Require(!map.ClinicRoom && !map.GetComponentInChildren<DeckParallax>(), "跨章无医疗舱背景残留");
+                Require(!map.ClinicRoom && map.GetComponentInChildren<DeckParallax>() && start.transform.Find("ReactorDeck"), "跨章切换至阿拉克尼低温井");
             var floor = ground.GetSprite(center);
             Require(floor && floor.name.StartsWith(chapter) && floor.rect.size == new Vector2(32, 32) &&
                 floor.pixelsPerUnit == 32, chapter + " 地砖尺寸与章节");
@@ -1505,6 +1536,44 @@ namespace ProjectBlood
             while (SceneManager.GetActiveScene().name != "InGame" || !Player.player1 || !Global.currentRoom ||
                    Global.IsGamePaused || !Player.player1.currentWeapon) yield return null;
             var player = Player.player1;
+            if (RunSaveManager.ArachneRun)
+            {
+                phase = "阿拉克尼 3-1 专项入口";
+                Require(RunSaveService.TryLoad(out var arachneSave) && arachneSave.difficultyIndex == 6 &&
+                    Global.currentDifficulty == 6 && LegacySaveManager.SaveKey == "Arachne03_LegacySaveData_v1",
+                    "阿拉克尼独立存档从 3-1 开始");
+                Require(Global.currentRoom && Global.currentRoom.transform.Find("ReactorDeck"),
+                    "3-1 首房包含 ReactorDeck");
+                DarkLevelController.RestoreFromSave(false);
+                var dock = Global.currentRoom;
+                player.transform.position = dock.transform.position + new Vector3(-3, 5);
+                Physics2D.SyncTransforms();
+                float ready = Time.unscaledTime + 5f;
+                while (Time.unscaledTime < ready) yield return null;
+                CheckArachneDecks();
+                GateShot(dock.transform.position + Vector3.up * 5, "ArachneArrival");
+                GateShot(dock.transform.position + Vector3.up * 9, "ArachneWell");
+                var bay = FindObjectsOfType<Room>().Single(r =>
+                    r.transform.Find("ReactorDeck")?.GetComponent<SpriteRenderer>().sprite.name == "Line11");
+                GateShot(bay.transform.position + Vector3.up * 5, "ArachneWall");
+                var gates = bay.GetComponentsInChildren<SlidingGate>();
+                player.transform.position = TestLane(bay);
+                Physics2D.SyncTransforms();
+                while (bay.roomState != Room.RoomState.Battle || gates.Any(g => g.Closure < 1) ||
+                       bay.GetEnemies().Count == 0) yield return null;
+                Require(gates.Length > 0 && bay.GetComponentInChildren<Door>(), "反应堆首战封门");
+                foreach (var unit in bay.GetEnemies().Cast<EnemyBase>()) unit.enabled = false;
+                GateShot(gates[0].transform.position, "ArachneLocked");
+                foreach (bool dark in new[] { false, true })
+                {
+                    DarkLevelController.RestoreFromSave(dark);
+                    float settle = Time.unscaledTime + .85f;
+                    while (Time.unscaledTime < settle) yield return null;
+                    CheckThreatBloom(player, dark);
+                    yield return null;
+                }
+                yield break;
+            }
             if (RunSaveManager.TraxusRun)
             {
                 phase = "特莱克斯独立入口";
@@ -1945,7 +2014,7 @@ namespace ProjectBlood
             Require(Global.currentDifficulty == 1 && player.currentWeapon.GetGunClip().currentAmmo == remaining &&
                 !player.currentWeapon.IsBulletEnhanced && CombatReport.Current == report, "跨关保留余弹、强化状态和本局战报");
             CheckClinicDecks(true);
-            foreach (int index in new[] { 2, 3, 4, 5, 6, 8 })
+            foreach (int index in new[] { 2, 3, 4, 5, 6, 7, 8 })
             {
                 Global.currentDifficulty = index - 1;
                 MapController.instance.LoadNextLevel();
@@ -1970,6 +2039,18 @@ namespace ProjectBlood
                            !Global.currentRoom || Global.IsGamePaused) yield return null;
                     player = Player.player1;
                     Require(CheckTraxusDecks(false) == layout, phase + " 读档后地面、墙片、喷漆和铭牌一致");
+                }
+                if (index >= 6)
+                {
+                    phase = $"阿拉克尼 3-{index - 5}";
+                    string layout = CheckArachneDecks();
+                    Require(RunSaveService.TryLoad(out var checkpoint3) && checkpoint3.difficultyIndex == index, phase + " 检查点");
+                    RunSaveService.PendingRestore = checkpoint3;
+                    GameUI.ShowLoadingPage("InGame");
+                    while (GameUI.IsLoadingPageActive || !Player.player1 || player == Player.player1 ||
+                           !Global.currentRoom || Global.IsGamePaused) yield return null;
+                    player = Player.player1;
+                    Require(CheckArachneDecks() == layout, phase + " 读档后地面、喷漆和铭牌一致");
                 }
                 if (index == 8) Require(DarkLevelController.IsDarkLevel, "3-3 强制暗房");
                 else DarkLevelController.RestoreFromSave(false);
