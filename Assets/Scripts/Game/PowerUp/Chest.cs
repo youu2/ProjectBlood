@@ -23,10 +23,14 @@ namespace ProjectBlood
 
         TraxusCaseView cargo;
 
+        internal static string ChapterArtPath => MapController.IsTraxusChapter ? "Traxus02/" :
+            Global.currentDifficulty >= 6 && Global.currentDifficulty < 9 ? "Arachne03/" : null;
+        internal static bool ChapterCaseArt => ChapterArtPath != null;
+
         void Start()
         {
-            if (!MapController.IsTraxusChapter) return;
-            cargo = Instantiate(Resources.Load<TraxusCaseView>("Traxus02/CargoCase"), transform, false);
+            if (!ChapterCaseArt) return;
+            cargo = Instantiate(Resources.Load<TraxusCaseView>(ChapterArtPath + "CargoCase"), transform, false);
             SelfSpriteRenderer.enabled = false;
             if (isCollected) cargo.ShowEmpty();
         }
@@ -51,7 +55,7 @@ namespace ProjectBlood
             }
 
             var weaponToGenerate = FindNextUnownedWeapon();
-            // 第二章等铰链回弹、强光开始衰减后出货。原版箱子沿用 45 帧。
+            // 章节箱等盖板让开、强光开始衰减后出货。原版箱子沿用 45 帧。
             if (cargo) ActionKit.Delay(cargo.RevealDelay, DropReward).Start(this);
             else ActionKit.DelayFrame(45, DropReward).Start(this);
 

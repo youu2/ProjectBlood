@@ -312,6 +312,18 @@ namespace ProjectBlood
             camera.transform.position = saved;
         }
 
+        // 先走正常的返回菜单路径，避免带着冻结的战斗对象直接停止 Play。
+        static IEnumerable LeaveChapterPreview()
+        {
+            phase = "章节试玩返回主菜单";
+            CombatReport.Active?.Finish("返回菜单");
+            GameUI.ShowLoadingPage("GameStart");
+            while (GameUI.IsLoadingPageActive || SceneManager.GetActiveScene().name != "GameStart" ||
+                   !FindObjectOfType<UIGameStartPanel>()) yield return null;
+            Require(!FindObjectOfType<DeckParallax>() && !FindObjectOfType<TraxusCaseView>(),
+                "返回主菜单后不残留井道、甲板或宝箱");
+        }
+
         static string CheckArachneDecks()
         {
             var walls = MapController.instance.wallTilemap;
@@ -320,12 +332,26 @@ namespace ProjectBlood
                 .Any(tile => tile is Tile t && t.sprite && t.sprite.name.StartsWith("ReactorPanel"))),
                 "阿拉克尼墙片出现在可见行");
             var rooms = FindObjectsOfType<Room>().Where(r => r.roomConfig != null).ToArray();
+            var deck = MapController.instance.GetComponentInChildren<DeckParallax>().GetComponent<SpriteRenderer>();
+            var motion = Resources.Load<Material>("Arachne03/DeckMotion");
+            var vents = Resources.Load<Material>("Arachne03/VentMist");
+            var mist = Resources.Load<Texture2D>("Arachne03/Vapour");
+            Require(deck.sharedMaterial == motion && motion && vents && motion.shader == vents.shader &&
+                motion.shader.isSupported && !ShaderUtil.ShaderHasError(motion.shader) &&
+                deck.drawMode == SpriteDrawMode.Tiled && deck.sprite.rect.size == new Vector2(768, 768),
+                "低温井材质正常编译且保持 768 像素平铺");
+            Require(mist && mist.width == 1024 && mist.height == 576 && mist.filterMode == FilterMode.Point &&
+                motion.GetTexture("_Mist") == mist && vents.GetTexture("_Mist") == mist &&
+                motion.GetFloat("_Room") == 0 && vents.GetFloat("_Room") == 1 &&
+                motion.GetFloat("_Stroke") > 0 && motion.GetFloat("_Flow") > 0 &&
+                vents.GetFloat("_Fog") > 0 && vents.GetFloat("_Fog") < motion.GetFloat("_Fog"),
+                "48 帧排气图集，室内寒气弱于井道，冷媒与活塞启用");
             var seen = new System.Collections.Generic.HashSet<string>();
             var layout = new System.Text.StringBuilder();
             foreach (var room in rooms.OrderBy(r => r.transform.position.x).ThenBy(r => r.transform.position.y))
             {
                 var floor = room.transform.Find("ReactorDeck")?.GetComponent<SpriteRenderer>();
-                Require(floor && floor.sprite && seen.Add(floor.sprite.name) &&
+                Require(floor && floor.sharedMaterial == vents && floor.sprite && seen.Add(floor.sprite.name) &&
                     floor.sprite == Resources.Load<Sprite>("Arachne03/" + floor.sprite.name) &&
                     floor.sprite.rect.size == new Vector2(room.roomConfig.Width, room.roomConfig.Height) * 32, "独立反应堆甲板与房间尺寸");
                 Require(room.GetComponentsInChildren<SpriteRenderer>().Where(sr => sr.name == "FloorSpray" ||
@@ -959,9 +985,12 @@ namespace ProjectBlood
             return layout.ToString();
         }
 
-        private static IEnumerable CheckTraxusShopAndChest(RunSaveData save, bool restored)
+        private static IEnumerable CheckChapterShopAndChest(RunSaveData save, bool restored)
         {
-            phase = "特莱克斯商店与宝箱";
+            bool cryo = Global.currentDifficulty >= 6;
+            string prefix = cryo ? "Arachne" : "Traxus";
+            string path = cryo ? "Arachne03/" : "Traxus02/";
+            phase = prefix + " 商店与宝箱";
             var rooms = FindObjectsOfType<Room>().Where(r => r.roomConfig != null).ToArray();
             var chestRoom = rooms.Single(r => r.roomConfig.roomType == RoomType.ChestRoom);
             var shopRoom = rooms.Single(r => r.roomConfig.roomType == RoomType.ShopRoom);
@@ -970,12 +999,14 @@ namespace ProjectBlood
             var shop = shops.First();
             var shopSave = save.rooms.Single(r => r.roomType == (int)RoomType.ShopRoom);
             var chestSave = save.rooms.Single(r => r.roomType == (int)RoomType.ChestRoom);
-            Require(chest && shop, "2-1 五战布局有宝箱和货架");
+            Require(chest && shop, prefix + " 有宝箱和货架");
             var view = chest.GetComponentInChildren<TraxusCaseView>();
             Require(view && view.GetComponent<SpriteRenderer>(), "CargoCase(Clone) 有 TraxusCaseView 与 SpriteRenderer");
             var caseRenderer = view.GetComponent<SpriteRenderer>();
             var lamp = view.GetComponentInChildren<UnityEngine.Rendering.Universal.Light2D>();
             var stand = shop.transform.Find("Base").GetComponent<SpriteRenderer>();
+            Require(caseRenderer.sprite && caseRenderer.sprite.texture == Resources.Load<Texture2D>(path + "CaseMotion") &&
+                stand.sprite == Resources.Load<Sprite>(path + "StandEmpty"), prefix + " 使用本章图集与空台");
             if (restored)
             {
                 Require(!chest.CanInteract && caseRenderer.sprite.name == "Case15" && !lamp.enabled,
@@ -987,12 +1018,12 @@ namespace ProjectBlood
                 chestRoom.CollectSaveState(chestSave);
                 Require(chestSave.chestCollected && shopSave.collectedShopItems.SequenceEqual(new[] { 0 }) &&
                     shopSave.shopGoodsIndices.SequenceEqual(new[] { 2, 0, 1 }), "连续保存不丢空箱、不挪货架索引");
-                GateShot(shopRoom.transform.position, "TraxusShopRestored");
+                GateShot(shopRoom.transform.position, prefix + "ShopRestored");
                 yield break;
             }
             Require(caseRenderer.sprite && caseRenderer.sprite.name == "Case00" && lamp && lamp.enabled,
                 "关闭宝箱显示 Case00 并含 Light2D 子级");
-            GateShot(chestRoom.transform.position, "TraxusCaseClosed");
+            GateShot(chestRoom.transform.position, prefix + "CaseClosed");
 
             // 未刷新货架保持空置，随后用索引 2 固定上架以覆盖显示和购买路径。
             shopRoom.CollectSaveState(shopSave);
@@ -1007,9 +1038,9 @@ namespace ProjectBlood
             yield return null;
             Require(shop.GetSelectedGoodsIndex() == 2 && shop.CanInteract && shop.Icon.gameObject.activeSelf &&
                 shop.PriceText.gameObject.activeSelf && !string.IsNullOrEmpty(shop.PriceText.text) &&
-                stand.sprite.name == "StandReady",
+                stand.sprite == Resources.Load<Sprite>(path + "StandReady"),
                 "恢复商品后货品和价格同步显示");
-            GateShot(shopRoom.transform.position, "TraxusShopReady");
+            GateShot(shopRoom.transform.position, prefix + "ShopReady");
             int price = int.Parse(shop.PriceText.text);
             int oldCoins = Global.Coin.Value;
             Global.Coin.Value = Mathf.Max(oldCoins, price + 10);
@@ -1027,7 +1058,7 @@ namespace ProjectBlood
                 "购买一件后扣款、隐藏图标价格且货架售罄");
             float settle = Time.time + .7f;
             while (Time.time < settle) yield return null;
-            GateShot(shopRoom.transform.position, "TraxusShopSold");
+            GateShot(shopRoom.transform.position, prefix + "ShopSold");
             shopRoom.CollectSaveState(shopSave);
             Require(shopSave.shopGoodsIndices.Contains(2) && shopSave.collectedShopItems.Contains(0),
                 "已购货架将商品索引和售罄状态写入房间存档");
@@ -1037,36 +1068,38 @@ namespace ProjectBlood
             var clock = Time.captureDeltaTime;
             try
             {
-                Time.captureDeltaTime = 1f / 60f;
+                bool record = Environment.GetEnvironmentVariable("PB_CAPTURE_CASE") == "1";
+                int rate = record ? 60 : cryo ? 30 : 60;
+                Time.captureDeltaTime = 1f / rate;
                 int rewards = FindObjectsOfType<WeaponUnlockBase>().Length;
                 chest.OnInteract();
                 chest.OnInteract();
                 Require(!chest.CanInteract, "开箱交互立即锁定，连续触发不会重复开箱");
-                bool record = Environment.GetEnvironmentVariable("PB_CAPTURE_CASE") == "1";
                 var started = Time.frameCount;
                 string previous = caseRenderer.sprite.name;
                 bool intermediate = false;
                 float peak = 0;
-                for (int i = 0; i < 96; i++)
+                int total = rate * 8 / 5;
+                for (int i = 0; i < total; i++)
                 {
                     yield return null;
                     peak = Mathf.Max(peak, lamp.intensity);
-                    if (i == 20)
+                    if (i == rate / 3)
                         Require(FindObjectsOfType<WeaponUnlockBase>().Length == rewards, "强光阶段武器尚未生成");
                     string frame = caseRenderer.sprite ? caseRenderer.sprite.name : "";
                     if (frame != previous && frame != "Case00" && frame != "Case15") intermediate = true;
                     previous = frame;
                     if (record && (i + 1) % 3 == 0 && i < 90)
-                        GateShot(chestRoom.transform.position, $"TraxusCase{i + 1:000}");
+                        GateShot(chestRoom.transform.position, $"{prefix}Case{i + 1:000}");
                 }
                 Require(intermediate && caseRenderer.sprite && caseRenderer.sprite.name == "Case15",
                     "开箱经过中间帧并停在 Case15");
                 Require(peak > .8f && !lamp.enabled && !chest.CanInteract, "箱内点光增亮后熄灭，交互保持锁定");
                 Require(FindObjectsOfType<WeaponUnlockBase>().Length == rewards + 1, "重复交互只生成一把武器");
-                GateShot(chestRoom.transform.position, "TraxusCaseOpen");
+                GateShot(chestRoom.transform.position, prefix + "CaseOpen");
                 chestRoom.CollectSaveState(chestSave);
                 Require(chestSave.chestCollected, "已开宝箱状态写入房间存档");
-                Debug.Log($"[PB] TraxusCase animationFrames=96 startFrame={started}");
+                Debug.Log($"[PB] {prefix}Case fps={rate} animationFrames={total} startFrame={started}");
             }
             finally { Time.captureDeltaTime = clock; }
         }
@@ -1553,6 +1586,45 @@ namespace ProjectBlood
                 CheckArachneDecks();
                 GateShot(dock.transform.position + Vector3.up * 5, "ArachneArrival");
                 GateShot(dock.transform.position + Vector3.up * 9, "ArachneWell");
+                if (Environment.GetEnvironmentVariable("PB_CAPTURE_CASE") == "1")
+                {
+                    // 同一镜头观察井道、活动轴、室内寒气与固定件。每帧推进 1/16 秒。
+                    float oldStep = Time.captureDeltaTime, oldScale = Time.timeScale;
+                    var point = dock.transform.position + new Vector3(-4, 10);
+                    try
+                    {
+                        Time.captureDeltaTime = 1f / 16;
+                        for (int i = 0; i < 96; i++)
+                        {
+                            yield return null;
+                            GateShot(point, $"CryoRun{i:000}");
+                        }
+                        Time.timeScale = 0;
+                        for (int i = 0; i < 5; i++)
+                        {
+                            yield return null;
+                            GateShot(point, $"CryoPause{i}");
+                        }
+                    }
+                    finally { Time.timeScale = oldScale; Time.captureDeltaTime = oldStep; }
+                    DarkLevelController.RestoreFromSave(true);
+                    float fade = Time.unscaledTime + .85f;
+                    while (Time.unscaledTime < fade) yield return null;
+                    GateShot(point, "CryoDark");
+                    DarkLevelController.RestoreFromSave(false);
+                    fade = Time.unscaledTime + .85f;
+                    while (Time.unscaledTime < fade) yield return null;
+                }
+                foreach (var step in CheckChapterShopAndChest(arachneSave, false)) yield return step;
+                RunSaveService.PendingRestore = arachneSave;
+                GameUI.ShowLoadingPage("InGame");
+                while (GameUI.IsLoadingPageActive || !Player.player1 || player == Player.player1 ||
+                       !Global.currentRoom || Global.IsGamePaused) yield return null;
+                player = Player.player1;
+                DarkLevelController.RestoreFromSave(false);
+                ready = Time.unscaledTime + 4.5f;
+                while (Time.unscaledTime < ready) yield return null;
+                foreach (var step in CheckChapterShopAndChest(arachneSave, true)) yield return step;
                 var bay = FindObjectsOfType<Room>().Single(r =>
                     r.transform.Find("ReactorDeck")?.GetComponent<SpriteRenderer>().sprite.name == "Line11");
                 GateShot(bay.transform.position + Vector3.up * 5, "ArachneWall");
@@ -1572,6 +1644,7 @@ namespace ProjectBlood
                     CheckThreatBloom(player, dark);
                     yield return null;
                 }
+                foreach (var step in LeaveChapterPreview()) yield return step;
                 yield break;
             }
             if (RunSaveManager.TraxusRun)
@@ -1632,7 +1705,7 @@ namespace ProjectBlood
                         while (Time.unscaledTime < ready) yield return null;
                     }
                     CheckTraxusDecks(start == 0);
-                    foreach (var step in CheckTraxusShopAndChest(traxusSave, start != 0)) yield return step;
+                    foreach (var step in CheckChapterShopAndChest(traxusSave, start != 0)) yield return step;
                 }
                 DarkLevelController.RestoreFromSave(false);
                 ready = Time.unscaledTime + 3.6f;
@@ -1665,6 +1738,7 @@ namespace ProjectBlood
                     cam.transform.position = old;
                     yield return null;
                 }
+                foreach (var step in LeaveChapterPreview()) yield return step;
                 yield break;
             }
             Require(RunSaveService.TryLoad(out var checkpoint) && Global.currentDifficulty == 0 &&

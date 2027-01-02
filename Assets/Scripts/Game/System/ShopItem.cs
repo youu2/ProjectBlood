@@ -49,12 +49,12 @@ namespace ProjectBlood
 
         void Start()
         {
-            if (MapController.IsTraxusChapter)
+            if (Chest.ChapterCaseArt)
             {
                 // 使用共用场景模板已有的 Base，不改变售货图标、价格画布或碰撞体的布局。
                 stand = transform.Find("Base").GetComponent<SpriteRenderer>();
-                stocked = Resources.Load<Sprite>("Traxus02/StandReady");
-                empty = Resources.Load<Sprite>("Traxus02/StandEmpty");
+                stocked = Resources.Load<Sprite>(Chest.ChapterArtPath + "StandReady");
+                empty = Resources.Load<Sprite>(Chest.ChapterArtPath + "StandEmpty");
             }
             // 货架初始为空：商品生成延迟到预进场触发（ShopRoomZone）或进房兜底时机，
             // 保证基于玩家最新状态掷点，且上架过程发生在走廊中、玩家不可见。
@@ -84,7 +84,7 @@ namespace ProjectBlood
         public int GetSelectedGoodsIndex()
         {
             // 无商品索引的旧档若已售出，保留独立哨兵，避免下次读档与尚未上架的 -1 混淆。
-            if (goods == null) return isCollected && MapController.IsTraxusChapter ? -2 : -1;
+            if (goods == null) return isCollected && Chest.ChapterCaseArt ? -2 : -1;
             return goodsPool.IndexOf(goods);
         }
 

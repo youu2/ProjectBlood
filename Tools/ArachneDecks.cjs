@@ -28,7 +28,7 @@ function chunk(tag,data) {
     return Buffer.concat([u32(data.length),body,u32(z.crc32(body))])
 }
 function save(key,dungeon=false) {
-    if(sample && !['Bulkheads','Line11','Dock1','Products','ReactorGateH','ReactorGateV','LowerDeck'].includes(key)) return
+    if(sample && !['Bulkheads','Line11','Dock1','Products','ReactorGateH','ReactorGateV','LowerDeck','Vapour','CaseMotion','CaseFlare','StandReady','StandEmpty'].includes(key)) return
     const file=(sample?'Logs/Arachne-':dungeon?root+'Dungeons/':dir)+key+'.png'
     const png=Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
         chunk('IHDR',Buffer.concat([u32(W),u32(H),Buffer.from([8,6,0,0,0])])),
@@ -394,8 +394,8 @@ for(let j=0;j<4;j++){
         for(let b=0;b<H;b++){
             const dx=Math.round(32*Math.sin(b*Math.PI/192+offset)+17*Math.cos(b*Math.PI/96))
             const u=x+dx+i*32-26
-            r(u-6,b,33,1,'080c1c');r(u,b,23,1,'36162f');r(u+1,b,17,1,'5e1b39')
-            r(u+3,b,3,1,'732243')
+            r(u-6,b,33,1,'080c1c');r(u,b,23,1,'36162f');r(u+1,b,17,1,'5e1b39',i?160:128)
+            r(u+3,b,3,1,'732243',i?160:128)
             if((b+32*j)%96<7)r(u-3,b,28,1,ink)
         }
     }
@@ -404,11 +404,63 @@ for(let j=0;j<4;j++){
         for(let k=0;k<10;k++){
             cut(x+a+2,y-71+k*15,27,13,3,'1b2a53')
             r(x+a+6,y-68+k*15,18,6,night)
-            if(k===2)r(x+a+6,y-68+k*15,10,2,'356083')
+            if(k===2)r(x+a+6,y-68+k*15,10,2,'356083',200)
         }
     }
     cut(x-53,y-26,106,57,9,ink);cut(x-49,y-23,98,47,8,'203161')
     cut(x-44,y-20,88,40,6,night);type(x-34,y-12,'0'+(j+1),'344b7b',3)
     seal(x+8,y-8,'466082')
 }
+// 管路的 alpha 128、160 区分流向，200 标出机灯。材质最终按不透明表面受光。
+// 井口双活塞位于 192×256 单元内。每个喷口内缘与材质中的喷雾源一致。
+for(let x=96;x<W;x+=192)for(let y=38+[18,-16,7,-4][(x-96)/192];y<H;y+=256){
+    cut(x-48,y-12,96,35,7,ink)
+    cut(x-45,y-11,90,29,5,'23345c')
+    cut(x-42,y-9,84,24,4,'131d3d')
+    for(const dx of [-39,10]){
+        r(x+dx,y-6,29,17,'080d20')
+        r(x+dx,y-2,29,8,'263a61');r(x+dx,y-2,29,2,'38527e')
+        r(x+dx+2,y+9,25,1,lapis)
+    }
+    cut(x-11,y-14,22,32,6,ink);cut(x-9,y-12,18,27,4,'344d78')
+    r(x-7,y-10,14,10,night)
+    for(let k=0;k<3;k++)r(x-5,y-8+3*k,10,1,'5386a1')
+    r(x-5,y+4,10,6,ink);r(x-3,y+5,6,2,'356083',200)
+}
 save('LowerDeck')
+
+// 48 帧低温排气。两次脉冲各自卷起、膨胀、破碎后消散，粒子跨循环边界保留年龄。
+// 原生 128×96，左上角起算，喷口 (24,82)。仅 alpha 存密度，颜色由材质决定。
+init(1024,576)
+let state=43609
+function random(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+const curls=Array.from({length:94},(_,j)=>({
+    birth:(j%2?.36:0)+random()*.24, life:.29+random()*.31,
+    vx:23+random()*47, vy:24+random()*34, spin:random()*6.28,
+    radius:3+random()*12, scale:.35+random()*.54
+}))
+for(let f=0;f<48;f++){
+    const density=new Float32Array(128*96)
+    for(const c of curls){
+        const t=((f/48-c.birth+1)%1)/c.life
+        if(t>=1)continue
+        const angle=c.spin+5*t
+        const x=24+c.vx*t*t+Math.sin(angle)*(3+11*t)
+        const y=82-c.vy*t+Math.cos(angle)*(2+10*t)
+        const w=c.radius*(.35+t*1.4),h=w*c.scale
+        const fade=Math.min(1,t*9)*(1-t)**1.6
+        for(let b=Math.max(0,Math.floor(y-h));b<=Math.min(95,y+h);b++)
+        for(let a=Math.max(0,Math.floor(x-w));a<=Math.min(127,x+w);a++){
+            const d=((a-x)/w)**2+((b-y)/h)**2
+            if(d<1)density[b*128+a]+=fade*(1-d)**1.4
+        }
+    }
+    for(let b=0;b<96;b++)for(let a=0;a<128;a++){
+        const feather=Math.min(1,a/9,b/9,(127-a)/9,(95-b)/9)
+        const alpha=Math.round(14*feather*(1-Math.exp(-density[b*128+a]*.58)))
+        if(alpha)r(f%8*128+a,Math.floor(f/8)*96+b,1,1,'ffffff',alpha*18)
+    }
+}
+save('Vapour')
+
+require('./ArachneCargo.cjs')({init,r,cut,save})
