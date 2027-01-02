@@ -84,6 +84,8 @@
 
 ## 当前进度（2027-01-02 更新）
 
+- 01-02 第三章室内四处白烟改成贯穿房间和走廊的大片流雾，叠加屏幕边缘冰晶。保留井道机械排气。调 Assets/Resources/Arachne03/VentMist.mat。[录像与对照](Technical%20Documentation/Arachne03/参考图.md#冷雾和镜片结霜)。常规 Play 1658 项，第三章专项 187 项通过。其他宽高比与真人密集弹幕待验。全局下一项 C1a。
+
 - 01-02 第三章恢复人物、蜘蛛、白色负形、眼睛和骷髅，补齐原图文字。3-1 至 3-3 出生与首领房各一幅印刷，新增六组长屏、喷漆与铭牌。[实拍与调整](Technical%20Documentation/Arachne03/参考图.md#第三章图文印刷)。常规 Play 1569 项，第三章专项 176 项通过。真人暗房交火及图 06 小字辨读待核。全局下一项 C1a。
 
 - 01-02 第三章 E4b 已实装。低温井双活塞、流动冷媒和 48 帧错峰寒气。按用户反馈改为阿拉克尼红黑一体翻盖箱，地台售空后压暗。调 Assets/Resources/Arachne03 下 DeckMotion.mat、VentMist.mat、CargoCase.prefab。[录像与调参](Technical%20Documentation/Arachne03/参考图.md#e4b-低温井和交互物)。常规 Play 1404 项、第二章专项 431 项、第三章 30 和 60 FPS 专项各 149 项通过。真人贴近拾取与密集弹幕待验。全局下一项 C1a。

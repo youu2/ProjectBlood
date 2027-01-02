@@ -17,7 +17,6 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Room: 0
     - _Fog: 0.31
     - _Cycle: 4
     - _Stroke: 14

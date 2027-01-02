@@ -4,7 +4,6 @@ Shader "ProjectBlood/Arachne Cryo Circuit"
     {
         [PerRendererData] _MainTex("Deck", 2D) = "white" {}
         _Mist("Vapour (8 x 6)", 2D) = "black" {}
-        [Toggle] _Room("Room floor", Float) = 0
         _Cycle("Vent period (s)", Range(2.5,9)) = 4
         _Fog("Vapour opacity", Range(0,0.35)) = 0.18
         _Tint("Ice", Color) = (0.48,0.71,0.95,1)
@@ -48,7 +47,7 @@ Shader "ProjectBlood/Arachne Cryo Circuit"
             SAMPLER(sampler_Mist);
             float4 _MainTex_TexelSize;
             CBUFFER_START(UnityPerMaterial)
-                float _Room, _Cycle, _Fog, _Stroke, _Flow;
+                float _Cycle, _Fog, _Stroke, _Flow;
                 half4 _Tint;
             CBUFFER_END
 
@@ -66,9 +65,7 @@ Shader "ProjectBlood/Arachne Cryo Circuit"
                 o.position = TransformObjectToHClip(position);
                 o.uv = uv;
                 o.lightingUV = ComputeScreenPos(o.position / o.position.w).xy;
-                // Scaled time and a stable room offset. Do not use camera coordinates.
-                float2 origin = GetObjectToWorldMatrix()._m03_m13;
-                o.phase = _Time.y / max(_Cycle, 0.1) + _Room * frac(dot(origin, float2(.071,.133)));
+                o.phase = _Time.y / max(_Cycle, 0.1);
                 return o;
             }
 
@@ -88,49 +85,37 @@ Shader "ProjectBlood/Arachne Cryo Circuit"
                 float2 p = floor(float2(i.uv.x, 1-i.uv.y) * size) + 0.5;
                 half4 paint = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
                 float phase = i.phase;
-                float2 nozzle;
-                if (_Room > .5)
+                // Same 192 x 256 grid as Tools/ArachneDecks.cjs. Movement stops at the clamps.
+                float column = floor(p.x / 192);
+                float offset = column < 1 ? 18 : column < 2 ? -16 : column < 3 ? 7 : -4;
+                // Wrap the upper vapour trail into the previous tile with the same time offset.
+                float2 shifted = p + float2(0,64-offset);
+                float2 cell = floor(shifted / float2(192,256));
+                float2 d = shifted - cell * float2(192,256) - float2(96,102);
+                cell.y = fmod(cell.y,3);
+                phase += dot(cell, float2(.421,.273));
+                float2 nozzle = float2(d.x * (1-2*fmod(cell.x+cell.y,2)), d.y+5);
+                half code = round(paint.a * 255);
+                if (code == 128 || code == 160)
                 {
-                    // Vents in zone() start at x=47. Mirror the drift into the room.
-                    float2 side = step(size * .5, p);
-                    float2 edge = lerp(p,size-p,side);
-                    nozzle = float2(edge.x-51, p.y-lerp(176,size.y-144,side.y));
-                    phase += dot(side, float2(.31,.47));
+                    float travel = frac((p.y + (code==128 ? 1 : -1) * _Time.y * _Flow) / 192);
+                    paint.rgb *= 1 + .68 * (1-smoothstep(.02,.28,abs(travel-.5)));
                 }
-                else
+                if (code == 200)
                 {
-                    // Same 192 x 256 grid as Tools/ArachneDecks.cjs. Movement stops at the clamps.
-                    float column = floor(p.x / 192);
-                    float offset = column < 1 ? 18 : column < 2 ? -16 : column < 3 ? 7 : -4;
-                    // Wrap the upper vapour trail into the previous tile with the same time offset.
-                    float2 shifted = p + float2(0,64-offset);
-                    float2 cell = floor(shifted / float2(192,256));
-                    float2 d = shifted - cell * float2(192,256) - float2(96,102);
-                    cell.y = fmod(cell.y,3);
-                    phase += dot(cell, float2(.421,.273));
-                    nozzle = float2(d.x * (1-2*fmod(cell.x+cell.y,2)), d.y+5);
-                    half code = round(paint.a * 255);
-                    if (code == 128 || code == 160)
+                    float pulse = 1-smoothstep(0,.09,abs(frac(phase)-.18));
+                    paint.rgb *= 1 + 2.3 * pulse;
+                }
+                float shaft = abs(d.x);
+                if (shaft >= 11 && shaft < 39 && d.y >= -6 && d.y < 10)
+                {
+                    float lift = smoothstep(.04,.31,frac(phase)) - smoothstep(.43,.9,frac(phase));
+                    float band = shaft - 12 - floor(lift * _Stroke + .5);
+                    if (band >= 0 && band < 9)
                     {
-                        float travel = frac((p.y + (code==128 ? 1 : -1) * _Time.y * _Flow) / 192);
-                        paint.rgb *= 1 + .68 * (1-smoothstep(.02,.28,abs(travel-.5)));
-                    }
-                    if (code == 200)
-                    {
-                        float pulse = 1-smoothstep(0,.09,abs(frac(phase)-.18));
-                        paint.rgb *= 1 + 2.3 * pulse;
-                    }
-                    float shaft = abs(d.x);
-                    if (shaft >= 11 && shaft < 39 && d.y >= -6 && d.y < 10)
-                    {
-                        float lift = smoothstep(.04,.31,frac(phase)) - smoothstep(.43,.9,frac(phase));
-                        float band = shaft - 12 - floor(lift * _Stroke + .5);
-                        if (band >= 0 && band < 9)
-                        {
-                            paint.rgb = half3(.032,.062,.142);
-                            if (band<1 || band>8 || d.y>7) paint.rgb *= .25;
-                            else if (d.y < -3 || band<3) paint.rgb *= 1.9;
-                        }
+                        paint.rgb = half3(.032,.062,.142);
+                        if (band<1 || band>8 || d.y>7) paint.rgb *= .25;
+                        else if (d.y < -3 || band<3) paint.rgb *= 1.9;
                     }
                 }
                 paint.rgb = lerp(paint.rgb, _Tint.rgb, _Fog * Vapour(nozzle,phase));

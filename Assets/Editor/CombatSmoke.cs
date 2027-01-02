@@ -320,8 +320,8 @@ namespace ProjectBlood
             GameUI.ShowLoadingPage("GameStart");
             while (GameUI.IsLoadingPageActive || SceneManager.GetActiveScene().name != "GameStart" ||
                    !FindObjectOfType<UIGameStartPanel>()) yield return null;
-            Require(!FindObjectOfType<DeckParallax>() && !FindObjectOfType<TraxusCaseView>(),
-                "返回主菜单后不残留井道、甲板或宝箱");
+            Require(!FindObjectOfType<DeckParallax>() && !FindObjectOfType<TraxusCaseView>() && !GameObject.Find("FrostRim"),
+                "返回主菜单后不残留井道、霜雾、甲板或宝箱");
         }
 
         static string CheckArachneDecks()
@@ -336,16 +336,21 @@ namespace ProjectBlood
             var motion = Resources.Load<Material>("Arachne03/DeckMotion");
             var vents = Resources.Load<Material>("Arachne03/VentMist");
             var mist = Resources.Load<Texture2D>("Arachne03/Vapour");
-            Require(deck.sharedMaterial == motion && motion && vents && motion.shader == vents.shader &&
+            Require(deck.sharedMaterial == motion && motion && vents &&
                 motion.shader.isSupported && !ShaderUtil.ShaderHasError(motion.shader) &&
                 deck.drawMode == SpriteDrawMode.Tiled && deck.sprite.rect.size == new Vector2(768, 768),
                 "低温井材质正常编译且保持 768 像素平铺");
             Require(mist && mist.width == 1024 && mist.height == 576 && mist.filterMode == FilterMode.Point &&
-                motion.GetTexture("_Mist") == mist && vents.GetTexture("_Mist") == mist &&
-                motion.GetFloat("_Room") == 0 && vents.GetFloat("_Room") == 1 &&
-                motion.GetFloat("_Stroke") > 0 && motion.GetFloat("_Flow") > 0 &&
-                vents.GetFloat("_Fog") > 0 && vents.GetFloat("_Fog") < motion.GetFloat("_Fog"),
-                "48 帧排气图集，室内寒气弱于井道，冷媒与活塞启用");
+                motion.GetTexture("_Mist") == mist && motion.GetFloat("_Stroke") > 0 && motion.GetFloat("_Flow") > 0,
+                "低温井保留 48 帧排气图集、冷媒与活塞");
+            var air = MapController.instance.transform.Find("FrostRim").GetComponent<SpriteRenderer>();
+            var field = vents.GetTexture("_Field");
+            Require(air.sharedMaterial == vents && vents.shader.isSupported && !ShaderUtil.ShaderHasError(vents.shader) &&
+                air.sortingLayerName == "OnPlayer" && air.sprite.rect.size == new Vector2(640, 360) &&
+                air.sprite.texture.filterMode == FilterMode.Point && air.sprite.vertices.Length == 4 &&
+                field && field.wrapMode == TextureWrapMode.Repeat && field.filterMode == FilterMode.Bilinear &&
+                vents.GetFloat("_Fog") > 0 && vents.GetFloat("_Drift") > 0 && vents.GetFloat("_Frost") > 0,
+                "镜片霜花和可平铺的流雾材质正常编译并独立于甲板");
             var sheet = Resources.Load<Texture2D>("Arachne03/Products");
             Require(sheet && sheet.width == 224 && sheet.height == 12 * 48 && sheet.filterMode == FilterMode.Point,
                 "第三章十二排扩展屏保留七格宽度和原生像素");
@@ -383,12 +388,15 @@ namespace ProjectBlood
             foreach (var room in rooms.OrderBy(r => r.transform.position.x).ThenBy(r => r.transform.position.y))
             {
                 var floor = room.transform.Find("ReactorDeck")?.GetComponent<SpriteRenderer>();
-                Require(floor && floor.sharedMaterial == vents && floor.sprite && seen.Add(floor.sprite.name) &&
+                Require(floor && floor.sharedMaterial == MapController.instance.floorTilemap.GetComponent<TilemapRenderer>().sharedMaterial && floor.sprite && seen.Add(floor.sprite.name) &&
                     floor.sprite == Resources.Load<Sprite>("Arachne03/" + floor.sprite.name) &&
                     floor.sprite.rect.size == new Vector2(room.roomConfig.Width, room.roomConfig.Height) * 32, "独立反应堆甲板与房间尺寸");
                 Require(room.GetComponentsInChildren<SpriteRenderer>().Where(sr => sr.name == "FloorSpray" ||
                     sr.name == "ProductInlay" || sr.name.StartsWith("Link")).All(sr => sr.sprite),
                     "反应堆喷漆、铭牌和走廊资源完整");
+                var margin = (air.bounds.size - floor.bounds.size) * .5f;
+                var offset = floor.bounds.center - air.bounds.center;
+                Require(margin.x - Mathf.Abs(offset.x) > 14 && margin.y - Mathf.Abs(offset.y) > 8, "霜雾覆盖房间及镜头外沿");
                 var spray = room.transform.Find("FloorSpray");
                 if (spray)
                 {
@@ -1197,6 +1205,8 @@ namespace ProjectBlood
                     !start.transform.Find("SterileDeck"), "跨章切换到特莱克斯下层甲板");
             else if (chapter != "Clinic")
                 Require(!map.ClinicRoom && map.GetComponentInChildren<DeckParallax>() && start.transform.Find("ReactorDeck"), "跨章切换至阿拉克尼低温井");
+            Require(map.GetComponentsInChildren<SpriteRenderer>().Count(sr => sr.name == "FrostRim") ==
+                (chapter == "Reactor" ? 1 : 0), chapter + " 仅第三章启用一层霜雾");
             var floor = ground.GetSprite(center);
             Require(floor && floor.name.StartsWith(chapter) && floor.rect.size == new Vector2(32, 32) &&
                 floor.pixelsPerUnit == 32, chapter + " 地砖尺寸与章节");
@@ -1629,13 +1639,19 @@ namespace ProjectBlood
                 CheckArachneDecks();
                 player.transform.position = dock.transform.position + new Vector3(-4, 2);
                 Physics2D.SyncTransforms();
-                GateShot(dock.transform.position + Vector3.up * 5, "ArachneArrival");
+                var atmosphere = MapController.instance.transform.Find("FrostRim").GetComponent<SpriteRenderer>();
+                var arrival = dock.transform.position + Vector3.up * 5;
+                atmosphere.enabled = false;
+                try { GateShot(arrival, "BeforeFrost"); }
+                finally { atmosphere.enabled = true; }
+                GateShot(arrival, "ArachneArrival");
                 GateShot(dock.transform.position + Vector3.up * 9, "ArachneWell");
                 if (Environment.GetEnvironmentVariable("PB_CAPTURE_CASE") == "1")
                 {
                     // 同一镜头观察井道、活动轴、室内寒气与固定件。每帧推进 1/16 秒。
                     float oldStep = Time.captureDeltaTime, oldScale = Time.timeScale;
-                    var point = dock.transform.position + new Vector3(-4, 10);
+                    var point = Environment.GetEnvironmentVariable("PB_CAPTURE_FROST") == "1"
+                        ? arrival : dock.transform.position + new Vector3(-4, 10);
                     try
                     {
                         Time.captureDeltaTime = 1f / 16;

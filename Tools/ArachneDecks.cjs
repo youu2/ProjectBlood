@@ -28,14 +28,17 @@ function chunk(tag,data) {
     return Buffer.concat([u32(data.length),body,u32(z.crc32(body))])
 }
 function save(key,dungeon=false) {
-    if(sample && !['Bulkheads','Line11','Dock1','Products','ReactorGateH','ReactorGateV','LowerDeck','Vapour','CaseMotion','CaseFlare','StandReady','StandEmpty'].includes(key)) return
+    if(sample && !['Bulkheads','Line11','Dock1','Products','ReactorGateH','ReactorGateV','LowerDeck','DriftField','FrostRim','Vapour','CaseMotion','CaseFlare','StandReady','StandEmpty'].includes(key)) return
     const file=(sample?'Logs/Arachne-':dungeon?root+'Dungeons/':dir)+key+'.png'
     const png=Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
         chunk('IHDR',Buffer.concat([u32(W),u32(H),Buffer.from([8,6,0,0,0])])),
         chunk('IDAT',z.deflateSync(buf,{level:9})),chunk('IEND',Buffer.alloc(0))])
     if(!fs.existsSync(file)||!fs.readFileSync(file).equals(png)) fs.writeFileSync(file,png)
     if(!sample&&!fs.existsSync(file+'.meta')) {
-        const meta=fs.readFileSync(root+'Clinic01/SterileDeck.png.meta','utf8')
+        let meta=fs.readFileSync(root+'Clinic01/SterileDeck.png.meta','utf8')
+        if(key==='DriftField'||key==='FrostRim')meta=meta.replace('sRGBTexture: 1','sRGBTexture: 0')
+        if(key==='DriftField')meta=meta.replace('filterMode: 0','filterMode: 1')
+            .replace('wrapU: 1','wrapU: 0').replace('wrapV: 1','wrapV: 0')
         fs.writeFileSync(file+'.meta',meta.replace(/guid: \w+/,'guid: '+require('node:crypto').randomUUID().replaceAll('-','')))
     }
 }
@@ -477,5 +480,6 @@ for(let f=0;f<48;f++){
     }
 }
 save('Vapour')
+require('./ArachneFrost.cjs')({init,r,save})
 
 require('./ArachneCargo.cjs')({init,r,cut,save})

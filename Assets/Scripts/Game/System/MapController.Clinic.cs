@@ -225,7 +225,6 @@ namespace ProjectBlood
             // 四屏均为产品且汉堡排第四时，给它保留一个地面名额。
             if (!industrial && lineup[3] == FirstProduct + 7 && !products.Contains(1)) products[2] = 1;
             var sprays = new Queue<int>(Enumerable.Range(0, reactor ? ReactorSprayCount : 9).OrderBy(_ => random.Next()));
-            var floorMaterial = reactor ? Resources.Load<Material>(DeckPath + "VentMist") : material;
             var origin = ClinicRoom ? ClinicRoom.transform.position : RoomGrid[0, 0].transform.position;
             var lower = ChapterPlate("LowerDeck", origin, -140, transform,
                 industrial ? Resources.Load<Material>(DeckPath + "DeckMotion") : material);
@@ -239,6 +238,14 @@ namespace ProjectBlood
             lower.size = new Vector2(size.x * (1 + 2 * Mathf.Ceil(spanX / size.x)),
                 size.y * (1 + 2 * Mathf.Ceil(spanY / size.y)));
             lower.gameObject.AddComponent<DeckParallax>().Initialize(deckParallax);
+            if (reactor)
+            {
+                // 全关共用一张覆盖地图的四边形。雾取世界坐标，镜片取屏幕坐标，镜头移动不用更新对象。
+                var air = ChapterPlate("FrostRim", origin, -30000, transform, Resources.Load<Material>(DeckPath + "VentMist"));
+                air.sortingLayerName = "OnPlayer";
+                var rim = air.sprite.bounds.size;
+                air.transform.localScale = new Vector3((lower.size.x + 48) / rim.x, (lower.size.y + 48) / rim.y, 1);
+            }
 
             foreach (var room in rooms)
             {
@@ -251,7 +258,7 @@ namespace ProjectBlood
                     RoomType.BossRoom => level == 0 ? "Lift" : level == 1 ? "Transit" : "Isolation",
                     _ => WardDecks[level * 3 + slot % 3]
                 };
-                var floor = ChapterPlate(deck, room.transform.position, -95, room.transform, floorMaterial);
+                var floor = ChapterPlate(deck, room.transform.position, -95, room.transform, material);
                 floor.name = reactor ? "ReactorDeck" : industrial ? "FoundryDeck" : "SterileDeck";
                 bool cheese = DressProductInlay(room, deck, products, random, material);
                 DressFloorSpray(room, deck, cheese ? "Product1" : "Spray" + sprays.Dequeue(), random, material);

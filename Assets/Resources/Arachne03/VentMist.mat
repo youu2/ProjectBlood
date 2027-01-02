@@ -5,22 +5,20 @@ Material:
   serializedVersion: 8
   m_ObjectHideFlags: 0
   m_Name: VentMist
-  m_Shader: {fileID: 4800000, guid: ed8ff1af3dc446609cfcedc9d867d7a9, type: 3}
+  m_Shader: {fileID: 4800000, guid: f216ff601bd94f35ba6ca9208212e346, type: 3}
   m_LightmapFlags: 4
   m_CustomRenderQueue: -1
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _Mist:
-        m_Texture: {fileID: 2800000, guid: af46a7ecbc534be2aed39401316890e3, type: 3}
+    - _Field:
+        m_Texture: {fileID: 2800000, guid: 8c4c4ecad8634eeca46000f4ccf265c5, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Room: 1
-    - _Fog: 0.105
-    - _Cycle: 5.2
-    - _Stroke: 14
-    - _Flow: 23
+    - _Fog: 0.22
+    - _Drift: 0.58
+    - _Frost: 0.55
     m_Colors:
-    - _Tint: {r: 0.48, g: 0.71, b: 0.95, a: 1}
+    - _Tint: {r: 0.52, g: 0.75, b: 0.96, a: 1}
